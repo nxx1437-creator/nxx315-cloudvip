@@ -1,3 +1,5 @@
+import { applyDiscount } from "./pricing.js";
+
 const STORAGE = "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos";
 
 export const ROBLOX_BANNER_URL = `${STORAGE}/Roblox-banner.png`;
@@ -10,45 +12,52 @@ export const GAME_INFO = {
   icon: `${STORAGE}/roblox.png`,
 };
 
-// Giá chỉ để HIỂN THỊ. Giá thật do máy chủ (create-roblox-order) quyết định.
-export const PACKAGES = [
+// Giá GỐC (chưa giảm theo ngày)
+const BASE_PACKAGES = [
   {
     id: "card-400",
     robux: 400,
-    price: 153000,
+    price: 170000,
     originalPrice: 200000,
-    discount: 24,
     image: `${STORAGE}/roblox-400.png`,
     method: "Card Robux",
   },
   {
     id: "vng-40",
     robux: 40,
-    price: 13050,
+    price: 14500,
     originalPrice: 20000,
-    discount: 35,
     image: `${STORAGE}/roblox-40.png`,
     method: "VNG",
   },
   {
     id: "vng-80",
     robux: 80,
-    price: 25650,
+    price: 28500,
     originalPrice: 40000,
-    discount: 36,
     image: `${STORAGE}/roblox-80.png`,
     method: "VNG",
   },
   {
     id: "vng-500",
     robux: 500,
-    price: 126450,
+    price: 140500,
     originalPrice: 175000,
-    discount: 28,
     image: `${STORAGE}/roblox-500.png`,
     method: "VNG",
   },
 ];
+
+// Giá chỉ để HIỂN THỊ (đã trừ giảm giá hôm nay). Giá thật do máy chủ (create-roblox-order) quyết định.
+export const PACKAGES = BASE_PACKAGES.map((p) => {
+  const price = applyDiscount(p.price);
+  return {
+    ...p,
+    basePrice: p.price,
+    price,
+    discount: Math.max(0, Math.round((1 - price / p.originalPrice) * 100)),
+  };
+});
 
 export const formatPrice = (value) =>
   new Intl.NumberFormat("vi-VN").format(value) + "đ";

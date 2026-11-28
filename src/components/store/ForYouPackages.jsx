@@ -8,13 +8,14 @@ import {
   DRAFT_KEY,
   formatCoin,
 } from "../../lib/robloxData.js";
+import { applyDiscount } from "../../lib/pricing.js";
 import { PACKAGES as LIENQUAN } from "../../lib/lienquanData.js";
 import { PACKAGES as FREEFIRE } from "../../lib/freefireData.js";
 
 // Gói đổi qua Game Pass (chỉ để hiển thị, giá thật do máy chủ quyết định)
 const PASS = [
-  { id: "pass-10", robux: 10, price: 3150 },
-  { id: "pass-20", robux: 20, price: 6300 },
+  { id: "pass-10", robux: 10, price: applyDiscount(3500) },
+  { id: "pass-20", robux: 20, price: applyDiscount(7000) },
 ];
 
 const ITEMS = [

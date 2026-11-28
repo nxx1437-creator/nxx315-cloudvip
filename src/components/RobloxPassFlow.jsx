@@ -22,10 +22,11 @@ import {
   TextField,
 } from "./pay/DimensionKit.jsx";
 import { LAST_USERNAME_KEY, formatCoin } from "../lib/robloxData.js";
+import { applyDiscount } from "../lib/pricing.js";
 
 const PASS_PACKAGES = [
-  { id: "pass-10", robux: 10, price: 3150, passPrice: 10 },
-  { id: "pass-20", robux: 20, price: 6300, passPrice: 20 },
+  { id: "pass-10", robux: 10, price: applyDiscount(3500), passPrice: 10 },
+  { id: "pass-20", robux: 20, price: applyDiscount(7000), passPrice: 20 },
 ];
 
 const PASS_RE =
