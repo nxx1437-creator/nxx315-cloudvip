@@ -63,7 +63,9 @@ const BADGE_STYLES = {
   coin: "border border-amber-200 bg-amber-50 text-amber-500 shadow-[0_2px_8px_rgba(245,158,11,0.18)]",
 };
 
-export default function Sidebar({ open, onClose, coins }) {
+// docked = true (máy tính): thanh menu gắn cố định bên trái, không có lớp phủ và không tự đóng khi chuyển trang.
+// docked = false (điện thoại): nguồn trượt có lớp phủ, tự đóng khi chọn mục.
+export default function Sidebar({ open, onClose, coins, docked = false }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -135,13 +137,14 @@ export default function Sidebar({ open, onClose, coins }) {
     };
   }, [open]);
 
+  // Chỉ khóa cuộn trang khi nguồn trượt trên điện thoại đang mở
   useEffect(() => {
-    if (open) document.body.style.overflow = "hidden";
+    if (open && !docked) document.body.style.overflow = "hidden";
     else document.body.style.overflow = "auto";
     return () => {
       document.body.style.overflow = "auto";
     };
-  }, [open]);
+  }, [open, docked]);
 
   const toggleSection = (title) => {
     setOpenSections((prev) => {
@@ -152,15 +155,20 @@ export default function Sidebar({ open, onClose, coins }) {
     });
   };
 
+  // Sau khi chọn mục: nguồn trượt đóng lại, thanh gắn cố định giữ nguyên
+  const closeAfterNav = () => {
+    if (!docked) onClose();
+  };
+
   const handleNavigate = (path) => {
     if (path) navigate(path);
-    onClose();
+    closeAfterNav();
   };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate("/login");
-    onClose();
+    closeAfterNav();
   };
 
   const displayName = profile?.display_name || profile?.username || "Người dùng";
@@ -175,22 +183,33 @@ export default function Sidebar({ open, onClose, coins }) {
     items: q ? s.items.filter((i) => i.label.toLowerCase().includes(q)) : s.items,
   })).filter((s) => s.items.length > 0);
 
+  // Máy tính đang đóng thanh menu → không vẽ gì
+  if (docked && !open) return null;
+
   return (
     <>
-      {/* Overlay */}
-      <div
-        className={`fixed inset-0 z-40 bg-sky-950/30 backdrop-blur-sm transition-opacity duration-300 ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-        onClick={onClose}
-      />
+      {/* Overlay (chỉ dùng cho nguồn trượt trên điện thoại) */}
+      {!docked && (
+        <div
+          className={`fixed inset-0 z-40 bg-sky-950/30 backdrop-blur-sm transition-opacity duration-300 ${
+            open ? "opacity-100" : "pointer-events-none opacity-0"
+          }`}
+          onClick={onClose}
+        />
+      )}
 
       {/* Sidebar — nền loang xanh nhạt mềm theo ảnh mẫu */}
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-full w-[86%] max-w-[330px] flex-col bg-gradient-to-b from-sky-50/90 via-white to-sky-50/40 transition-transform duration-300 ease-out ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
-        style={{ boxShadow: "8px 0 32px rgba(56,120,190,0.12)" }}
+        className={
+          docked
+            ? "fixed left-0 top-0 z-30 flex h-full w-72 flex-col border-r border-sky-100 bg-gradient-to-b from-sky-50/90 via-white to-sky-50/40"
+            : `fixed left-0 top-0 z-50 flex h-full w-[86%] max-w-[330px] flex-col bg-gradient-to-b from-sky-50/90 via-white to-sky-50/40 transition-transform duration-300 ease-out ${
+                open ? "translate-x-0" : "-translate-x-full"
+              }`
+        }
+        style={
+          docked ? undefined : { boxShadow: "8px 0 32px rgba(56,120,190,0.12)" }
+        }
       >
         {/* Header — Avatar + Tên + Nút đóng */}
         <div className="flex items-center justify-between gap-3 px-4 py-4">
@@ -239,6 +258,7 @@ export default function Sidebar({ open, onClose, coins }) {
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-slate-400 shadow-[0_2px_8px_rgba(56,120,190,0.12)] transition hover:text-slate-600"
           >
             <X size={16} />
@@ -276,7 +296,7 @@ export default function Sidebar({ open, onClose, coins }) {
             <button
               onClick={() => {
                 navigate("/wallet");
-                onClose();
+                closeAfterNav();
               }}
               className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-xs font-black text-white shadow-[0_4px_12px_rgba(15,23,42,0.25)] transition active:scale-[0.98]"
             >
@@ -373,4 +393,4 @@ export default function Sidebar({ open, onClose, coins }) {
       </aside>
     </>
   );
-    }
+}
