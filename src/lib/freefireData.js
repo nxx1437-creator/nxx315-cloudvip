@@ -1,3 +1,5 @@
+import { applyDiscount } from "./pricing.js";
+
 export const SUPABASE_STORAGE =
   "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos";
 
@@ -6,7 +8,8 @@ export const FREEFIRE_LOGO = `${SUPABASE_STORAGE}/free-fire.png`;
 
 const IMG = `${SUPABASE_STORAGE}/kimcuong.png`;
 
-export const PACKAGES = [
+// Giá GỐC (chưa giảm theo ngày)
+const BASE_PACKAGES = [
   { id: "ff-25", amount: 5000, diamond: 25, image: IMG },
   { id: "ff-51", amount: 10000, diamond: 51, image: IMG },
   { id: "ff-113", amount: 20000, diamond: 113, image: IMG },
@@ -17,6 +20,13 @@ export const PACKAGES = [
   { id: "ff-5750", amount: 1000000, diamond: 5750, image: IMG },
   { id: "ff-11500", amount: 2000000, diamond: 11500, image: IMG },
 ];
+
+// `amount` = giá hiển thị đã trừ giảm giá hôm nay (giá thật do create-freefire-order quyết định)
+export const PACKAGES = BASE_PACKAGES.map((p) => ({
+  ...p,
+  baseAmount: p.amount,
+  amount: applyDiscount(p.amount),
+}));
 
 export const formatPrice = (value) =>
   new Intl.NumberFormat("vi-VN").format(Number(value || 0)) + "đ";
