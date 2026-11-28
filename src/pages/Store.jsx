@@ -12,6 +12,7 @@ import {
 import { StoreHistoryPreview } from "../components/store/StoreExtras.jsx";
 import CardBanner from "../components/store/CardBanner.jsx";
 import ForYouPackages from "../components/store/ForYouPackages.jsx";
+import PaymentProof from "../components/store/PaymentProof.jsx";
 import ScanAIIntroModal from "../components/store/ScanAIIntroModal.jsx";
 
 import useProfile from "../hooks/useProfile.js";
@@ -116,6 +117,8 @@ export default function Store() {
           games={games}
           navigate={navigate}
         />
+
+        <PaymentProof navigate={navigate} />
 
         <section id="store-list">
           <SectionTitle
