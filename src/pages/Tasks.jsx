@@ -37,11 +37,11 @@ import {
 } from "../lib/taskHelpers.js";
 import { useI18n } from "../i18n/index.js";
 
-// Nhà cung cấp luôn nằm cuối danh sách (bỏ khỏi mảng này để xếp lại theo thưởng)
-const PIN_LAST = ["LAYMA"];
+// Nhà cung cấp luôn nằm cuối danh sách, theo đúng thứ tự trong mảng này (bỏ khỏi mảng để xếp lại theo thưởng)
+const PIN_LAST = ["LAYMA", "TASKDAILY"];
 
 // Nhà cung cấp được ghim lên đầu danh sách, theo đúng thứ tự trong mảng này
-const PIN_FIRST = ["TASKDAILY", "TRAFFICHUB"];
+const PIN_FIRST = ["TRAFFICHUB"];
 
 const SLOW_MS = 6000; // sau 6s báo "đang chậm"
 const TIMEOUT_MS = 25000; // sau 25s báo không lấy được link
@@ -219,7 +219,7 @@ export default function Tasks() {
     if (onlyAvail) list = list.filter((x) => x.remainingToday > 0);
     const kw = query.trim().toLowerCase();
     if (kw) list = list.filter((x) => x.provider.toLowerCase().includes(kw));
-    // Nhà cung cấp được ghim lên đầu (theo thứ tự PIN_FIRST), ghim xuống cuối (PIN_LAST),
+    // Nhà cung cấp được ghim lên đầu (theo thứ tự PIN_FIRST), ghim xuống cuối (theo thứ tự PIN_LAST),
     // phần còn lại: còn lượt lên trước, thưởng cao lên trước
     list.sort((a, b) => {
       const ai = PIN_FIRST.indexOf(String(a.provider || "").toUpperCase());
@@ -229,9 +229,13 @@ export default function Tasks() {
         if (bi === -1) return -1;
         return ai - bi;
       }
-      const al = PIN_LAST.includes(String(a.provider || "").toUpperCase());
-      const bl = PIN_LAST.includes(String(b.provider || "").toUpperCase());
-      if (al !== bl) return al ? 1 : -1;
+      const al = PIN_LAST.indexOf(String(a.provider || "").toUpperCase());
+      const bl = PIN_LAST.indexOf(String(b.provider || "").toUpperCase());
+      if (al !== bl) {
+        if (al === -1) return -1;
+        if (bl === -1) return 1;
+        return al - bl;
+      }
       const ad = a.remainingToday <= 0;
       const bd = b.remainingToday <= 0;
       if (ad !== bd) return ad ? 1 : -1;
