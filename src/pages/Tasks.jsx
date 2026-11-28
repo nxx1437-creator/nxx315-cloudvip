@@ -41,7 +41,7 @@ import { useI18n } from "../i18n/index.js";
 const PIN_LAST = ["LAYMA", "TASKDAILY"];
 
 // Nhà cung cấp được ghim lên đầu danh sách, theo đúng thứ tự trong mảng này
-const PIN_FIRST = ["TRAFFICHUB"];
+const PIN_FIRST = ["LINK4M", "TRAFFICHUB"];
 
 const SLOW_MS = 6000; // sau 6s báo "đang chậm"
 const TIMEOUT_MS = 25000; // sau 25s báo không lấy được link
