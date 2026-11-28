@@ -2,27 +2,18 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ShieldCheck,
   CheckCircle2,
-  Landmark,
   CreditCard,
   Gamepad2,
   ChevronLeft,
   ChevronRight,
-  Zap,
 } from "lucide-react";
 import { supabase } from "../../lib/supabaseClient.js";
 import { useI18n } from "../../i18n/index.js";
-import { SectionTitle } from "./StoreCards.jsx";
 
 const PAGE_SIZE = 8;
 const TZ = "Asia/Ho_Chi_Minh";
 
 const KINDS = {
-  bank: {
-    icon: Landmark,
-    cls: "border-sky-200 bg-sky-50 text-sky-700",
-    vi: "Ngân hàng & Ví",
-    en: "Bank & Wallet",
-  },
   card: {
     icon: CreditCard,
     cls: "border-amber-200 bg-amber-50 text-amber-700",
@@ -117,7 +108,7 @@ function RowSkeleton() {
   );
 }
 
-export default function PaymentProof({ navigate }) {
+export default function PaymentProof() {
   const { lang } = useI18n();
   const en = lang === "en";
   const [kind, setKind] = useState("all");
@@ -181,19 +172,12 @@ export default function PaymentProof({ navigate }) {
 
   return (
     <section ref={topRef} className="scroll-mt-20">
-      <SectionTitle
-        accent={en ? "Payment" : "Bằng chứng"}
-        rest={en ? "proof" : "thanh toán"}
-        right={
-          <span className="pb-0.5 font-mono text-[11px] text-slate-400">
-            {stats.total_count ?? 0} {en ? "orders" : "đơn"}
-          </span>
-        }
-      />
-
       <div className="space-y-3">
         <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm">
-          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-emerald-700">
+          <h2 className="text-xl font-extrabold leading-tight tracking-tight text-slate-900">
+            {en ? "Payment proof" : "Bằng chứng thanh toán"}
+          </h2>
+          <div className="mt-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-emerald-700">
             <ShieldCheck size={14} />
             {en
               ? "Automatic & transparent 24/7"
@@ -201,8 +185,8 @@ export default function PaymentProof({ navigate }) {
           </div>
           <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
             {en
-              ? "Redemptions and withdrawals completed for members. Recipient names are partially hidden for privacy."
-              : "Tổng hợp các đơn đổi thưởng và rút tiền đã hoàn tất cho thành viên. Tên người nhận được ẩn một phần để bảo mật."}
+              ? "Redemptions completed for members. Recipient names are partially hidden for privacy."
+              : "Tổng hợp các đơn đổi thưởng đã hoàn tất cho thành viên. Tên người nhận được ẩn một phần để bảo mật."}
           </p>
         </div>
 
@@ -343,27 +327,6 @@ export default function PaymentProof({ navigate }) {
             </button>
           </div>
         )}
-
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-extrabold text-slate-900">
-            {en
-              ? "Want to earn and redeem today too?"
-              : "Bạn cũng muốn kiếm xu và đổi thưởng ngay hôm nay?"}
-          </p>
-          <p className="mt-1 text-[12px] leading-relaxed text-slate-600">
-            {en
-              ? "Complete tasks to earn free coins every day, then redeem them for game top-ups or withdraw."
-              : "Hoàn thành nhiệm vụ để nhận xu miễn phí mỗi ngày, rồi đổi sang nạp game hoặc rút về ví."}
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate?.("/tasks")}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2.5 text-sm font-extrabold text-white transition active:scale-[0.98]"
-          >
-            <Zap size={15} />
-            {en ? "Earn coins now" : "Kiếm xu ngay"}
-          </button>
-        </div>
       </div>
     </section>
   );
