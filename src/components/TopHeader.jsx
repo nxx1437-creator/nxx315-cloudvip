@@ -11,6 +11,8 @@ import {
   Wallet,
   User,
   ShieldCheck,
+  Settings,
+  ChevronDown,
 } from "lucide-react";
 
 import useSession from "../hooks/useSession.js";
@@ -32,6 +34,14 @@ const SEARCH_INDEX = [
   { labelKey: "nav.review", path: "/account-review", icon: ShieldCheck, keywords: "flag nghi ngo da tai khoan review" },
 ];
 
+// Máy tính (>= 768px): thanh tìm kiếm hiện sẵn, người dùng bấm X để đóng (nhớ lựa chọn).
+// Điện thoại: ẩn sẵn, bấm biểu tượng kính lúp để mở.
+const SEARCH_CLOSED_KEY = "hdr_search_closed";
+const isDesktop = () =>
+  typeof window !== "undefined" &&
+  !!window.matchMedia &&
+  window.matchMedia("(min-width: 768px)").matches;
+
 // variant: "default" (thanh xanh mint như cũ) | "gh" (kiểu GitHub, dùng cho trang hồ sơ)
 export default function TopHeader({ variant = "default" }) {
   const gh = variant === "gh";
@@ -49,6 +59,7 @@ export default function TopHeader({ variant = "default" }) {
   const [unreadCount, setUnreadCount] = useState(0);
 
   const searchRef = useRef(null);
+  const searchInputRef = useRef(null);
   const notifRef = useRef(null);
   // mỗi thanh đầu trang một mã riêng → 2 thanh cùng mở không đụng kênh realtime của nhau
   const instanceId = useRef(Math.random().toString(36).slice(2, 10));
@@ -64,7 +75,40 @@ export default function TopHeader({ variant = "default" }) {
     session?.user?.user_metadata?.avatar_url ||
     session?.user?.user_metadata?.picture ||
     "";
-  const [showSearch, setShowSearch] = useState(false);
+
+  const [showSearch, setShowSearch] = useState(() => {
+    if (!isDesktop()) return false;
+    try {
+      return localStorage.getItem(SEARCH_CLOSED_KEY) !== "1";
+    } catch {
+      return true;
+    }
+  });
+
+  const openSearch = () => {
+    setShowSearch(true);
+    if (isDesktop()) {
+      try {
+        localStorage.setItem(SEARCH_CLOSED_KEY, "0");
+      } catch {
+        /* bỏ qua */
+      }
+    }
+    setTimeout(() => searchInputRef.current?.focus(), 50);
+  };
+
+  const closeSearch = () => {
+    setQuery("");
+    setSearchOpen(false);
+    setShowSearch(false);
+    if (isDesktop()) {
+      try {
+        localStorage.setItem(SEARCH_CLOSED_KEY, "1");
+      } catch {
+        /* bỏ qua */
+      }
+    }
+  };
 
   const q = query.trim().toLowerCase();
   const matches = q
@@ -205,11 +249,20 @@ export default function TopHeader({ variant = "default" }) {
 
           <div className={`flex items-center ${gh ? "gap-1.5" : "gap-0.5"}`}>
             <button
-              onClick={() => setShowSearch((v) => !v)}
+              onClick={() => (showSearch ? closeSearch() : openSearch())}
               aria-label="Search"
               className={iconBtn}
             >
               <Search size={ic} />
+            </button>
+
+            {/* Cài đặt (chỉ hiện trên máy tính) */}
+            <button
+              onClick={() => navigate("/profile")}
+              aria-label="Settings"
+              className={`hidden md:flex ${iconBtn}`}
+            >
+              <Settings size={ic} />
             </button>
 
             {/* Chuông */}
@@ -313,10 +366,13 @@ export default function TopHeader({ variant = "default" }) {
               <Globe size={ic} />
             </button>
 
+            {/* Avatar + tên người dùng (tên chỉ hiện trên máy tính) */}
             <button
               onClick={() => setSidebarOpen(true)}
               aria-label="Menu"
-              className={`rounded-full ${gh ? "ml-0.5" : "ml-1.5"}`}
+              className={`flex items-center gap-2 rounded-full ${
+                gh ? "ml-0.5" : "ml-1.5"
+              }`}
             >
               <Avatar
                 src={avatarUrl}
@@ -324,16 +380,29 @@ export default function TopHeader({ variant = "default" }) {
                 size={gh ? 36 : 40}
                 className={gh ? "ring-1 ring-[#d0d7de] dark:ring-[#30363d]" : "ring-2 ring-emerald-200"}
               />
+              <span
+                className={`hidden max-w-[140px] truncate text-sm font-bold md:block ${
+                  gh ? "text-[#1f2328] dark:text-[#e6edf3]" : "text-slate-800"
+                }`}
+              >
+                {displayName}
+              </span>
+              <ChevronDown
+                size={14}
+                className={`hidden md:block ${
+                  gh ? "text-[#656d76]" : "text-slate-400"
+                }`}
+              />
             </button>
           </div>
         </div>
 
         {showSearch && (
           <div ref={searchRef} className="relative mx-auto max-w-md px-4 pb-3 md:max-w-5xl">
-            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-400 focus-within:border-emerald-500">
+            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-400 focus-within:border-emerald-500 md:max-w-md">
               <Search size={16} className="shrink-0" />
               <input
-                autoFocus
+                ref={searchInputRef}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -344,10 +413,7 @@ export default function TopHeader({ variant = "default" }) {
                 className="w-full min-w-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
               />
               <button
-                onClick={() => {
-                  setQuery("");
-                  setShowSearch(false);
-                }}
+                onClick={closeSearch}
                 aria-label="Close"
                 className="shrink-0 text-slate-400"
               >
@@ -356,7 +422,7 @@ export default function TopHeader({ variant = "default" }) {
             </div>
 
             {searchOpen && query.trim() && (
-              <div className="absolute left-4 right-4 top-full -mt-1 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+              <div className="absolute left-4 right-4 top-full -mt-1 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl md:right-auto md:w-full md:max-w-md">
                 {matches.length === 0 ? (
                   <p className="px-3 py-4 text-center text-xs text-slate-400">
                     {t("hd.noResult")}
@@ -368,7 +434,7 @@ export default function TopHeader({ variant = "default" }) {
                       <button
                         key={item.path}
                         onClick={() => {
-                          setShowSearch(false);
+                          if (!isDesktop()) setShowSearch(false);
                           handleSelectResult(item.path);
                         }}
                         className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition hover:bg-emerald-50"
