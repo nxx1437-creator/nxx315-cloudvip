@@ -43,8 +43,9 @@ div:has(> .h-36) .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="D
 /* PumpkinGlow: rất to, sát mép phải (tường), ngang dòng "người theo dõi", NỔI LÊN TRÊN chữ và nút
    (z-index cao hơn nội dung). Dưới chân bí ngô có HAI vòng cung đen chạy hết chiều ngang từ mép trái sang
    mép phải (::after): một vòng võng xuống, một vòng cong lên (đen nhạt hơn) cắt chéo vòng kia. Cả hai làm
-   mờ ảo (blur + hai đầu nhạt dần) cho đỡ "giả". Vài giọt nhỏ ở nửa phải (::before). Tất cả nằm sau bí ngô,
-   có viền sáng cam mờ để vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
+   mờ ảo (blur + hai đầu nhạt dần). Ba cái đầu lâu nhỏ treo dưới nửa phải vòng cung (::before, chỉ nằm ở
+   dải bên phải để không đè chữ/mũi tên của các thẻ). Tất cả nằm sau bí ngô, có viền sáng cam mờ để vẫn
+   nhìn thấy ở giao diện tối, nơi nền gần như đen.
    --pk-top là đỉnh ảnh bí ngô tính từ đỉnh thẻ (có ảnh bìa h-36 thì thấp xuống thêm 130px). */
 .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:87px;z-index:5}
 div:has(> .h-36) .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:217px}
@@ -55,10 +56,10 @@ div:has(> .h-36) .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:217px}
   -webkit-mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);
   mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 26' preserveAspectRatio='none'%3E%3Cpath d='M0,4Q180,34 360,4' fill='none' stroke='black' stroke-opacity='.85' stroke-width='8' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M0,22Q180,-8 360,22' fill='none' stroke='black' stroke-opacity='.5' stroke-width='6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
-/* giọt đen nhỏ, mờ, xuống từ nửa phải vòng cung */
-.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{content:"";position:absolute;inset:auto;right:0;left:auto;top:calc(var(--pk-top) + 184px);width:170px;height:66px;z-index:-1;pointer-events:none;opacity:.6;
-  filter:blur(1.5px) drop-shadow(0 0 4px rgba(255,140,30,.4));background-repeat:no-repeat;background-size:100% 100%;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 66'%3E%3Cg fill='black'%3E%3Crect x='42' y='8' width='7' height='34' rx='3.5'/%3E%3Ccircle cx='45.5' cy='44' r='5.5'/%3E%3Crect x='82' y='5' width='6' height='52' rx='3'/%3E%3Ccircle cx='85' cy='58' r='5'/%3E%3Crect x='147' y='0' width='7' height='40' rx='3.5'/%3E%3Ccircle cx='150.5' cy='42' r='5.5'/%3E%3C/g%3E%3C/svg%3E")}
+/* ba đầu lâu nhỏ, hơi mờ, treo dưới nửa phải vòng cung (to nhỏ khác nhau, cao thấp theo độ cong vòng cung) */
+.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{content:"";position:absolute;inset:auto;right:0;left:auto;top:calc(var(--pk-top) + 184px);width:170px;height:40px;z-index:-1;pointer-events:none;opacity:.8;
+  filter:blur(.5px) drop-shadow(0 0 4px rgba(255,140,30,.5));background-repeat:no-repeat;background-size:100% 100%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 40'%3E%3Cdefs%3E%3Cg id='s'%3E%3Cpath d='M12 2C7 2 4 5.5 4 10c0 3 1.5 5 3 6.2V19c0 .8.6 1.5 1.5 1.5h7c.9 0 1.5-.7 1.5-1.5v-2.8c1.5-1.2 3-3.2 3-6.2 0-4.5-3-8-8-8z' fill='rgb(235,228,210)'/%3E%3Ccircle cx='8.5' cy='10.5' r='2.4' fill='rgb(20,20,30)'/%3E%3Ccircle cx='15.5' cy='10.5' r='2.4' fill='rgb(20,20,30)'/%3E%3Cpath d='M12 13.4l-1.3 2.5h2.6z' fill='rgb(20,20,30)'/%3E%3Cpath d='M10 17.6v2.6M12 17.6v2.6M14 17.6v2.6' stroke='rgb(20,20,30)' stroke-width='.9'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23s' transform='translate(30 12) scale(.95)'/%3E%3Cuse href='%23s' transform='translate(76 9) scale(1.1)'/%3E%3Cuse href='%23s' transform='translate(132 2) scale(.85)'/%3E%3C/svg%3E")}
 
 .cx-p{position:absolute;left:var(--x);top:-8%;font-size:var(--s);line-height:1;opacity:0;
   animation:cx-fall var(--d) linear var(--dl) infinite}
