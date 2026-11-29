@@ -1,6 +1,5 @@
-
 /* ================================================== */
-/* GUIDE PAGE — dark theme                            */
+/* GUIDE PAGE — dark theme, điểm nhấn vàng (#FFD90F)  */
 /* ================================================== */
 
 @keyframes guideFadeIn {
@@ -18,11 +17,11 @@
   animation: guideFadeIn 0.4s ease-out;
 }
 
-.guide-gradient-text {
-  background: linear-gradient(135deg, #3b82f6, #60a5fa, #93c5fd);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+.guide-bg {
+  background:
+    radial-gradient(900px 500px at 85% -5%, rgba(255, 217, 15, 0.09), transparent 60%),
+    radial-gradient(700px 500px at -10% 12%, rgba(99, 102, 241, 0.14), transparent 60%),
+    #0a0a0d;
 }
 
 .guide-card {
@@ -31,22 +30,14 @@
 
 .guide-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(59, 130, 246, 0.5);
-  box-shadow: 0 12px 28px -10px rgba(59, 130, 246, 0.35);
+  box-shadow: 0 12px 28px -10px rgba(255, 217, 15, 0.25);
 }
 
-@keyframes iconBounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-.guide-card:hover .guide-icon {
-  animation: iconBounce 0.6s ease-in-out;
+.guide-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .guide-scrollbar-hide {
@@ -65,12 +56,12 @@
 }
 
 .guide-sidebar-active {
-  background: rgba(59, 130, 246, 0.14);
-  color: #60a5fa !important;
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.35);
+  background: rgba(255, 217, 15, 0.12);
+  color: #ffd90f !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 217, 15, 0.35);
 }
 
-/* ---------- Dark override cho các trang con (GuideDetail...) ---------- */
+/* ---------- Dark override cho các trang con ---------- */
 .guide-dark {
   color-scheme: dark;
 }
@@ -82,9 +73,6 @@
 }
 .guide-dark .bg-slate-100 {
   background-color: #171b21;
-}
-.guide-dark .bg-sky-50 {
-  background-color: rgba(59, 130, 246, 0.12);
 }
 .guide-dark .border-slate-100,
 .guide-dark .border-slate-200 {
@@ -103,8 +91,4 @@
 }
 .guide-dark .text-slate-400 {
   color: #8b8b95;
-}
-.guide-dark .text-sky-600,
-.guide-dark .text-sky-700 {
-  color: #60a5fa;
 }
