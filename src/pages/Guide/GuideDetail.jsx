@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   CalendarDays,
   Clock,
+  Eye,
   Copy,
   Check,
   FileText,
@@ -22,15 +23,26 @@ import {
 } from "./GuideParts.jsx";
 import { renderBody } from "./GuideBody.jsx";
 import { AUTHOR, getArticles } from "./guideMeta.js";
+import { bumpGuideView, useGuideViews } from "./useGuideViews.js";
 
 export default function GuideDetail() {
   const { id } = useParams();
   const articles = useMemo(() => getArticles(), []);
+  const views = useGuideViews();
+  const [bumped, setBumped] = useState(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
     setCopied(false);
+    setBumped(null);
+    let alive = true;
+    bumpGuideView(id).then((n) => {
+      if (alive && n != null) setBumped(n);
+    });
+    return () => {
+      alive = false;
+    };
   }, [id]);
 
   const a = articles.find((x) => x.id === id);
@@ -40,6 +52,8 @@ export default function GuideDetail() {
     ...articles.filter((x) => x.id !== id && x.category === a.category),
     ...articles.filter((x) => x.id !== id && x.category !== a.category),
   ].slice(0, 3);
+
+  const viewCount = Number(bumped ?? views[id] ?? 0);
 
   const share = async () => {
     try {
@@ -101,10 +115,14 @@ export default function GuideDetail() {
               Cập nhật: <b className="text-white">{a.date}</b>
             </span>
           </div>
-          <div className={metaRow}>
-            <Clock size={16} />
-            <span>
+          <div className={`${metaRow} flex-wrap gap-x-5`}>
+            <span className="inline-flex items-center gap-2">
+              <Clock size={16} />
               Ước tính: <b className="text-white">{a.minutes} phút đọc</b>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Eye size={16} />
+              Lượt xem: <b className="text-white">{viewCount.toLocaleString("vi-VN")}</b>
             </span>
           </div>
         </div>
@@ -179,7 +197,7 @@ export default function GuideDetail() {
           </SectionTitle>
           <div className="grid gap-4">
             {related.map((r) => (
-              <ArticleCard key={r.id} a={r} />
+              <ArticleCard key={r.id} a={r} views={views[r.id]} showDate />
             ))}
           </div>
         </div>
