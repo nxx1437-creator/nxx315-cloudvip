@@ -1,58 +1,68 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Home,
-  ListChecks,
+  Coins,
   Store,
-  Sparkles,
-  Gift,
-  CreditCard,
-  History,
+  Wallet,
+  Trophy,
+  TrendingUp,
+  Video,
   Heart,
   User,
+  BookOpen,
   LifeBuoy,
   X,
   LogOut,
-  Coins,
-  FileWarning,
-  HelpCircle,
-  Search,
   ChevronDown,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 
 import { supabase } from "../lib/supabaseClient.js";
 
-const SECTIONS = [
+// Menu phẳng như DuckMoney: mục đơn bấm là đi luôn, mục có mũi tên sổ ra các mục con.
+const MENU = [
+  { label: "Trang chính", icon: Home, path: "/dashboard" },
   {
-    title: "Tổng quan",
-    items: [
-      { path: "/dashboard", label: "Trang chính", icon: Home },
-      { path: "/profile", label: "Hồ sơ", icon: User },
+    label: "Kiếm coin",
+    icon: Coins,
+    children: [
+      { label: "Nhiệm vụ", path: "/tasks" },
+      { label: "Mini Games", path: "/minigames", badge: "NEW", badgeType: "new" },
+      { label: "Mời bạn bè", path: "/invite", badge: "+200", badgeType: "coin" },
+      { label: "Lịch sử nhiệm vụ", path: "/link-history" },
     ],
   },
   {
-    title: "Kiếm coin",
-    items: [
-      { path: "/tasks", label: "Nhiệm vụ", icon: ListChecks },
-      { path: "/minigames", label: "Mini Games", icon: Sparkles, badge: "NEW", badgeType: "new" },
-      { path: "/invite", label: "Mời bạn", icon: Gift, badge: "+200", badgeType: "coin" },
+    label: "Cửa hàng",
+    icon: Store,
+    children: [
+      { label: "Mua hàng", path: "/store", badge: "HOT", badgeType: "hot" },
+      { label: "Khung & hiệu ứng", path: "/cosmetics" },
+      { label: "Lịch sử đơn hàng", path: "/history" },
     ],
   },
   {
-    title: "Mua sắm",
-    items: [
-      { path: "/store", label: "Cửa hàng", icon: Store, badge: "HOT", badgeType: "hot" },
-      { path: "/wallet", label: "Ví & Nạp thẻ", icon: CreditCard },
-      { path: "/history", label: "Lịch sử đơn hàng", icon: History },
+    label: "Ví",
+    icon: Wallet,
+    children: [
+      { label: "Ví & Nạp thẻ", path: "/wallet" },
+      { label: "Rút tiền", path: "/withdraw" },
+      { label: "Lịch sử rút tiền", path: "/withdraw/history" },
     ],
   },
+  { label: "Xếp hạng", icon: Trophy, path: "/leaderboard" },
+  { label: "Cấp độ", icon: TrendingUp, path: "/level" },
+  { label: "Creator", icon: Video, path: "/creator" },
+  { label: "Cộng đồng", icon: Heart, path: "/community" },
+  { label: "Hồ sơ", icon: User, path: "/profile" },
+  { label: "Hướng dẫn", icon: BookOpen, path: "/guide" },
   {
-    title: "Khác",
-    items: [
-      { path: "/community", label: "Cộng đồng", icon: Heart },
-      { path: "/support", label: "Hỗ trợ", icon: LifeBuoy },
-      { path: "/help", label: "Trung tâm trợ giúp", icon: HelpCircle },
-      { path: "/terms", label: "Điều khoản", icon: FileWarning },
+    label: "Hỗ trợ",
+    icon: LifeBuoy,
+    children: [
+      { label: "Liên hệ hỗ trợ", path: "/support" },
+      { label: "Trung tâm trợ giúp", path: "/help" },
+      { label: "Điều khoản", path: "/terms" },
     ],
   },
 ];
@@ -63,6 +73,26 @@ const BADGE_STYLES = {
   coin: "bg-amber-50 text-amber-600 ring-1 ring-amber-200",
 };
 
+// Mọi đường dẫn lá trong menu → dùng để chọn mục đang mở (khớp dài nhất thắng,
+// ví dụ /withdraw/history chỉ sáng "Lịch sử rút tiền", không sáng "Rút tiền").
+const ALL_LEAVES = MENU.flatMap((m) => (m.children ? m.children : [m]));
+
+function pickActivePath(pathname) {
+  let best = null;
+  for (const leaf of ALL_LEAVES) {
+    if (!leaf.path) continue;
+    const hit = pathname === leaf.path || pathname.startsWith(leaf.path + "/");
+    if (hit && (!best || leaf.path.length > best.length)) best = leaf.path;
+  }
+  return best;
+}
+
+function groupOfPath(path) {
+  if (!path) return null;
+  const g = MENU.find((m) => m.children && m.children.some((c) => c.path === path));
+  return g ? g.label : null;
+}
+
 // docked = true (máy tính): thanh menu gắn cố định bên trái, không có lớp phủ và không tự đóng khi chuyển trang.
 // docked = false (điện thoại): nguồn trượt có lớp phủ, tự đóng khi chọn mục.
 export default function Sidebar({ open, onClose, coins, docked = false }) {
@@ -71,10 +101,25 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
 
   const [profile, setProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
-  const [query, setQuery] = useState("");
-  const [openSections, setOpenSections] = useState(
-    () => new Set(SECTIONS.map((s) => s.title))
-  );
+
+  const activePath = useMemo(() => pickActivePath(location.pathname), [location.pathname]);
+
+  const [openGroups, setOpenGroups] = useState(() => {
+    const g = groupOfPath(pickActivePath(location.pathname));
+    return new Set(g ? [g] : []);
+  });
+
+  // Chuyển trang → tự sổ nhóm chứa trang đang xem
+  useEffect(() => {
+    const g = groupOfPath(activePath);
+    if (!g) return;
+    setOpenGroups((prev) => {
+      if (prev.has(g)) return prev;
+      const next = new Set(prev);
+      next.add(g);
+      return next;
+    });
+  }, [activePath]);
 
   useEffect(() => {
     if (!open) return;
@@ -146,11 +191,11 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
     };
   }, [open, docked]);
 
-  const toggleSection = (title) => {
-    setOpenSections((prev) => {
+  const toggleGroup = (label) => {
+    setOpenGroups((prev) => {
       const next = new Set(prev);
-      if (next.has(title)) next.delete(title);
-      else next.add(title);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
       return next;
     });
   };
@@ -177,14 +222,19 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
   const initial = (displayName || "U").charAt(0).toUpperCase();
   const finalCoins = Number(profile?.coins ?? coins ?? 0);
 
-  const q = query.trim().toLowerCase();
-  const filteredSections = SECTIONS.map((s) => ({
-    ...s,
-    items: q ? s.items.filter((i) => i.label.toLowerCase().includes(q)) : s.items,
-  })).filter((s) => s.items.length > 0);
-
   // Máy tính đang đóng thanh menu → không vẽ gì
   if (docked && !open) return null;
+
+  const renderBadge = (item) =>
+    item.badge ? (
+      <span
+        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold ${
+          BADGE_STYLES[item.badgeType] || BADGE_STYLES.coin
+        }`}
+      >
+        {item.badge}
+      </span>
+    ) : null;
 
   return (
     <>
@@ -208,7 +258,7 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
         }
       >
         {/* Người dùng + nút đóng */}
-        <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
+        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-4">
           <div className="shrink-0">
             {loadingProfile ? (
               <div className="h-10 w-10 animate-pulse rounded-full bg-slate-200" />
@@ -263,124 +313,127 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
           </button>
         </div>
 
-        {/* Số dư + nạp coin */}
-        <div className="mx-3 mt-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Số dư khả dụng
-            </p>
-            {loadingProfile ? (
-              <div className="mt-1 h-6 w-24 animate-pulse rounded bg-slate-200" />
-            ) : (
-              <p className="truncate text-xl font-extrabold leading-tight text-slate-900">
-                {finalCoins.toLocaleString("vi-VN")}
-                <span className="ml-1 text-xs font-bold text-amber-500">Coin</span>
-              </p>
-            )}
-          </div>
-          <button
-            onClick={() => {
-              navigate("/wallet");
-              closeAfterNav();
-            }}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-95"
-          >
-            <Coins size={14} />
-            Nạp
-          </button>
-        </div>
+        {/* Menu */}
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3 [scrollbar-width:thin]">
+          {MENU.map((item) => {
+            const Icon = item.icon;
 
-        {/* Tìm kiếm */}
-        <div className="px-3 pt-3">
-          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-400 transition focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-100">
-            <Search size={15} className="shrink-0" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm kiếm..."
-              className="w-full min-w-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
-            />
-          </div>
-        </div>
-
-        {/* Menu — chia nhóm thu gọn được */}
-        <nav className="flex-1 overflow-y-auto px-3 pb-3 pt-2 [scrollbar-width:thin]">
-          {filteredSections.map((section) => {
-            const isOpen = q ? true : openSections.has(section.title);
-            return (
-              <div key={section.title} className="mb-1">
-                <button
-                  onClick={() => toggleSection(section.title)}
-                  className="flex w-full items-center justify-between px-2 py-2 text-left"
-                >
-                  <span className="text-[10.5px] font-bold uppercase tracking-widest text-slate-400">
-                    {section.title}
-                  </span>
-                  <ChevronDown
-                    size={14}
-                    className={`text-slate-300 transition-transform ${
-                      isOpen ? "" : "-rotate-90"
+            // Mục có con → bấm để sổ ra / thu vào
+            if (item.children) {
+              const isOpen = openGroups.has(item.label);
+              const hasActiveChild = item.children.some((c) => c.path === activePath);
+              return (
+                <div key={item.label}>
+                  <button
+                    onClick={() => toggleGroup(item.label)}
+                    aria-expanded={isOpen}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-slate-100 ${
+                      hasActiveChild ? "text-emerald-700" : "text-slate-600"
                     }`}
-                  />
-                </button>
+                  >
+                    <Icon
+                      size={19}
+                      className={`shrink-0 ${hasActiveChild ? "text-emerald-600" : "text-slate-400"}`}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">
+                      {item.label}
+                    </span>
+                    <ChevronDown
+                      size={15}
+                      className={`shrink-0 text-slate-400 transition-transform ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
 
-                {isOpen && (
-                  <div className="space-y-0.5">
-                    {section.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive =
-                        item.path &&
-                        (location.pathname === item.path ||
-                          location.pathname.startsWith(item.path + "/"));
-
-                      return (
-                        <button
-                          key={item.label}
-                          onClick={() => handleNavigate(item.path)}
-                          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition ${
-                            isActive
-                              ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                          }`}
-                        >
-                          <Icon
-                            size={18}
-                            strokeWidth={isActive ? 2.3 : 1.9}
-                            className={`shrink-0 ${
-                              isActive ? "text-emerald-600" : "text-slate-400"
-                            }`}
-                          />
-                          <span
-                            className={`min-w-0 flex-1 truncate text-sm ${
-                              isActive ? "font-bold" : "font-medium"
+                  {isOpen && (
+                    <div className="ml-[21px] mt-0.5 space-y-0.5 border-l border-slate-200 pl-3">
+                      {item.children.map((child) => {
+                        const isActive = child.path === activePath;
+                        return (
+                          <button
+                            key={child.path}
+                            onClick={() => handleNavigate(child.path)}
+                            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition ${
+                              isActive
+                                ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300"
+                                : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                             }`}
                           >
-                            {item.label}
-                          </span>
-                          {item.badge && (
                             <span
-                              className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold ${
-                                BADGE_STYLES[item.badgeType] || BADGE_STYLES.coin
+                              className={`min-w-0 flex-1 truncate text-[13.5px] ${
+                                isActive ? "font-bold" : "font-medium"
                               }`}
                             >
-                              {item.badge}
+                              {child.label}
                             </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                            {renderBadge(child)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            // Mục đơn
+            const isActive = item.path === activePath;
+            return (
+              <button
+                key={item.label}
+                onClick={() => handleNavigate(item.path)}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition ${
+                  isActive
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <Icon
+                  size={19}
+                  className={`shrink-0 ${isActive ? "text-emerald-600" : "text-slate-400"}`}
+                />
+                <span
+                  className={`min-w-0 flex-1 truncate text-[14.5px] ${
+                    isActive ? "font-bold" : "font-semibold"
+                  }`}
+                >
+                  {item.label}
+                </span>
+                {renderBadge(item)}
+              </button>
             );
           })}
         </nav>
 
-        {/* Đăng xuất */}
-        <div className="border-t border-slate-100 p-3">
+        {/* Số dư + nạp + đăng xuất */}
+        <div className="space-y-2 border-t border-slate-200 p-3">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Số dư khả dụng
+              </p>
+              {loadingProfile ? (
+                <div className="mt-1 h-5 w-20 animate-pulse rounded bg-slate-200" />
+              ) : (
+                <p className="truncate text-lg font-extrabold leading-tight text-slate-900">
+                  {finalCoins.toLocaleString("vi-VN")}
+                  <span className="ml-1 text-xs font-bold text-amber-500">Coin</span>
+                </p>
+              )}
+            </div>
+            <button
+              onClick={() => handleNavigate("/wallet")}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-95"
+            >
+              <Coins size={14} />
+              Nạp
+            </button>
+          </div>
+
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-bold text-rose-500 transition hover:bg-rose-50"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-rose-500 transition hover:bg-rose-50"
           >
             <LogOut size={18} />
             Đăng xuất
