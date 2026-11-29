@@ -27,7 +27,7 @@
 
 // Dán link video hướng dẫn tạo Gamepass vào đây (.mp4 trên Supabase Storage hoặc link YouTube).
 // Để trống = bài hiện "video đang cập nhật".
-const GAMEPASS_VIDEO = "";
+const GAMEPASS_VIDEO = "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos/huong-dan-tao-gamepass.mp4";
 
 export const GUIDE_ARTICLES = [
   {
@@ -35,7 +35,7 @@ export const GUIDE_ARTICLES = [
     title: "Hướng dẫn tạo Gamepass để rút Robux",
     description: "Xem video bên dưới để biết cách tạo Gamepass và rút Robux.",
     category: "Robux",
-    cover: "",
+    cover: "https://i.postimg.cc/pVqkhdMZ/5a03197c13860729206536d3fb4ca7dc.jpg",
     pinned: true,
     date: "29/11/2026",
     sections: [
