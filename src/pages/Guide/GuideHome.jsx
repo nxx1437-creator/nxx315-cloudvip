@@ -3,10 +3,12 @@ import { Search, Star, Tag, FileText } from "lucide-react";
 import GuideShell from "./GuideShell.jsx";
 import { ArticleCard, SectionTitle, YELLOW } from "./GuideParts.jsx";
 import { getArticles, getCategories, normalize } from "./guideMeta.js";
+import { useGuideViews } from "./useGuideViews.js";
 
 export default function GuideHome() {
   const articles = useMemo(() => getArticles(), []);
   const categories = useMemo(() => getCategories(articles), [articles]);
+  const views = useGuideViews();
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("all");
   const resultsRef = useRef(null);
@@ -31,6 +33,8 @@ export default function GuideHome() {
         ? "border-[#b8860b] bg-[#2b2508] text-[#FFD90F]"
         : "border-white/10 bg-[#1b1b1f] text-zinc-200"
     }`;
+
+  const card = (a) => <ArticleCard key={a.id} a={a} views={views[a.id]} />;
 
   return (
     <GuideShell>
@@ -101,11 +105,7 @@ export default function GuideHome() {
             <SectionTitle icon={<FileText size={18} />}>
               Kết quả ({filtered.length})
             </SectionTitle>
-            <div className="grid gap-4 md:grid-cols-2">
-              {filtered.map((a) => (
-                <ArticleCard key={a.id} a={a} />
-              ))}
-            </div>
+            <div className="grid gap-4 md:grid-cols-2">{filtered.map(card)}</div>
           </>
         )}
 
@@ -119,11 +119,7 @@ export default function GuideHome() {
                 >
                   Hướng dẫn nổi bật / ghim
                 </SectionTitle>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {pinned.map((a) => (
-                    <ArticleCard key={a.id} a={a} />
-                  ))}
-                </div>
+                <div className="grid gap-4 md:grid-cols-2">{pinned.map(card)}</div>
               </>
             )}
 
@@ -132,11 +128,7 @@ export default function GuideHome() {
                 <SectionTitle icon={<FileText size={18} />}>
                   Tất cả hướng dẫn
                 </SectionTitle>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {rest.map((a) => (
-                    <ArticleCard key={a.id} a={a} />
-                  ))}
-                </div>
+                <div className="grid gap-4 md:grid-cols-2">{rest.map(card)}</div>
               </div>
             )}
           </>
