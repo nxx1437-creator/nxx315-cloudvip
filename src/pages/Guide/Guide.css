@@ -1,31 +1,18 @@
 /* ================================================== */
-/* GUIDE PAGE — dark theme, điểm nhấn vàng (#FFD90F)  */
+/* GUIDE PAGE — nền tối xanh navy, điểm nhấn vàng     */
 /* ================================================== */
-
-@keyframes guideFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.guide-fade-in {
-  animation: guideFadeIn 0.4s ease-out;
-}
 
 .guide-bg {
   background:
-    radial-gradient(900px 500px at 85% -5%, rgba(255, 217, 15, 0.09), transparent 60%),
-    radial-gradient(700px 500px at -10% 12%, rgba(99, 102, 241, 0.14), transparent 60%),
-    #0a0a0d;
+    radial-gradient(520px 360px at 85% 0%, rgba(34, 211, 238, 0.14), transparent 65%),
+    radial-gradient(480px 380px at 0% 35%, rgba(168, 85, 247, 0.14), transparent 65%),
+    radial-gradient(420px 320px at 100% 80%, rgba(255, 217, 15, 0.07), transparent 65%),
+    #0b1120;
 }
 
 .guide-card {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .guide-card:hover {
@@ -40,55 +27,6 @@
   overflow: hidden;
 }
 
-.guide-scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.guide-scrollbar-hide::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
 .guide-smooth-scroll {
   scroll-behavior: smooth;
-}
-
-.guide-sidebar-active {
-  background: rgba(255, 217, 15, 0.12);
-  color: #ffd90f !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 217, 15, 0.35);
-}
-
-/* ---------- Dark override cho các trang con ---------- */
-.guide-dark {
-  color-scheme: dark;
-}
-.guide-dark .bg-white {
-  background-color: #101318;
-}
-.guide-dark .bg-slate-50 {
-  background-color: #0f1216;
-}
-.guide-dark .bg-slate-100 {
-  background-color: #171b21;
-}
-.guide-dark .border-slate-100,
-.guide-dark .border-slate-200 {
-  border-color: rgba(255, 255, 255, 0.1);
-}
-.guide-dark .text-slate-900,
-.guide-dark .text-slate-800 {
-  color: #f4f4f5;
-}
-.guide-dark .text-slate-700,
-.guide-dark .text-slate-600 {
-  color: #d4d4d8;
-}
-.guide-dark .text-slate-500 {
-  color: #a1a1aa;
-}
-.guide-dark .text-slate-400 {
-  color: #8b8b95;
 }

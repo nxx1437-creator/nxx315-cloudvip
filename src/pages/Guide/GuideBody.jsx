@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 const Y = "#FFD90F";
 const LINK_CLS = "font-semibold underline underline-offset-2";
+const IMG_RE = /^!\[([^\]]*)\]\(([^)]+)\)$/;
 
 // Markdown inline: **đậm** và [chữ](link)
 function renderInline(text) {
@@ -58,7 +59,7 @@ function renderInline(text) {
   return parts.length > 0 ? parts : text;
 }
 
-// Render phần thân của mỗi mục
+// Render phần thân của mỗi mục: đoạn văn, danh sách -, danh sách 1., ảnh ![mô tả](link)
 export function renderBody(body) {
   if (!body) return null;
 
@@ -74,6 +75,12 @@ export function renderBody(body) {
   body.split("\n").forEach((line) => {
     const t = line.trim();
 
+    const img = t.match(IMG_RE);
+    if (img) {
+      flush();
+      blocks.push({ type: "img", alt: img[1], src: img[2] });
+      return;
+    }
     if (/^[-•]\s+/.test(t)) {
       if (!list || list.type !== "bullet") {
         flush();
@@ -97,15 +104,27 @@ export function renderBody(body) {
   flush();
 
   return blocks.map((b, idx) => {
-    if (b.type === "br") return <div key={idx} className="h-2" />;
+    if (b.type === "br") return <div key={idx} className="h-1.5" />;
+
+    if (b.type === "img") {
+      return (
+        <img
+          key={idx}
+          src={b.src}
+          alt={b.alt}
+          loading="lazy"
+          className="my-3 block w-full rounded-xl border border-white/10"
+        />
+      );
+    }
 
     if (b.type === "bullet") {
       return (
-        <ul key={idx} className="my-3 space-y-2">
+        <ul key={idx} className="my-2.5 space-y-1.5">
           {b.items.map((it, i) => (
-            <li key={i} className="flex gap-3 text-[15px] leading-7 text-zinc-300">
+            <li key={i} className="flex gap-2.5 text-[14px] leading-6 text-zinc-300">
               <span
-                className="mt-3 h-1.5 w-1.5 shrink-0 rounded-full"
+                className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full"
                 style={{ backgroundColor: Y }}
               />
               <span className="flex-1">{renderInline(it)}</span>
@@ -117,11 +136,11 @@ export function renderBody(body) {
 
     if (b.type === "number") {
       return (
-        <ol key={idx} className="my-3 space-y-2.5">
+        <ol key={idx} className="my-2.5 space-y-2">
           {b.items.map((it, i) => (
-            <li key={i} className="flex gap-3 text-[15px] leading-7 text-zinc-300">
+            <li key={i} className="flex gap-2.5 text-[14px] leading-6 text-zinc-300">
               <span
-                className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[12px] font-bold"
+                className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold"
                 style={{
                   color: Y,
                   borderColor: "rgba(255,217,15,.45)",
@@ -140,7 +159,7 @@ export function renderBody(body) {
     return (
       <p
         key={idx}
-        className="my-2 whitespace-pre-wrap text-[15px] leading-7 text-zinc-300"
+        className="my-1.5 whitespace-pre-wrap text-[14px] leading-6 text-zinc-300"
       >
         {renderInline(b.content)}
       </p>

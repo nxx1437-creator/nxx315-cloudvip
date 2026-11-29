@@ -1,76 +1,39 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import { Menu, X, Home } from "lucide-react";
-import Sidebar from "./Sidebar.jsx";
-import { YELLOW } from "./GuideParts.jsx";
+import React from "react";
+import TopHeader from "../../components/TopHeader.jsx";
+import { GUIDE_BG_URL } from "./guideMeta.js";
 import "./Guide.css";
 
-/* Khung chung: thanh trên bo tròn + tiêu đề + ngăn kéo mục lục */
+/* Khung chung: dùng TopHeader của web (menu, chuông, ngôn ngữ, avatar) + tiêu đề trang */
 export default function GuideShell({ children }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <div className="guide-dark guide-bg guide-smooth-scroll min-h-screen text-zinc-100">
-      <div className="mx-auto max-w-3xl px-4 pb-16 pt-4 lg:max-w-5xl">
-        <header className="sticky top-3 z-40 flex items-center justify-between rounded-3xl border border-white/10 bg-[#111114]/90 p-3 backdrop-blur-xl">
-          <button
-            onClick={() => setOpen(true)}
-            aria-label="Mở mục lục"
-            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-[#17171a] text-white"
-          >
-            <Menu size={26} />
-          </button>
+    <div className="dark guide-bg guide-smooth-scroll relative min-h-screen text-zinc-100">
+      {GUIDE_BG_URL && (
+        <div
+          className="pointer-events-none fixed inset-0"
+          style={{
+            backgroundImage: `url(${GUIDE_BG_URL})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        >
+          <div className="absolute inset-0 bg-[#0B1120]/85" />
+        </div>
+      )}
 
-          <Link to="/guide" className="text-center leading-tight">
-            <div className="text-[17px] font-extrabold text-white">
-              NXX315 <span style={{ color: YELLOW }}>Studio</span>
-            </div>
-          </Link>
+      <div className="relative z-10">
+        <TopHeader variant="gh" />
 
-          <Link
-            to="/"
-            aria-label="Về trang chủ"
-            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-[#17171a] text-white"
-          >
-            <Home size={24} />
-          </Link>
-        </header>
-
-        <div className="mt-8">
-          <h1 className="text-[34px] font-extrabold leading-tight tracking-tight text-white">
+        <div className="mx-auto max-w-md px-4 pb-16 pt-5 md:max-w-3xl">
+          <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-white md:text-[30px]">
             Trung Tâm Hướng Dẫn
           </h1>
-          <p className="mt-2 text-[18px] leading-7 text-zinc-400">
+          <p className="mt-1.5 text-[14px] leading-6 text-zinc-400 md:text-[15px]">
             Tài liệu, hướng dẫn kiếm xu và giải đáp thắc mắc
           </p>
+
+          <div className="mt-5">{children}</div>
         </div>
-
-        <div className="mt-6">{children}</div>
       </div>
-
-      {open && (
-        <>
-          <div
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          />
-          <aside className="fixed left-0 top-0 z-50 h-full w-[84%] max-w-xs overflow-y-auto border-r border-white/10 bg-[#0e0e11] p-4 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-zinc-500">
-                Mục lục
-              </p>
-              <button
-                onClick={() => setOpen(false)}
-                aria-label="Đóng"
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/5"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <Sidebar onNavigate={() => setOpen(false)} />
-          </aside>
-        </>
-      )}
     </div>
   );
 }
