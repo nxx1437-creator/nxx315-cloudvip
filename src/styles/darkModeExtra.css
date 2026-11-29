@@ -49,7 +49,6 @@ html.dark [class~="bg-[#fff]" i]:not(.keep-light) {
 html.dark [class~="bg-[#f3f4f6]" i],
 html.dark [class~="bg-[#f6f5f1]" i],
 html.dark [class~="bg-[#f1f5f9]" i],
-html.dark [class~="bg-[#f3f4f6]" i]:hover,
 html.dark [class~="hover:bg-[#f5f7fb]" i]:hover,
 html.dark [class~="hover:bg-[#f3f4f6]" i]:hover {
   background-color: #1a2438;
@@ -99,8 +98,12 @@ html.dark [class~="border-[#f1f5f9]" i] {
   border-color: #1d283d;
 }
 
-/* ---------- Số dư ở trang Ví: luôn đọc được ---------- */
-html.dark .bg-white [class~="text-[#111827]" i],
-html.dark .bg-white [class~="text-slate-900"] {
-  color: #f1f5f9;
+/* ---------- Ô "giữ nguyên sáng" (class keep-light) ----------
+ * Dùng cho ô logo / nút trên nền tối: nền trắng + chữ đen cố định, không bị luật tối đổi màu. */
+html.dark .keep-light[class~="text-[#171612]" i] {
+  color: #171612;
+}
+html.dark .keep-light[class~="bg-[#171612]" i] {
+  background-color: #f1f5f9;
+  color: #171612;
 }
