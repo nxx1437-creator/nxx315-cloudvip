@@ -6,6 +6,9 @@
 .cx-frame-img{position:absolute;inset:-18%;width:136%;height:136%;max-width:none;object-fit:contain;pointer-events:none}
 /* SkullPile: khung rộng, thu nhỏ lại để không tràn sát mép màn hình */
 .cx-frame-img[src*="SkullPile"]{inset:-8%;width:116%;height:116%}
+/* SkullPile nằm DƯỚI ảnh avatar (ảnh avatar đè lên khung) */
+.cx-frame-img[src*="SkullPile"]{z-index:0}
+.cx-avatar:has(.cx-frame-img[src*="SkullPile"])>.cx-img{position:relative;z-index:1}
 @keyframes cx-spin{to{transform:rotate(360deg)}}
 
 .cx-f-neon{background:conic-gradient(#22d3ee,#0ea5e9,#67e8f9,#22d3ee);filter:drop-shadow(0 0 4px #22d3ee)}
@@ -39,14 +42,16 @@
   /* ảnh pixel art: giữ nét ô vuông, không bị mờ khi phóng */
   .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"]){image-rendering:pixelated}
 }
-/* PumpkinGlow trên điện thoại: to hơn, sát mép phải (tường), ngang dòng "người theo dõi",
-   kèm vệt đen chảy dài xuống dọc mép phải. --pk-top là vị trí tâm bí ngô tính từ đỉnh thẻ
-   (có ảnh bìa h-36 thì thấp xuống thêm 130px). */
+/* PumpkinGlow trên điện thoại: rất to, sát mép phải (tường), ngang dòng "người theo dõi", NỔI LÊN TRÊN
+   chữ và nút (z-index cao hơn nội dung), kèm vệt đen chảy dài xuống dọc mép phải.
+   --pk-top là đỉnh ảnh bí ngô tính từ đỉnh thẻ (có ảnh bìa h-36 thì thấp xuống thêm 130px). */
 @media (max-width:640px){
-  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:131px}
-  div:has(> .h-36) .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:261px}
-  .cx-fx-pic .cx-fx-img[src*="PumpkinGlow"]{inset:var(--pk-top) -6% auto auto;margin:0;width:44%;height:auto;aspect-ratio:1/1;object-position:center;opacity:.9}
-  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;right:0;top:calc(var(--pk-top) + 100px);width:28%;height:min(55%,420px);pointer-events:none;filter:blur(2px);background-repeat:no-repeat;
+  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:87px;z-index:5}
+  div:has(> .h-36) .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:217px}
+  /* lớp hồng viền nằm trên chữ sẽ làm chữ bị ám màu, nên tắt */
+  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{display:none}
+  .cx-fx-pic .cx-fx-img[src*="PumpkinGlow"]{inset:var(--pk-top) -12% auto auto;margin:0;width:66%;height:auto;aspect-ratio:1/1;object-position:center;opacity:.95}
+  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;right:0;top:calc(var(--pk-top) + 200px);width:28%;height:min(55%,420px);pointer-events:none;filter:blur(2px);background-repeat:no-repeat;
     background-image:
       radial-gradient(ellipse at 100% 0,rgba(0,0,0,.65),rgba(0,0,0,0) 70%),
       linear-gradient(to bottom,rgba(0,0,0,.8),rgba(0,0,0,0)),
