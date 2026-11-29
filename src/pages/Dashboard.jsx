@@ -150,14 +150,15 @@ export default function Dashboard() {
                 </div>
               </div>
 
+              {/* Nền đặc (không chuyển sang màu nhạt) + vòng icon trắng để icon luôn thấy rõ */}
               <button
                 type="button"
                 onClick={() => navigate("/tasks")}
-                className="mt-5 flex w-full items-center justify-between rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 py-2.5 pl-6 pr-2.5 text-[17px] font-bold text-white transition active:scale-[0.99]"
+                className="mt-5 flex w-full items-center justify-between rounded-full bg-emerald-600 py-2.5 pl-6 pr-2.5 text-[17px] font-bold text-white transition active:scale-[0.99]"
               >
                 {t("dash.startTasks")}
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/25">
-                  <ListChecks size={20} />
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-emerald-600 shadow-sm">
+                  <ListChecks size={22} strokeWidth={2.4} />
                 </span>
               </button>
               <button
@@ -316,5 +317,4 @@ export default function Dashboard() {
       <BottomNav />
     </div>
   );
-              }
-              
+}
