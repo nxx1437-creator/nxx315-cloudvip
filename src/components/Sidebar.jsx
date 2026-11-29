@@ -41,15 +41,7 @@ const MENU = [
       { label: "Lịch sử đơn hàng", path: "/history" },
     ],
   },
-  {
-    label: "Ví",
-    icon: Wallet,
-    children: [
-      { label: "Ví & Nạp thẻ", path: "/wallet" },
-      { label: "Rút tiền", path: "/withdraw" },
-      { label: "Lịch sử rút tiền", path: "/withdraw/history" },
-    ],
-  },
+  { label: "Ví & Nạp thẻ", icon: Wallet, path: "/wallet" },
   { label: "Xếp hạng", icon: Trophy, path: "/leaderboard" },
   { label: "Cấp độ", icon: TrendingUp, path: "/level" },
   { label: "Creator", icon: Video, path: "/creator" },
@@ -73,8 +65,7 @@ const BADGE_STYLES = {
   coin: "bg-amber-50 text-amber-600 ring-1 ring-amber-200",
 };
 
-// Mọi đường dẫn lá trong menu → dùng để chọn mục đang mở (khớp dài nhất thắng,
-// ví dụ /withdraw/history chỉ sáng "Lịch sử rút tiền", không sáng "Rút tiền").
+// Mọi đường dẫn lá trong menu → dùng để chọn mục đang mở (khớp dài nhất thắng).
 const ALL_LEAVES = MENU.flatMap((m) => (m.children ? m.children : [m]));
 
 function pickActivePath(pathname) {
