@@ -41,21 +41,23 @@ div:has(> .h-36) .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="D
 .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"]){image-rendering:pixelated}
 
 /* PumpkinGlow: rất to, sát mép phải (tường), ngang dòng "người theo dõi", NỔI LÊN TRÊN chữ và nút
-   (z-index cao hơn nội dung). Dưới chân bí ngô có một VÒNG CUNG đen mảnh chạy hết chiều ngang từ mép trái
-   sang mép phải (::after), từ nửa phải của vòng cung có vài giọt đen nhỏ nhỏ xuống (::before, chỉ nằm
-   ở dải bên phải để không đè chữ/mũi tên của các thẻ). Cả hai nằm sau bí ngô, có viền sáng cam mờ để
-   vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
+   (z-index cao hơn nội dung). Dưới chân bí ngô có HAI vòng cung đen chạy hết chiều ngang từ mép trái sang
+   mép phải (::after): một vòng võng xuống, một vòng cong lên (đen nhạt hơn) cắt chéo vòng kia. Cả hai làm
+   mờ ảo (blur + hai đầu nhạt dần) cho đỡ "giả". Vài giọt nhỏ ở nửa phải (::before). Tất cả nằm sau bí ngô,
+   có viền sáng cam mờ để vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
    --pk-top là đỉnh ảnh bí ngô tính từ đỉnh thẻ (có ảnh bìa h-36 thì thấp xuống thêm 130px). */
 .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:87px;z-index:5}
 div:has(> .h-36) .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:217px}
 .cx-fx-pic .cx-fx-img[src*="PumpkinGlow"]{inset:var(--pk-top) -43px auto auto;margin:0;width:min(66%,240px);height:auto;aspect-ratio:1/1;object-position:center;opacity:.95}
-/* vòng cung đen: từ mép trái sang mép phải, võng xuống ở giữa */
-.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;left:0;right:0;top:calc(var(--pk-top) + 176px);height:24px;z-index:-1;pointer-events:none;opacity:.85;
-  filter:drop-shadow(0 0 3px rgba(255,140,30,.55));background-repeat:no-repeat;background-size:100% 100%;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 24' preserveAspectRatio='none'%3E%3Cpath d='M0,4Q180,34 360,4' fill='none' stroke='black' stroke-width='7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
-/* giọt đen nhỏ xuống từ nửa phải vòng cung */
-.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{content:"";position:absolute;inset:auto;right:0;left:auto;top:calc(var(--pk-top) + 184px);width:170px;height:66px;z-index:-1;pointer-events:none;opacity:.85;
-  filter:drop-shadow(0 0 3px rgba(255,140,30,.55));background-repeat:no-repeat;background-size:100% 100%;
+/* hai vòng cung đen mờ ảo, cắt chéo nhau */
+.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;left:0;right:0;top:calc(var(--pk-top) + 176px);height:26px;z-index:-1;pointer-events:none;opacity:.9;
+  filter:blur(2.2px) drop-shadow(0 0 7px rgba(255,140,30,.4));background-repeat:no-repeat;background-size:100% 100%;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);
+  mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 26' preserveAspectRatio='none'%3E%3Cpath d='M0,4Q180,34 360,4' fill='none' stroke='black' stroke-opacity='.85' stroke-width='8' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M0,22Q180,-8 360,22' fill='none' stroke='black' stroke-opacity='.5' stroke-width='6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+/* giọt đen nhỏ, mờ, xuống từ nửa phải vòng cung */
+.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{content:"";position:absolute;inset:auto;right:0;left:auto;top:calc(var(--pk-top) + 184px);width:170px;height:66px;z-index:-1;pointer-events:none;opacity:.6;
+  filter:blur(1.5px) drop-shadow(0 0 4px rgba(255,140,30,.4));background-repeat:no-repeat;background-size:100% 100%;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 66'%3E%3Cg fill='black'%3E%3Crect x='42' y='8' width='7' height='34' rx='3.5'/%3E%3Ccircle cx='45.5' cy='44' r='5.5'/%3E%3Crect x='82' y='5' width='6' height='52' rx='3'/%3E%3Ccircle cx='85' cy='58' r='5'/%3E%3Crect x='147' y='0' width='7' height='40' rx='3.5'/%3E%3Ccircle cx='150.5' cy='42' r='5.5'/%3E%3C/g%3E%3C/svg%3E")}
 
 .cx-p{position:absolute;left:var(--x);top:-8%;font-size:var(--s);line-height:1;opacity:0;
