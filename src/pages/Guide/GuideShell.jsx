@@ -1,39 +1,29 @@
 import React from "react";
 import TopHeader from "../../components/TopHeader.jsx";
-import { GUIDE_BG_URL } from "./guideMeta.js";
+import BottomNav from "../../components/BottomNav.jsx";
 import "./Guide.css";
 
-/* Khung chung: dùng TopHeader của web (menu, chuông, ngôn ngữ, avatar) + tiêu đề trang */
+/* Khung chung: TopHeader + nền sáng/tối giống các trang khác của web */
 export default function GuideShell({ children }) {
   return (
-    <div className="dark guide-bg guide-smooth-scroll relative min-h-screen text-zinc-100">
-      {GUIDE_BG_URL && (
-        <div
-          className="pointer-events-none fixed inset-0"
-          style={{
-            backgroundImage: `url(${GUIDE_BG_URL})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        >
-          <div className="absolute inset-0 bg-[#0B1120]/85" />
-        </div>
-      )}
+    <div className="guide-smooth-scroll min-h-screen bg-[linear-gradient(180deg,#effbf7_0%,#e6f5fb_100%)] pb-32 dark:bg-slate-950 dark:bg-none">
+      <TopHeader />
 
-      <div className="relative z-10">
-        <TopHeader variant="gh" />
+      <main className="mx-auto max-w-md px-4 py-5 md:max-w-3xl">
+        <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
+          Hướng dẫn
+        </span>
+        <h1 className="mt-3 bg-gradient-to-r from-emerald-500 to-cyan-500 bg-clip-text text-[32px] font-black leading-[1.1] tracking-tight text-transparent">
+          Trung tâm hướng dẫn
+        </h1>
+        <p className="mt-2 text-[14.5px] leading-6 text-slate-500 dark:text-slate-400">
+          Cách kiếm xu, đổi thưởng và giải đáp thắc mắc.
+        </p>
 
-        <div className="mx-auto max-w-md px-4 pb-16 pt-5 md:max-w-3xl">
-          <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-white md:text-[30px]">
-            Trung Tâm Hướng Dẫn
-          </h1>
-          <p className="mt-1.5 text-[14px] leading-6 text-zinc-400 md:text-[15px]">
-            Tài liệu, hướng dẫn kiếm xu và giải đáp thắc mắc
-          </p>
+        <div className="mt-5">{children}</div>
+      </main>
 
-          <div className="mt-5">{children}</div>
-        </div>
-      </div>
+      <BottomNav />
     </div>
   );
 }

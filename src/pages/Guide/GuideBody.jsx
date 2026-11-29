@@ -1,9 +1,10 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-const Y = "#FFD90F";
-const LINK_CLS = "font-semibold underline underline-offset-2";
+const LINK_CLS =
+  "font-semibold text-emerald-600 underline underline-offset-2 dark:text-emerald-300";
 const IMG_RE = /^!\[([^\]]*)\]\(([^)]+)\)$/;
+const TEXT = "text-[14px] leading-6 text-slate-600 dark:text-slate-300";
 
 // Markdown inline: **đậm** và [chữ](link)
 function renderInline(text) {
@@ -22,7 +23,7 @@ function renderInline(text) {
 
     if (token.startsWith("**")) {
       parts.push(
-        <strong key={key} className="font-bold text-white">
+        <strong key={key} className="font-bold text-slate-900 dark:text-white">
           {token.slice(2, -2)}
         </strong>
       );
@@ -32,18 +33,11 @@ function renderInline(text) {
         const [, label, url] = m;
         parts.push(
           url.startsWith("http") ? (
-            <a
-              key={key}
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={LINK_CLS}
-              style={{ color: Y }}
-            >
+            <a key={key} href={url} target="_blank" rel="noopener noreferrer" className={LINK_CLS}>
               {label}
             </a>
           ) : (
-            <Link key={key} to={url} className={LINK_CLS} style={{ color: Y }}>
+            <Link key={key} to={url} className={LINK_CLS}>
               {label}
             </Link>
           )
@@ -113,7 +107,7 @@ export function renderBody(body) {
           src={b.src}
           alt={b.alt}
           loading="lazy"
-          className="my-3 block w-full rounded-xl border border-white/10"
+          className="my-3 block w-full rounded-2xl border border-slate-200 dark:border-slate-800"
         />
       );
     }
@@ -122,11 +116,8 @@ export function renderBody(body) {
       return (
         <ul key={idx} className="my-2.5 space-y-1.5">
           {b.items.map((it, i) => (
-            <li key={i} className="flex gap-2.5 text-[14px] leading-6 text-zinc-300">
-              <span
-                className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full"
-                style={{ backgroundColor: Y }}
-              />
+            <li key={i} className={`flex gap-2.5 ${TEXT}`}>
+              <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
               <span className="flex-1">{renderInline(it)}</span>
             </li>
           ))}
@@ -138,15 +129,8 @@ export function renderBody(body) {
       return (
         <ol key={idx} className="my-2.5 space-y-2">
           {b.items.map((it, i) => (
-            <li key={i} className="flex gap-2.5 text-[14px] leading-6 text-zinc-300">
-              <span
-                className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold"
-                style={{
-                  color: Y,
-                  borderColor: "rgba(255,217,15,.45)",
-                  backgroundColor: "rgba(255,217,15,.12)",
-                }}
-              >
+            <li key={i} className={`flex gap-2.5 ${TEXT}`}>
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 font-mono text-[11px] font-bold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
                 {i + 1}
               </span>
               <span className="flex-1">{renderInline(it)}</span>
@@ -157,10 +141,7 @@ export function renderBody(body) {
     }
 
     return (
-      <p
-        key={idx}
-        className="my-1.5 whitespace-pre-wrap text-[14px] leading-6 text-zinc-300"
-      >
+      <p key={idx} className={`my-1.5 whitespace-pre-wrap ${TEXT}`}>
         {renderInline(b.content)}
       </p>
     );
