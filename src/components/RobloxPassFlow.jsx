@@ -31,11 +31,14 @@ const PASS_PACKAGES = [
 
 const PASS_RE =
   /^(?:https?:\/\/)?(?:www\.)?roblox\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?game-pass\/(\d{4,15})(?:[\/?#].*)?$/i;
+const ID_RE = /^\d{4,15}$/;
 
+// Nhận ID game pass (chỉ số) và tự tạo link. Vẫn nhận link đầy đủ nếu người dùng dán link.
 function parsePassLink(value) {
-  const m = String(value || "").trim().match(PASS_RE);
-  if (!m) return null;
-  return { id: m[1], url: `https://www.roblox.com/game-pass/${m[1]}` };
+  const v = String(value || "").trim();
+  const id = ID_RE.test(v) ? v : v.match(PASS_RE)?.[1];
+  if (!id) return null;
+  return { id, url: `https://www.roblox.com/game-pass/${id}` };
 }
 
 function lastUsername() {
@@ -102,7 +105,7 @@ export default function RobloxPassFlow({ coins = 0, onEarn, initialPkgId = "" })
   const missing = [];
   if (!pkg) missing.push("chọn gói");
   if (!robloxUser) missing.push("kiểm tra tài khoản Roblox");
-  if (!parsed) missing.push("link game pass hợp lệ");
+  if (!parsed) missing.push("ID game pass hợp lệ");
   if (!agreed) missing.push("đồng ý điều khoản");
 
   const createOrder = async () => {
@@ -261,10 +264,13 @@ export default function RobloxPassFlow({ coins = 0, onEarn, initialPkgId = "" })
           </li>
           <li>
             Đặt giá game pass đúng{" "}
-            <b>{pkg ? `${pkg.passPrice} Robux` :"10 Robux (gói 10) hoặc 20 Robux (gói 20)"}</b>
+            <b>{pkg ? `${pkg.passPrice} Robux` : "10 Robux (gói 10) hoặc 20 Robux (gói 20)"}</b>
             , bật bán rồi lưu.
           </li>
-          <li>Dán link game pass vào ô bên dưới. Hệ thống sẽ tự kiểm tra giá.</li>
+          <li>
+            Chép <b>ID game pass</b> (dãy số trong link, dạng roblox.com/game-pass/
+            <b>số ID</b>/tên) và dán vào ô bên dưới. Hệ thống tự tạo link và kiểm tra giá.
+          </li>
         </ol>
         <p className="mt-3 rounded-[14px] bg-gray-50 p-3 text-[12px] leading-5 text-gray-500">
           Roblox thu phí 30% mỗi giao dịch nên bạn nhận về khoảng{" "}
@@ -273,7 +279,7 @@ export default function RobloxPassFlow({ coins = 0, onEarn, initialPkgId = "" })
         </p>
       </Panel>
 
-      {/* Tài khoản + link */}
+      {/* Tài khoản + ID game pass */}
       <Panel className="p-5 shadow-sm">
         <div className="mb-5 flex items-center gap-3">
           <IconBox icon={User} />
@@ -348,23 +354,27 @@ export default function RobloxPassFlow({ coins = 0, onEarn, initialPkgId = "" })
         )}
 
         <div className="mt-5">
-          <Caption>Link game pass</Caption>
+          <Caption>ID game pass</Caption>
           <TextField
             icon={Link2}
             value={link}
             onChange={(e) => setLink(e.target.value)}
-            placeholder="https://www.roblox.com/game-pass/123456789/..."
+            placeholder="Dán ID game pass, ví dụ 123456789"
+            inputMode="numeric"
             autoComplete="off"
             autoCapitalize="none"
           />
           {link.trim() && !parsed && (
             <p className="mt-2 text-[12px] text-red-600">
-              Link chưa đúng. Dạng đúng: roblox.com/game-pass/số/tên
+              ID chưa đúng. ID game pass là dãy số (4 đến 15 chữ số) trong link game pass.
             </p>
           )}
           {parsed && (
-            <p className="mt-2 flex items-center gap-1.5 text-[12px] text-gray-600">
-              <CheckCircle2 size={13} /> Game pass ID: {parsed.id}
+            <p className="mt-2 break-all text-[12px] text-gray-600">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 size={13} /> Link game pass tự tạo:
+              </span>
+              <span className="mt-0.5 block text-gray-500">{parsed.url}</span>
             </p>
           )}
         </div>
