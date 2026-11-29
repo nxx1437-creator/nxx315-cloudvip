@@ -28,31 +28,31 @@ export default function GuideHome() {
   };
 
   const chipCls = (active) =>
-    `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-[12px] font-bold uppercase tracking-wider transition ${
+    `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13.5px] font-bold transition ${
       active
-        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-300"
-        : "border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+        ? "border-emerald-500 bg-emerald-500 text-white"
+        : "border-slate-300 bg-white text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
     }`;
 
   const card = (a) => <ArticleCard key={a.id} a={a} views={views[a.id]} />;
-  const empty = "p-8 text-center text-[14px] text-slate-500 dark:text-slate-400";
+  const empty = "p-8 text-center text-[14.5px] text-slate-600 dark:text-slate-300";
 
   return (
     <GuideShell>
       <div className={`${CARD} p-4`}>
         <form onSubmit={submit} className="flex items-center gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-800">
-            <Search size={16} className="shrink-0 text-slate-400" />
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full border border-slate-300 bg-white px-4 py-2.5 dark:border-slate-600 dark:bg-slate-800">
+            <Search size={16} className="shrink-0 text-slate-500" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm bài hướng dẫn..."
-              className="w-full bg-transparent text-[14px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+              className="w-full bg-transparent text-[14.5px] text-slate-900 outline-none placeholder:text-slate-500 dark:text-white"
             />
           </div>
           <button
             type="submit"
-            className="shrink-0 rounded-full bg-emerald-500 px-5 py-2.5 text-[14px] font-bold text-white transition active:scale-95"
+            className="shrink-0 rounded-full bg-emerald-500 px-5 py-2.5 text-[14.5px] font-bold text-white transition active:scale-95"
           >
             Tìm
           </button>
@@ -73,7 +73,7 @@ export default function GuideHome() {
               >
                 <Tag size={12} fill="currentColor" />
                 {c.label}
-                <span className="text-[11px] opacity-70">{c.count}</span>
+                <span className="text-[12px] opacity-80">{c.count}</span>
               </button>
             ))}
           </div>
@@ -91,7 +91,7 @@ export default function GuideHome() {
 
         {filtering && filtered.length > 0 && (
           <>
-            <SectionTitle icon={<FileText size={16} />}>Kết quả ({filtered.length})</SectionTitle>
+            <SectionTitle icon={<FileText size={17} />}>Kết quả ({filtered.length})</SectionTitle>
             <div className="grid gap-4 md:grid-cols-2">{filtered.map(card)}</div>
           </>
         )}
@@ -101,8 +101,8 @@ export default function GuideHome() {
             {pinned.length > 0 && (
               <>
                 <SectionTitle
-                  color="text-amber-600 dark:text-amber-300"
-                  icon={<Star size={16} fill="currentColor" />}
+                  color="text-amber-700 dark:text-amber-300"
+                  icon={<Star size={17} fill="currentColor" />}
                 >
                   Nổi bật
                 </SectionTitle>
@@ -112,7 +112,7 @@ export default function GuideHome() {
 
             {rest.length > 0 && (
               <div className={pinned.length > 0 ? "pt-8" : ""}>
-                <SectionTitle icon={<FileText size={16} />}>Tất cả hướng dẫn</SectionTitle>
+                <SectionTitle icon={<FileText size={17} />}>Tất cả hướng dẫn</SectionTitle>
                 <div className="grid gap-4 md:grid-cols-2">{rest.map(card)}</div>
               </div>
             )}
