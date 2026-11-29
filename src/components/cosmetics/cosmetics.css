@@ -41,17 +41,18 @@ div:has(> .h-36) .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="D
 .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"]){image-rendering:pixelated}
 
 /* PumpkinGlow: rất to, sát mép phải (tường), ngang dòng "người theo dõi", NỔI LÊN TRÊN chữ và nút
-   (z-index cao hơn nội dung), kèm vệt đen chảy xuống dọc mép phải (hình giọt, nằm sau bí ngô).
-   Vệt đen có viền sáng cam mờ để vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
+   (z-index cao hơn nội dung), kèm vài giọt đen nhỏ chảy xuống sát mép phải, ngay dưới chân bí ngô
+   (mảnh, hơi trong suốt, nằm sau bí ngô và chỉ nằm ở dải mép phải để không che chữ/mũi tên).
+   Viền sáng cam mờ để vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
    --pk-top là đỉnh ảnh bí ngô tính từ đỉnh thẻ (có ảnh bìa h-36 thì thấp xuống thêm 130px). */
 .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:87px;z-index:5}
 div:has(> .h-36) .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:217px}
 /* lớp hồng viền nằm trên chữ sẽ làm chữ bị ám màu, nên tắt */
 .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{display:none}
 .cx-fx-pic .cx-fx-img[src*="PumpkinGlow"]{inset:var(--pk-top) -43px auto auto;margin:0;width:min(66%,240px);height:auto;aspect-ratio:1/1;object-position:center;opacity:.95}
-.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;right:0;top:calc(var(--pk-top) + 150px);width:min(36%,130px);height:min(52%,340px);z-index:-1;pointer-events:none;
-  filter:drop-shadow(0 0 4px rgba(255,140,30,.55));background-repeat:no-repeat;background-size:100% 100%;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 320' preserveAspectRatio='none'%3E%3Cg fill='black'%3E%3Cpath d='M8,0H100V64C80,78 40,76 12,62C0,56 0,36 8,24Z'/%3E%3Crect x='70' y='40' width='30' height='230' rx='15'/%3E%3Crect x='48' y='40' width='16' height='130' rx='8'/%3E%3Crect x='28' y='40' width='13' height='180' rx='6.5'/%3E%3Crect x='10' y='40' width='11' height='80' rx='5.5'/%3E%3Ccircle cx='56' cy='174' r='10'/%3E%3Ccircle cx='34.5' cy='224' r='9'/%3E%3Ccircle cx='15.5' cy='124' r='8'/%3E%3C/g%3E%3C/svg%3E")}
+.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;right:0;top:calc(var(--pk-top) + 175px);width:36px;height:200px;z-index:-1;pointer-events:none;opacity:.75;
+  filter:drop-shadow(0 0 3px rgba(255,140,30,.5));background-repeat:no-repeat;background-size:100% 100%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 220' preserveAspectRatio='none'%3E%3Cg fill='black'%3E%3Cpath d='M0,0H40V16C28,22 10,20 0,14Z'/%3E%3Crect x='28' y='8' width='9' height='150' rx='4.5'/%3E%3Crect x='15' y='8' width='7' height='95' rx='3.5'/%3E%3Crect x='3' y='8' width='6' height='60' rx='3'/%3E%3Ccircle cx='32.5' cy='160' r='6'/%3E%3Ccircle cx='18.5' cy='104' r='5'/%3E%3Ccircle cx='6' cy='68' r='4'/%3E%3C/g%3E%3C/svg%3E")}
 
 .cx-p{position:absolute;left:var(--x);top:-8%;font-size:var(--s);line-height:1;opacity:0;
   animation:cx-fall var(--d) linear var(--dl) infinite}
