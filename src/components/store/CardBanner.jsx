@@ -73,7 +73,8 @@ export default function CardBanner({ navigate }) {
               }}
             />
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white">
+              {/* nền trắng + chữ/icon đen cố định để thấy rõ cả ở giao diện đen */}
+              <span className="keep-light flex h-10 w-10 items-center justify-center rounded-full bg-[#ffffff] text-[#171612]">
                 <CreditCard size={20} strokeWidth={1.75} />
               </span>
             </div>
@@ -88,7 +89,8 @@ export default function CardBanner({ navigate }) {
               onClick={() => navigate(`/cards?telco=${t.id}`)}
               className="flex w-full items-center gap-3 rounded-2xl bg-[#f6f5f1] p-3 text-left active:opacity-80"
             >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white">
+              {/* ô logo: nền trắng + chữ đen cố định để logo/chữ cái không bị chìm */}
+              <div className="keep-light flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ffffff] text-[#171612]">
                 <Thumb
                   src={getImageUrl(t.logoFile)}
                   alt={t.name}
@@ -100,7 +102,7 @@ export default function CardBanner({ navigate }) {
                 <p className="truncate text-[14px] font-bold leading-tight">{t.name}</p>
                 <p className="mt-1 truncate text-[11.5px] leading-tight text-[#8a8880]">{s.desc}</p>
               </div>
-              <span className="shrink-0 rounded-full bg-[#171612] px-4 py-2 text-[12px] font-bold lowercase text-white">
+              <span className="keep-light shrink-0 rounded-full bg-[#171612] px-4 py-2 text-[12px] font-bold lowercase text-white">
                 {s.btn}
               </span>
             </button>
@@ -109,4 +111,4 @@ export default function CardBanner({ navigate }) {
       </div>
     </section>
   );
-                  }
+}

@@ -1,7 +1,9 @@
+import "./lib/appTheme.js"; // áp dụng giao diện trắng/đen ngay khi tải trang (trước khi vẽ), để tải lại không bị về trắng
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./index.css";
+import "./styles/darkModeExtra.css";
 import { initUpdater } from "./lib/updater";
 
 initUpdater();
