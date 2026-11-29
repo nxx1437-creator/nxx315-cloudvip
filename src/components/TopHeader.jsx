@@ -13,7 +13,7 @@ import { useI18n } from "../i18n/index.js";
 // Máy tính (>= 768px): thanh menu bên trái hiện sẵn, bấm nút 3 gạch hoặc X để đóng (nhớ lựa chọn).
 // Điện thoại: ẩn sẵn, bấm nút 3 gạch để mở dạng nguồn trượt.
 const SIDEBAR_CLOSED_KEY = "sidebar_closed";
-const SIDEBAR_WIDTH = 288; // px, chừa chỗ cho khung menu bo góc (268px + lề)
+const SIDEBAR_WIDTH = 288; // px, trùng w-72 của Sidebar khi gắn cố định
 
 function useIsDesktop() {
   const get = () =>
@@ -38,7 +38,7 @@ function useIsDesktop() {
   return desktop;
 }
 
-// variant: "default" (thanh trắng bo góc nổi) | "gh" (kiểu GitHub, dùng cho trang hồ sơ)
+// variant: "default" (thanh xanh mint như cũ) | "gh" (kiểu GitHub, dùng cho trang hồ sơ)
 export default function TopHeader({ variant = "default" }) {
   const gh = variant === "gh";
   const { t, lang, setLang } = useI18n();
@@ -200,18 +200,21 @@ export default function TopHeader({ variant = "default" }) {
 
   const iconBtn = gh
     ? "flex h-9 w-9 items-center justify-center rounded-md border border-[#d0d7de] bg-white text-[#1f2328] transition active:scale-95 dark:border-[#30363d] dark:bg-[#21262d] dark:text-[#e6edf3]"
-    : "flex h-10 w-10 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100";
+    : "flex h-10 w-10 items-center justify-center rounded-full text-slate-700 transition hover:bg-white";
   const ic = gh ? 18 : 22;
 
   return (
     <>
-      {/* Thanh đầu trang: khung bo góc nổi, nền đặc (không làm mờ nền nên cuộn không giật) */}
-      <header className="sticky top-0 z-30 px-3 pt-3">
+      <header
+        className={
+          gh
+            ? "sticky top-0 z-30 border-b border-[#d0d7de] bg-[#f6f8fa]/95 backdrop-blur dark:border-[#30363d] dark:bg-[#161b22]/95"
+            : "sticky top-0 z-30 bg-[#eefaf7]/90 backdrop-blur"
+        }
+      >
         <div
-          className={`mx-auto flex max-w-md items-center justify-between gap-2 px-3 md:max-w-5xl ${
-            gh
-              ? "rounded-xl border border-[#d0d7de] bg-[#f6f8fa] py-2.5 dark:border-[#30363d] dark:bg-[#161b22]"
-              : "rounded-2xl border border-slate-200 bg-white py-2 shadow-sm"
+          className={`mx-auto flex max-w-md items-center justify-between gap-2 px-4 md:max-w-5xl ${
+            gh ? "py-3.5" : "py-3"
           }`}
         >
           <div className="flex min-w-0 items-center gap-1">
@@ -265,7 +268,7 @@ export default function TopHeader({ variant = "default" }) {
               </button>
 
               {notifOpen && (
-                <div className="fixed left-3 right-3 top-[76px] z-50 mx-auto max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+                <div className="fixed left-3 right-3 top-[64px] z-50 mx-auto max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
                   <div className="flex items-center justify-between border-b border-emerald-100 bg-emerald-50 px-4 py-3">
                     <div className="flex items-center gap-2">
                       <Bell size={15} className="text-emerald-700" />
