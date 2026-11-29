@@ -10,12 +10,15 @@ import {
   Receipt,
   Wallet,
   LogOut,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 import { supabase } from "../lib/supabaseClient.js";
 import { Avatar } from "./home/HomeUI.jsx";
 import BgMusicModal from "./BgMusicModal.jsx";
 import { bgMusic, useBgMusic } from "../lib/bgMusic.js";
+import { useAppTheme } from "../lib/appTheme.js";
 
 // Điện thoại: bảng thả ra rộng gần hết chiều ngang, dưới thanh đầu trang.
 // Máy tính: bảng nhỏ thả xuống ngay dưới nút bấm, canh phải.
@@ -37,15 +40,23 @@ function useOutside(ref, onOutside) {
 }
 
 /* =========================================================
- * Nút bánh răng → bảng Cài đặt (nhạc nền, âm lượng)
+ * Nút bánh răng → bảng Cài đặt (giao diện trắng/đen, nhạc nền, âm lượng)
  * =======================================================*/
 export function SettingsMenu({ iconBtn, ic = 22 }) {
   const [open, setOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const ref = useRef(null);
   const m = useBgMusic();
+  const theme = useAppTheme();
 
   useOutside(ref, () => setOpen(false));
+
+  const modeBtn = (active) =>
+    `flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold transition active:scale-95 ${
+      active
+        ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+        : "border-slate-200 bg-white text-slate-600"
+    }`;
 
   return (
     <>
@@ -62,6 +73,21 @@ export function SettingsMenu({ iconBtn, ic = 22 }) {
         {open && (
           <div className={PANEL}>
             <h3 className="text-base font-extrabold text-slate-900">Cài đặt</h3>
+
+            {/* Giao diện */}
+            <div className="mt-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Giao diện</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button onClick={() => theme.setMode("light")} className={modeBtn(!theme.dark)}>
+                  <Sun size={16} />
+                  Trắng
+                </button>
+                <button onClick={() => theme.setMode("dark")} className={modeBtn(theme.dark)}>
+                  <Moon size={16} />
+                  Đen
+                </button>
+              </div>
+            </div>
 
             <button
               onClick={() => {
@@ -109,7 +135,7 @@ export function SettingsMenu({ iconBtn, ic = 22 }) {
 }
 
 /* =========================================================
- * Avatar + tên → bảng tài khoản (hồ sơ, cấp độ, đăng xuất)
+ * Avatar + tên → bảng tài khoản (hồ sơ, cấp độ, giao diện, đăng xuất)
  * =======================================================*/
 export function ProfileMenu({ displayName, avatarUrl, level, coins, gh = false }) {
   const navigate = useNavigate();
@@ -117,6 +143,7 @@ export function ProfileMenu({ displayName, avatarUrl, level, coins, gh = false }
   const [musicOpen, setMusicOpen] = useState(false);
   const ref = useRef(null);
   const m = useBgMusic();
+  const theme = useAppTheme();
 
   useOutside(ref, () => setOpen(false));
 
@@ -203,6 +230,16 @@ export function ProfileMenu({ displayName, avatarUrl, level, coins, gh = false }
               <Item icon={TrendingUp} label="Cấp độ" onClick={() => go("/level")} />
               <Item icon={Wallet} label="Ví & Nạp thẻ" onClick={() => go("/wallet")} />
               <Item icon={Receipt} label="Lịch sử đơn hàng" onClick={() => go("/history")} />
+              <Item
+                icon={theme.dark ? Moon : Sun}
+                label="Giao diện"
+                onClick={() => theme.toggle()}
+                right={
+                  <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-bold text-slate-600">
+                    {theme.dark ? "Đen" : "Trắng"}
+                  </span>
+                }
+              />
               <Item
                 icon={Music}
                 label="Nhạc nền"
