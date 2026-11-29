@@ -1,13 +1,13 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Globe, Menu, Settings, ChevronDown } from "lucide-react";
+import { Bell, Globe, Menu } from "lucide-react";
 
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
 import useLevelProgress from "../hooks/useLevelProgress.js";
 import { supabase } from "../lib/supabaseClient.js";
 import Sidebar from "./Sidebar.jsx";
-import { Avatar } from "./home/HomeUI.jsx";
+import { SettingsMenu, ProfileMenu } from "./HeaderMenus.jsx";
 import { useI18n } from "../i18n/index.js";
 
 // Máy tính (>= 768px): thanh menu bên trái hiện sẵn, bấm nút 3 gạch hoặc X để đóng (nhớ lựa chọn).
@@ -240,14 +240,10 @@ export default function TopHeader({ variant = "default" }) {
           </div>
 
           <div className={`flex shrink-0 items-center ${gh ? "gap-1.5" : "gap-0.5"}`}>
-            {/* Cài đặt (chỉ hiện trên máy tính) */}
-            <button
-              onClick={() => navigate("/profile")}
-              aria-label="Settings"
-              className={`hidden md:flex ${iconBtn}`}
-            >
-              <Settings size={ic} />
-            </button>
+            {/* Cài đặt: nhạc nền, âm lượng (màn hình quá hẹp thì để trong menu avatar) */}
+            <div className="hidden min-[400px]:block">
+              <SettingsMenu iconBtn={iconBtn} ic={ic} />
+            </div>
 
             {/* Chuông */}
             <div ref={notifRef} className="relative">
@@ -350,34 +346,14 @@ export default function TopHeader({ variant = "default" }) {
               <Globe size={ic} />
             </button>
 
-            {/* Avatar + tên người dùng (tên chỉ hiện trên máy tính) → sang trang hồ sơ */}
-            <button
-              onClick={() => navigate("/profile")}
-              aria-label="Profile"
-              className={`flex items-center gap-2 rounded-full ${
-                gh ? "ml-0.5" : "ml-1.5"
-              }`}
-            >
-              <Avatar
-                src={avatarUrl}
-                name={displayName}
-                size={gh ? 36 : 40}
-                className={gh ? "ring-1 ring-[#d0d7de] dark:ring-[#30363d]" : "ring-2 ring-emerald-200"}
-              />
-              <span
-                className={`hidden max-w-[140px] truncate text-sm font-bold md:block ${
-                  gh ? "text-[#1f2328] dark:text-[#e6edf3]" : "text-slate-800"
-                }`}
-              >
-                {displayName}
-              </span>
-              <ChevronDown
-                size={14}
-                className={`hidden md:block ${
-                  gh ? "text-[#656d76]" : "text-slate-400"
-                }`}
-              />
-            </button>
+            {/* Avatar + tên: bấm để mở bảng tài khoản */}
+            <ProfileMenu
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              level={lv?.level ?? profile?.level}
+              coins={profile?.coins}
+              gh={gh}
+            />
           </div>
         </div>
       </header>
