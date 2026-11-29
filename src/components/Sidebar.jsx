@@ -11,6 +11,16 @@ import {
   User,
   BookOpen,
   LifeBuoy,
+  ListChecks,
+  Sparkles,
+  Gift,
+  History,
+  ShoppingBag,
+  Palette,
+  Receipt,
+  MessageCircle,
+  HelpCircle,
+  FileText,
   X,
   LogOut,
   ChevronDown,
@@ -19,26 +29,26 @@ import { useNavigate, useLocation } from "react-router-dom";
 
 import { supabase } from "../lib/supabaseClient.js";
 
-// Menu phẳng như DuckMoney: mục đơn bấm là đi luôn, mục có mũi tên sổ ra các mục con.
+// Menu kiểu DuckMoney: mục đơn bấm là đi luôn, mục có mũi tên sổ ra các kênh con (có icon riêng).
 const MENU = [
   { label: "Trang chính", icon: Home, path: "/dashboard" },
   {
     label: "Kiếm coin",
     icon: Coins,
     children: [
-      { label: "Nhiệm vụ", path: "/tasks" },
-      { label: "Mini Games", path: "/minigames", badge: "NEW", badgeType: "new" },
-      { label: "Mời bạn bè", path: "/invite", badge: "+200", badgeType: "coin" },
-      { label: "Lịch sử nhiệm vụ", path: "/link-history" },
+      { label: "Nhiệm vụ", icon: ListChecks, path: "/tasks" },
+      { label: "Mini Games", icon: Sparkles, path: "/minigames", badge: "NEW", badgeType: "new" },
+      { label: "Mời bạn bè", icon: Gift, path: "/invite", badge: "+200", badgeType: "coin" },
+      { label: "Lịch sử nhiệm vụ", icon: History, path: "/link-history" },
     ],
   },
   {
     label: "Cửa hàng",
     icon: Store,
     children: [
-      { label: "Mua hàng", path: "/store", badge: "HOT", badgeType: "hot" },
-      { label: "Khung & hiệu ứng", path: "/cosmetics" },
-      { label: "Lịch sử đơn hàng", path: "/history" },
+      { label: "Mua hàng", icon: ShoppingBag, path: "/store", badge: "HOT", badgeType: "hot" },
+      { label: "Khung & hiệu ứng", icon: Palette, path: "/cosmetics" },
+      { label: "Lịch sử đơn hàng", icon: Receipt, path: "/history" },
     ],
   },
   { label: "Ví & Nạp thẻ", icon: Wallet, path: "/wallet" },
@@ -52,17 +62,17 @@ const MENU = [
     label: "Hỗ trợ",
     icon: LifeBuoy,
     children: [
-      { label: "Liên hệ hỗ trợ", path: "/support" },
-      { label: "Trung tâm trợ giúp", path: "/help" },
-      { label: "Điều khoản", path: "/terms" },
+      { label: "Liên hệ hỗ trợ", icon: MessageCircle, path: "/support" },
+      { label: "Trung tâm trợ giúp", icon: HelpCircle, path: "/help" },
+      { label: "Điều khoản", icon: FileText, path: "/terms" },
     ],
   },
 ];
 
 const BADGE_STYLES = {
-  hot: "bg-rose-50 text-rose-600 ring-1 ring-rose-200",
-  new: "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200",
-  coin: "bg-amber-50 text-amber-600 ring-1 ring-amber-200",
+  hot: "bg-rose-500 text-white",
+  new: "bg-emerald-500 text-white",
+  coin: "bg-amber-400 text-white",
 };
 
 // Mọi đường dẫn lá trong menu → dùng để chọn mục đang mở (khớp dài nhất thắng).
@@ -84,8 +94,8 @@ function groupOfPath(path) {
   return g ? g.label : null;
 }
 
-// docked = true (máy tính): thanh menu gắn cố định bên trái, không có lớp phủ và không tự đóng khi chuyển trang.
-// docked = false (điện thoại): nguồn trượt có lớp phủ, tự đóng khi chọn mục.
+// docked = true (máy tính): khung menu bo góc gắn cố định bên trái, không có lớp phủ, không tự đóng khi chuyển trang.
+// docked = false (điện thoại): khung menu trượt ra có lớp phủ, tự đóng khi chọn mục.
 export default function Sidebar({ open, onClose, coins, docked = false }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -173,7 +183,7 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
     };
   }, [open]);
 
-  // Chỉ khóa cuộn trang khi nguồn trượt trên điện thoại đang mở
+  // Chỉ khóa cuộn trang khi khung trượt trên điện thoại đang mở
   useEffect(() => {
     if (open && !docked) document.body.style.overflow = "hidden";
     else document.body.style.overflow = "auto";
@@ -191,7 +201,6 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
     });
   };
 
-  // Sau khi chọn mục: nguồn trượt đóng lại, thanh gắn cố định giữ nguyên
   const closeAfterNav = () => {
     if (!docked) onClose();
   };
@@ -219,7 +228,7 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
   const renderBadge = (item) =>
     item.badge ? (
       <span
-        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold ${
+        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase ${
           BADGE_STYLES[item.badgeType] || BADGE_STYLES.coin
         }`}
       >
@@ -229,7 +238,7 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
 
   return (
     <>
-      {/* Overlay (chỉ dùng cho nguồn trượt trên điện thoại) */}
+      {/* Lớp phủ (chỉ dùng cho khung trượt trên điện thoại) */}
       {!docked && (
         <div
           className={`fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-[2px] transition-opacity duration-300 ${
@@ -239,62 +248,24 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
         />
       )}
 
+      {/* Khung menu bo góc nổi, cách mép màn hình một chút như DuckMoney */}
       <aside
         className={
           docked
-            ? "fixed left-0 top-0 z-30 flex h-full w-72 flex-col border-r border-slate-200 bg-white"
-            : `fixed left-0 top-0 z-50 flex h-full w-[86%] max-w-[320px] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
-                open ? "translate-x-0" : "-translate-x-full"
+            ? "fixed bottom-3 left-3 top-3 z-30 flex w-[268px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.08)]"
+            : `fixed bottom-3 left-3 top-3 z-50 flex w-[84%] max-w-[320px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-transform duration-300 ease-out ${
+                open ? "translate-x-0" : "-translate-x-[110%]"
               }`
         }
       >
-        {/* Người dùng + nút đóng */}
-        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-4">
-          <div className="shrink-0">
-            {loadingProfile ? (
-              <div className="h-10 w-10 animate-pulse rounded-full bg-slate-200" />
-            ) : (
-              <>
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={displayName}
-                    className="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-100"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                      if (e.currentTarget.nextElementSibling) {
-                        e.currentTarget.nextElementSibling.style.display = "flex";
-                      }
-                    }}
-                  />
-                ) : null}
-                <div
-                  className={`h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-base font-bold text-white ${
-                    avatarUrl ? "hidden" : "flex"
-                  }`}
-                >
-                  {initial}
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="min-w-0 flex-1">
-            {loadingProfile ? (
-              <>
-                <div className="h-3.5 w-24 animate-pulse rounded bg-slate-200" />
-                <div className="mt-1.5 h-3 w-16 animate-pulse rounded bg-slate-200" />
-              </>
-            ) : (
-              <>
-                <p className="truncate text-sm font-bold leading-tight text-slate-900">
-                  {displayName}
-                </p>
-                <p className="truncate text-xs text-slate-400">{username}</p>
-              </>
-            )}
-          </div>
-
+        {/* Logo + nút đóng */}
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-5 py-[18px]">
+          <button
+            onClick={() => handleNavigate("/dashboard")}
+            className="min-w-0 truncate text-left text-[21px] font-extrabold leading-none tracking-tight text-slate-900"
+          >
+            Nxx315 <span className="text-emerald-600">Studio</span>
+          </button>
           <button
             onClick={onClose}
             aria-label="Close"
@@ -318,13 +289,15 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
                   <button
                     onClick={() => toggleGroup(item.label)}
                     aria-expanded={isOpen}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-slate-100 ${
-                      hasActiveChild ? "text-emerald-700" : "text-slate-600"
-                    }`}
+                    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${
+                      isOpen
+                        ? "border-slate-200 bg-slate-50"
+                        : "border-transparent hover:bg-slate-100"
+                    } ${hasActiveChild ? "text-emerald-700" : "text-slate-700"}`}
                   >
                     <Icon
                       size={19}
-                      className={`shrink-0 ${hasActiveChild ? "text-emerald-600" : "text-slate-400"}`}
+                      className={`shrink-0 ${hasActiveChild ? "text-emerald-600" : "text-slate-500"}`}
                     />
                     <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">
                       {item.label}
@@ -338,21 +311,26 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
                   </button>
 
                   {isOpen && (
-                    <div className="ml-[21px] mt-0.5 space-y-0.5 border-l border-slate-200 pl-3">
+                    <div className="mt-1 space-y-0.5 pl-3">
                       {item.children.map((child) => {
+                        const ChildIcon = child.icon;
                         const isActive = child.path === activePath;
                         return (
                           <button
                             key={child.path}
                             onClick={() => handleNavigate(child.path)}
-                            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition ${
+                            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition ${
                               isActive
                                 ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300"
                                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                             }`}
                           >
+                            <ChildIcon
+                              size={16}
+                              className={`shrink-0 ${isActive ? "text-emerald-600" : "text-slate-400"}`}
+                            />
                             <span
-                              className={`min-w-0 flex-1 truncate text-[13.5px] ${
+                              className={`min-w-0 flex-1 truncate text-[14px] ${
                                 isActive ? "font-bold" : "font-medium"
                               }`}
                             >
@@ -374,15 +352,15 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
               <button
                 key={item.label}
                 onClick={() => handleNavigate(item.path)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition ${
+                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${
                   isActive
-                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                    : "border-transparent text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 <Icon
                   size={19}
-                  className={`shrink-0 ${isActive ? "text-emerald-600" : "text-slate-400"}`}
+                  className={`shrink-0 ${isActive ? "text-emerald-600" : "text-slate-500"}`}
                 />
                 <span
                   className={`min-w-0 flex-1 truncate text-[14.5px] ${
@@ -397,7 +375,7 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
           })}
         </nav>
 
-        {/* Số dư + nạp + đăng xuất */}
+        {/* Số dư + tài khoản */}
         <div className="space-y-2 border-t border-slate-200 p-3">
           <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
             <div className="min-w-0">
@@ -422,13 +400,48 @@ export default function Sidebar({ open, onClose, coins, docked = false }) {
             </button>
           </div>
 
-          <button
-            onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-rose-500 transition hover:bg-rose-50"
-          >
-            <LogOut size={18} />
-            Đăng xuất
-          </button>
+          <div className="flex items-center gap-2.5 rounded-xl px-1.5 py-1">
+            {loadingProfile ? (
+              <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-slate-200" />
+            ) : (
+              <>
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={displayName}
+                    className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-100"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                      if (e.currentTarget.nextElementSibling) {
+                        e.currentTarget.nextElementSibling.style.display = "flex";
+                      }
+                    }}
+                  />
+                ) : null}
+                <div
+                  className={`h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-sm font-bold text-white ${
+                    avatarUrl ? "hidden" : "flex"
+                  }`}
+                >
+                  {initial}
+                </div>
+              </>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13.5px] font-bold leading-tight text-slate-900">
+                {displayName}
+              </p>
+              <p className="truncate text-[11.5px] text-slate-400">{username}</p>
+            </div>
+            <button
+              onClick={handleLogout}
+              aria-label="Đăng xuất"
+              title="Đăng xuất"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-rose-500 transition hover:bg-rose-50"
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
         </div>
       </aside>
     </>
