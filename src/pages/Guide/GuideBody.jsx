@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 const LINK_CLS =
   "font-semibold text-emerald-600 underline underline-offset-2 dark:text-emerald-300";
 const IMG_RE = /^!\[([^\]]*)\]\(([^)]+)\)$/;
+const VIDEO_RE = /^video:\s*(\S+)$/i;
+const YT_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/;
 const TEXT = "text-[14px] leading-6 text-slate-600 dark:text-slate-300";
 
 // Markdown inline: **đậm** và [chữ](link)
@@ -53,7 +55,34 @@ function renderInline(text) {
   return parts.length > 0 ? parts : text;
 }
 
-// Render phần thân của mỗi mục: đoạn văn, danh sách -, danh sách 1., ảnh ![mô tả](link)
+// Video: link YouTube -> khung nhúng, còn lại (.mp4...) -> thẻ video có nút phát
+function VideoBlock({ src }) {
+  const yt = src.match(YT_RE);
+  if (yt) {
+    return (
+      <div className="my-3 aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-black dark:border-slate-800">
+        <iframe
+          src={`https://www.youtube.com/embed/${yt[1]}`}
+          title="Video hướng dẫn"
+          className="h-full w-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
+      </div>
+    );
+  }
+  return (
+    <video
+      src={src}
+      controls
+      playsInline
+      preload="metadata"
+      className="my-3 block w-full rounded-2xl border border-slate-200 bg-black dark:border-slate-800"
+    />
+  );
+}
+
+// Render phần thân mỗi mục: đoạn văn, danh sách -, danh sách 1., ảnh ![mô tả](link), video: link
 export function renderBody(body) {
   if (!body) return null;
 
@@ -69,6 +98,12 @@ export function renderBody(body) {
   body.split("\n").forEach((line) => {
     const t = line.trim();
 
+    const vid = t.match(VIDEO_RE);
+    if (vid) {
+      flush();
+      blocks.push({ type: "video", src: vid[1] });
+      return;
+    }
     const img = t.match(IMG_RE);
     if (img) {
       flush();
@@ -99,6 +134,8 @@ export function renderBody(body) {
 
   return blocks.map((b, idx) => {
     if (b.type === "br") return <div key={idx} className="h-1.5" />;
+
+    if (b.type === "video") return <VideoBlock key={idx} src={b.src} />;
 
     if (b.type === "img") {
       return (
