@@ -1,8 +1,18 @@
 <!doctype html>
 <html lang="vi">
   <head>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
     <meta charset="UTF-8" />
+    <!-- Áp dụng trắng/đen NGAY từ đầu (trước màn hình chờ và trước khi tải JS), cùng khóa "theme_mode" với src/lib/appTheme.js -->
+    <script>
+      (function () {
+        try {
+          var m = localStorage.getItem("theme_mode") || "light";
+          var dark = m === "dark" || (m === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -40,6 +50,7 @@
     <style>
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; }
+      html.dark, html.dark body { background-color: #0b1120; color-scheme: dark; }
 
       /* =====================================================
          FRUTIGER AERO LOADER
@@ -232,6 +243,60 @@
       }
 
       /* =====================================================
+         MÀN HÌNH CHỜ — GIAO DIỆN ĐEN
+         ===================================================== */
+      html.dark #initial-loader {
+        background:
+          radial-gradient(ellipse at 50% 100%,
+            #0f3a36 0%,
+            #0c2230 38%,
+            #0b1120 75%,
+            #080d1a 100%);
+      }
+      html.dark #initial-loader::before {
+        background:
+          radial-gradient(circle at 78% 20%,
+            rgba(52,211,153,0.16) 0%,
+            rgba(52,211,153,0.05) 12%,
+            rgba(255,255,255,0) 34%);
+      }
+      html.dark #initial-loader::after {
+        background-image:
+          radial-gradient(circle at 14% 82%, rgba(255,255,255,0.18) 0 4px, transparent 6px),
+          radial-gradient(circle at 34% 66%, rgba(255,255,255,0.12) 0 8px, transparent 12px),
+          radial-gradient(circle at 62% 88%, rgba(255,255,255,0.14) 0 6px, transparent 9px),
+          radial-gradient(circle at 84% 72%, rgba(255,255,255,0.10) 0 10px, transparent 15px);
+      }
+      html.dark .loader-logo {
+        background: linear-gradient(180deg,
+          rgba(30,41,64,0.92) 0%,
+          rgba(18,26,43,0.9) 100%);
+        border: 1px solid rgba(255,255,255,0.12);
+        box-shadow:
+          0 10px 30px rgba(0,0,0,0.45),
+          inset 0 1px 0 rgba(255,255,255,0.08);
+      }
+      html.dark .loader-logo::before {
+        background: linear-gradient(180deg,
+          rgba(255,255,255,0.08),
+          rgba(255,255,255,0) 100%);
+      }
+      html.dark .loader-logo .part-dark {
+        color: #f1f5f9;
+        text-shadow: none;
+      }
+      html.dark .loader-logo .part-blue {
+        color: #34d399;
+        text-shadow: none;
+      }
+      html.dark .loader-hint {
+        color: #cbd5e1;
+        background: rgba(18,26,43,0.85);
+        border: 1px solid rgba(255,255,255,0.12);
+        text-shadow: none;
+      }
+
+      /* =====================================================
          REDUCED MOTION — Cách 1
          ===================================================== */
       @media (prefers-reduced-motion: reduce) {
@@ -241,6 +306,12 @@
             radial-gradient(circle at 78% 20%,
               rgba(255,255,255,0.95) 0%,
               rgba(255,245,200,0.55) 10%,
+              rgba(255,255,255,0) 34%);
+        }
+        html.dark #initial-loader::before {
+          background:
+            radial-gradient(circle at 78% 20%,
+              rgba(52,211,153,0.16) 0%,
               rgba(255,255,255,0) 34%);
         }
 
