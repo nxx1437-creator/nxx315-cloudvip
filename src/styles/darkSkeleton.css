@@ -1,0 +1,9 @@
+/* Khung xương (skeleton) khi trang đang tải: bản đen */
+html.dark .skeleton-shimmer,
+html.dark [class*="skeleton"] {
+  background-image: linear-gradient(90deg, #141c2e 0%, #1f2a42 50%, #141c2e 100%) !important;
+  background-size: 200% 100%;
+}
+html.dark .animate-pulse {
+  background-color: #1a2438;
+}

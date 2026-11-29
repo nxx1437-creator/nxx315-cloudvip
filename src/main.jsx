@@ -4,6 +4,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./index.css";
 import "./styles/darkModeExtra.css";
+import "./styles/darkSkeleton.css";
 import { initUpdater } from "./lib/updater";
 
 initUpdater();
