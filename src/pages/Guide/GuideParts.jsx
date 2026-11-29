@@ -1,13 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Tag, Star, Clock, CalendarDays, Eye, MessageCircle } from "lucide-react";
+import { Tag, Star, Clock, CalendarDays, Eye, MessageCircle, BookOpen } from "lucide-react";
 import { DISCORD_URL } from "./guideMeta.js";
 
-/* Thẻ trắng bo lớn (tối: slate-900) giống trang Xếp hạng */
+/* Thẻ trắng bo lớn (tối: slate-900) */
 export const CARD =
-  "rounded-3xl border border-slate-200/70 bg-white shadow-[0_8px_30px_rgba(15,70,90,.06)] dark:border-slate-800 dark:bg-slate-900";
+  "rounded-3xl border border-slate-200 bg-white shadow-[0_8px_30px_rgba(15,70,90,.06)] dark:border-slate-800 dark:bg-slate-900";
 
-/* Ảnh bìa: có cover thì hiện ảnh, không thì nền gradient theo màu nhóm */
+/* Ảnh bìa: có cover thì hiện ảnh, không thì nền trung tính + biểu tượng (không dùng màu nhóm cho dễ nhìn chữ) */
 export function Cover({ a, natural = false, children }) {
   if (a.cover) {
     return (
@@ -24,11 +24,11 @@ export function Cover({ a, natural = false, children }) {
   }
   return (
     <div
-      className={`relative overflow-hidden ${natural ? "h-44" : "h-32"}`}
-      style={{
-        background: `radial-gradient(circle at 30% 20%, ${a.color}55, transparent 60%), linear-gradient(135deg, ${a.color}22, ${a.color}08)`,
-      }}
+      className={`relative flex items-center justify-center overflow-hidden bg-slate-100 dark:bg-slate-800 ${
+        natural ? "h-44" : "h-28"
+      }`}
     >
+      <BookOpen size={36} className="text-slate-300 dark:text-slate-600" />
       {children}
     </div>
   );
@@ -36,8 +36,8 @@ export function Cover({ a, natural = false, children }) {
 
 export function TagPill({ children }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/95 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:border-emerald-400/30 dark:bg-slate-900/90 dark:text-emerald-300">
-      <Tag size={11} fill="currentColor" />
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[12px] font-bold text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+      <Tag size={11} fill="currentColor" className="text-emerald-600 dark:text-emerald-300" />
       {children}
     </span>
   );
@@ -45,7 +45,7 @@ export function TagPill({ children }) {
 
 export function PinBadge({ text = "Ghim" }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-900">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-1 text-[12px] font-bold text-slate-900">
       <Star size={11} fill="currentColor" />
       {text}
     </span>
@@ -55,8 +55,8 @@ export function PinBadge({ text = "Ghim" }) {
 export function SectionTitle({ icon, color = "", children }) {
   return (
     <h2
-      className={`mb-3 flex items-center gap-2 font-mono text-[12.5px] font-bold uppercase tracking-[0.16em] ${
-        color || "text-slate-700 dark:text-slate-200"
+      className={`mb-3 flex items-center gap-2 text-[16px] font-extrabold ${
+        color || "text-slate-900 dark:text-white"
       }`}
     >
       {icon}
@@ -86,19 +86,19 @@ export function ArticleCard({ a, views = 0, showDate = false }) {
       </Cover>
 
       <div className="p-4">
-        <h3 className="text-[16.5px] font-bold leading-snug text-slate-900 dark:text-white">
+        <h3 className="text-[17px] font-bold leading-snug text-slate-900 dark:text-white">
           {a.title}
         </h3>
-        <p className="guide-clamp-2 mt-1.5 text-[13px] leading-5 text-slate-500 dark:text-slate-400">
+        <p className="guide-clamp-2 mt-1.5 text-[14px] leading-5 text-slate-600 dark:text-slate-300">
           {a.description}
         </p>
-        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 font-mono text-[11.5px] text-slate-400 dark:border-slate-800">
+        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-[13px] text-slate-600 dark:border-slate-800 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5">
-            {showDate ? <CalendarDays size={13} /> : <Clock size={13} />}
+            {showDate ? <CalendarDays size={14} /> : <Clock size={14} />}
             {showDate ? a.date : `${a.minutes} phút đọc`}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Eye size={13} />
+            <Eye size={14} />
             {Number(views || 0).toLocaleString("vi-VN")}
           </span>
         </div>
@@ -114,7 +114,7 @@ export function SupportCTA() {
       <h3 className="text-[17px] font-bold leading-snug text-slate-900 dark:text-white">
         Bạn vẫn còn thắc mắc?
       </h3>
-      <p className="mt-1.5 text-[13.5px] leading-5 text-slate-500 dark:text-slate-400">
+      <p className="mt-1.5 text-[14px] leading-5 text-slate-600 dark:text-slate-300">
         {DISCORD_URL
           ? "Tham gia Discord của NXX315 để được đội ngũ và cộng đồng hỗ trợ."
           : "Chat với trợ lý AI hỗ trợ 24/7 để được giải đáp nhanh nhất."}
