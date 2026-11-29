@@ -41,18 +41,22 @@ div:has(> .h-36) .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="D
 .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"]){image-rendering:pixelated}
 
 /* PumpkinGlow: rất to, sát mép phải (tường), ngang dòng "người theo dõi", NỔI LÊN TRÊN chữ và nút
-   (z-index cao hơn nội dung), kèm vài giọt đen nhỏ chảy xuống sát mép phải, ngay dưới chân bí ngô
-   (mảnh, hơi trong suốt, nằm sau bí ngô và chỉ nằm ở dải mép phải để không che chữ/mũi tên).
-   Viền sáng cam mờ để vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
+   (z-index cao hơn nội dung). Dưới chân bí ngô có một VÒNG CUNG đen mảnh chạy hết chiều ngang từ mép trái
+   sang mép phải (::after), từ nửa phải của vòng cung có vài giọt đen nhỏ nhỏ xuống (::before, chỉ nằm
+   ở dải bên phải để không đè chữ/mũi tên của các thẻ). Cả hai nằm sau bí ngô, có viền sáng cam mờ để
+   vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
    --pk-top là đỉnh ảnh bí ngô tính từ đỉnh thẻ (có ảnh bìa h-36 thì thấp xuống thêm 130px). */
 .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:87px;z-index:5}
 div:has(> .h-36) .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:217px}
-/* lớp hồng viền nằm trên chữ sẽ làm chữ bị ám màu, nên tắt */
-.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{display:none}
 .cx-fx-pic .cx-fx-img[src*="PumpkinGlow"]{inset:var(--pk-top) -43px auto auto;margin:0;width:min(66%,240px);height:auto;aspect-ratio:1/1;object-position:center;opacity:.95}
-.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;right:0;top:calc(var(--pk-top) + 175px);width:36px;height:200px;z-index:-1;pointer-events:none;opacity:.75;
-  filter:drop-shadow(0 0 3px rgba(255,140,30,.5));background-repeat:no-repeat;background-size:100% 100%;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 220' preserveAspectRatio='none'%3E%3Cg fill='black'%3E%3Cpath d='M0,0H40V16C28,22 10,20 0,14Z'/%3E%3Crect x='28' y='8' width='9' height='150' rx='4.5'/%3E%3Crect x='15' y='8' width='7' height='95' rx='3.5'/%3E%3Crect x='3' y='8' width='6' height='60' rx='3'/%3E%3Ccircle cx='32.5' cy='160' r='6'/%3E%3Ccircle cx='18.5' cy='104' r='5'/%3E%3Ccircle cx='6' cy='68' r='4'/%3E%3C/g%3E%3C/svg%3E")}
+/* vòng cung đen: từ mép trái sang mép phải, võng xuống ở giữa */
+.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;left:0;right:0;top:calc(var(--pk-top) + 176px);height:24px;z-index:-1;pointer-events:none;opacity:.85;
+  filter:drop-shadow(0 0 3px rgba(255,140,30,.55));background-repeat:no-repeat;background-size:100% 100%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 24' preserveAspectRatio='none'%3E%3Cpath d='M0,4Q180,34 360,4' fill='none' stroke='black' stroke-width='7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+/* giọt đen nhỏ xuống từ nửa phải vòng cung */
+.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{content:"";position:absolute;inset:auto;right:0;left:auto;top:calc(var(--pk-top) + 184px);width:170px;height:66px;z-index:-1;pointer-events:none;opacity:.85;
+  filter:drop-shadow(0 0 3px rgba(255,140,30,.55));background-repeat:no-repeat;background-size:100% 100%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 66'%3E%3Cg fill='black'%3E%3Crect x='42' y='8' width='7' height='34' rx='3.5'/%3E%3Ccircle cx='45.5' cy='44' r='5.5'/%3E%3Crect x='82' y='5' width='6' height='52' rx='3'/%3E%3Ccircle cx='85' cy='58' r='5'/%3E%3Crect x='147' y='0' width='7' height='40' rx='3.5'/%3E%3Ccircle cx='150.5' cy='42' r='5.5'/%3E%3C/g%3E%3C/svg%3E")}
 
 .cx-p{position:absolute;left:var(--x);top:-8%;font-size:var(--s);line-height:1;opacity:0;
   animation:cx-fall var(--d) linear var(--dl) infinite}
