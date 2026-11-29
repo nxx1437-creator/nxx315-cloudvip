@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Tag, Star, Clock, CalendarDays, MessageCircle, Phone } from "lucide-react";
+import { Tag, Star, Clock, CalendarDays, Eye, MessageCircle } from "lucide-react";
 import { DISCORD_URL } from "./guideMeta.js";
 
 export const YELLOW = "#FFD90F";
@@ -72,7 +72,8 @@ export function SectionTitle({ icon, color = "#fff", children }) {
   );
 }
 
-export function ArticleCard({ a }) {
+/* views: số lượt xem. showDate: hiện ngày thay cho "phút đọc" (dùng ở bài liên quan) */
+export function ArticleCard({ a, views = 0, showDate = false }) {
   return (
     <Link
       to={`/guide/${a.id}`}
@@ -98,12 +99,12 @@ export function ArticleCard({ a }) {
         </p>
         <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-[12px] text-zinc-400">
           <span className="inline-flex items-center gap-1.5">
-            <Clock size={14} />
-            {a.minutes} phút đọc
+            {showDate ? <CalendarDays size={14} /> : <Clock size={14} />}
+            {showDate ? a.date : `${a.minutes} phút đọc`}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <CalendarDays size={14} />
-            {a.date}
+            <Eye size={14} />
+            {Number(views || 0).toLocaleString("vi-VN")}
           </span>
         </div>
       </div>
@@ -111,6 +112,7 @@ export function ArticleCard({ a }) {
   );
 }
 
+/* Khối hỗ trợ: giống DuckMoney chỉ có 1 nút. Có link Discord thì hiện Discord, chưa có thì hiện Chat AI */
 export function SupportCTA() {
   return (
     <div className="rounded-2xl border border-white/10 bg-[#131316] p-4">
@@ -118,38 +120,32 @@ export function SupportCTA() {
         Bạn vẫn còn thắc mắc cần giải đáp?
       </h3>
       <p className="mt-1.5 text-[13px] leading-5 text-zinc-400">
-        Chat với trợ lý AI (24/7) hoặc nhắn Zalo để được đội ngũ hỗ trợ giúp bạn.
+        {DISCORD_URL
+          ? "Tham gia Discord chính thức của NXX315 để được đội ngũ Admin và cộng đồng hỗ trợ 24/7!"
+          : "Chat với trợ lý AI hỗ trợ 24/7 để được giải đáp nhanh nhất!"}
       </p>
 
-      <div className="mt-3 space-y-2.5">
-        {DISCORD_URL && (
+      <div className="mt-3">
+        {DISCORD_URL ? (
           <a
             href={DISCORD_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 rounded-xl bg-[#5865F2] px-4 py-3 text-[14px] font-bold text-white"
+            className="flex items-center justify-center gap-2 rounded-xl bg-[#5865F2] px-4 py-3 text-[15px] font-bold text-white"
           >
-            <MessageCircle size={16} />
+            <MessageCircle size={17} />
             Tham Gia Discord
           </a>
+        ) : (
+          <Link
+            to="/support"
+            className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-[15px] font-bold text-black"
+            style={{ backgroundColor: YELLOW }}
+          >
+            <MessageCircle size={17} />
+            Chat AI Hỗ Trợ
+          </Link>
         )}
-        <Link
-          to="/support"
-          className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-[14px] font-bold text-black"
-          style={{ backgroundColor: YELLOW }}
-        >
-          <MessageCircle size={16} />
-          Chat AI Hỗ Trợ
-        </Link>
-        <a
-          href="https://zalo.me/0865245988"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-[14px] font-bold text-zinc-100"
-        >
-          <Phone size={16} />
-          Zalo 0865245988
-        </a>
       </div>
     </div>
   );
