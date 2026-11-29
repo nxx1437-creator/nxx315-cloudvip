@@ -14,12 +14,12 @@ import {
 import GuideShell from "./GuideShell.jsx";
 import {
   ArticleCard,
+  CARD,
   Cover,
   PinBadge,
   SectionTitle,
   SupportCTA,
   TagPill,
-  YELLOW,
 } from "./GuideParts.jsx";
 import { renderBody } from "./GuideBody.jsx";
 import { AUTHOR, getArticles } from "./guideMeta.js";
@@ -65,81 +65,76 @@ export default function GuideDetail() {
     }
   };
 
-  const metaRow = "flex items-center gap-2 text-[13.5px] text-zinc-400";
+  const metaRow = "flex items-center gap-2 text-[13px] text-slate-500 dark:text-slate-400";
+  const strong = "font-bold text-slate-800 dark:text-white";
+  const ghostBtn =
+    "inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-[13.5px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200";
   let stepNo = 0;
 
   return (
     <GuideShell>
-      <Link
-        to="/guide"
-        className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#111114] px-4 py-2.5 text-[14px] font-bold text-white"
-      >
-        <ArrowLeft size={16} />
-        Tất Cả Bài Viết
+      <Link to="/guide" className={ghostBtn}>
+        <ArrowLeft size={15} />
+        Tất cả bài viết
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-zinc-500">
-        <Link to="/" className="hover:text-zinc-300">
+      <div className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-slate-400">
+        <Link to="/" className="hover:text-emerald-600">
           Trang chủ
         </Link>
         <ChevronRight size={12} />
-        <Link to="/guide" className="hover:text-zinc-300">
+        <Link to="/guide" className="hover:text-emerald-600">
           Hướng dẫn
         </Link>
         <ChevronRight size={12} />
         <span>{a.category}</span>
-        <ChevronRight size={12} />
-        <span className="text-zinc-200">{a.title}</span>
       </div>
 
-      <article className="mt-4 rounded-2xl border border-white/10 bg-[#111114]/95 p-4">
+      <article className={`mt-4 ${CARD} p-5`}>
         <div className="flex flex-wrap gap-2">
           <TagPill>{a.category}</TagPill>
-          {a.pinned && <PinBadge text="Bài viết ghim" />}
+          {a.pinned && <PinBadge text="Ghim" />}
         </div>
 
-        <h2 className="mt-4 text-[22px] font-extrabold leading-tight tracking-tight text-white">
+        <h2 className="mt-4 text-[22px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white">
           {a.title}
         </h2>
 
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-1.5">
           <div className={metaRow}>
-            <ShieldCheck size={16} />
+            <ShieldCheck size={15} />
             <span>
-              Đăng bởi: <b className="text-white">{AUTHOR}</b>
+              Đăng bởi: <b className={strong}>{AUTHOR}</b>
             </span>
           </div>
           <div className={metaRow}>
-            <CalendarDays size={16} />
+            <CalendarDays size={15} />
             <span>
-              Cập nhật: <b className="text-white">{a.date}</b>
+              Cập nhật: <b className={strong}>{a.date}</b>
             </span>
           </div>
           <div className={`${metaRow} flex-wrap gap-x-5`}>
             <span className="inline-flex items-center gap-2">
-              <Clock size={16} />
-              Ước tính: <b className="text-white">{a.minutes} phút đọc</b>
+              <Clock size={15} />
+              <b className={strong}>{a.minutes} phút đọc</b>
             </span>
             <span className="inline-flex items-center gap-2">
-              <Eye size={16} />
-              Lượt xem: <b className="text-white">{viewCount.toLocaleString("vi-VN")}</b>
+              <Eye size={15} />
+              <b className={strong}>{viewCount.toLocaleString("vi-VN")}</b> lượt xem
             </span>
           </div>
         </div>
 
-        <div className="my-4 h-px bg-white/10" />
+        <div className="my-4 h-px bg-slate-100 dark:bg-slate-800" />
 
         {a.cover && (
-          <div className="mb-4 overflow-hidden rounded-xl border border-white/10">
+          <div className="mb-4 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
             <Cover a={a} natural />
           </div>
         )}
 
         {a.description && (
-          <div
-            className="rounded-xl border border-white/10 bg-[#17171a] px-4 py-3 text-[14px] leading-6 text-zinc-100"
-            style={{ borderLeft: `4px solid ${YELLOW}` }}
-          >
+          <div className="rounded-2xl border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3 text-[14px] leading-6 text-slate-700 dark:bg-emerald-400/10 dark:text-slate-200">
             {a.description}
           </div>
         )}
@@ -151,10 +146,10 @@ export default function GuideDetail() {
               <section key={idx}>
                 {sec.heading && (
                   <div className="flex items-start gap-2.5">
-                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFD90F] text-[13px] font-extrabold text-black">
+                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 font-mono text-[13px] font-bold text-white">
                       {stepNo}
                     </div>
-                    <h3 className="flex-1 text-[17px] font-bold leading-snug text-white">
+                    <h3 className="flex-1 text-[16.5px] font-bold leading-snug text-slate-900 dark:text-white">
                       {sec.heading}
                     </h3>
                   </div>
@@ -165,23 +160,19 @@ export default function GuideDetail() {
           })}
         </div>
 
-        <div className="my-5 h-px bg-white/10" />
+        <div className="my-5 h-px bg-slate-100 dark:bg-slate-800" />
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            to="/guide"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[14px] font-bold text-white"
-          >
-            <ArrowLeft size={16} />
-            Quay Lại Danh Sách
+          <Link to="/guide" className={ghostBtn}>
+            <ArrowLeft size={15} />
+            Quay lại
           </Link>
           <button
             onClick={share}
-            className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[14px] font-extrabold text-black"
-            style={{ backgroundColor: YELLOW }}
+            className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-[13.5px] font-bold text-white"
           >
-            {copied ? <Check size={16} /> : <Copy size={16} />}
-            {copied ? "Đã Sao Chép Link" : "Chia Sẻ Bài Viết"}
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            {copied ? "Đã sao chép link" : "Chia sẻ bài viết"}
           </button>
         </div>
       </article>
@@ -192,9 +183,7 @@ export default function GuideDetail() {
 
       {related.length > 0 && (
         <div className="pt-8">
-          <SectionTitle icon={<FileText size={18} />}>
-            Bài viết hướng dẫn liên quan
-          </SectionTitle>
+          <SectionTitle icon={<FileText size={16} />}>Bài liên quan</SectionTitle>
           <div className="grid gap-4">
             {related.map((r) => (
               <ArticleCard key={r.id} a={r} views={views[r.id]} showDate />

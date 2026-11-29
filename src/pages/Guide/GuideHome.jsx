@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Search, Star, Tag, FileText } from "lucide-react";
 import GuideShell from "./GuideShell.jsx";
-import { ArticleCard, SectionTitle, YELLOW } from "./GuideParts.jsx";
+import { ArticleCard, CARD, SectionTitle } from "./GuideParts.jsx";
 import { getArticles, getCategories, normalize } from "./guideMeta.js";
 import { useGuideViews } from "./useGuideViews.js";
 
@@ -28,83 +28,70 @@ export default function GuideHome() {
   };
 
   const chipCls = (active) =>
-    `inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-bold transition ${
+    `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-[12px] font-bold uppercase tracking-wider transition ${
       active
-        ? "border-[#b8860b] bg-[#2b2508] text-[#FFD90F]"
-        : "border-white/10 bg-[#1b1b1f] text-zinc-200"
+        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-300"
+        : "border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
     }`;
 
   const card = (a) => <ArticleCard key={a.id} a={a} views={views[a.id]} />;
+  const empty = "p-8 text-center text-[14px] text-slate-500 dark:text-slate-400";
 
   return (
     <GuideShell>
-      <div className="rounded-2xl border border-white/10 bg-[#111114]/95 p-3.5">
-        <form onSubmit={submit}>
-          <div className="flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#17171a] px-3.5 py-2.5">
-            <Search size={17} className="shrink-0 text-zinc-400" />
+      <div className={`${CARD} p-4`}>
+        <form onSubmit={submit} className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-800">
+            <Search size={16} className="shrink-0 text-slate-400" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm bài viết hướng dẫn, mẹo kiếm xu..."
-              className="w-full bg-transparent text-[14px] text-zinc-100 outline-none placeholder:text-zinc-500"
+              placeholder="Tìm bài hướng dẫn..."
+              className="w-full bg-transparent text-[14px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
             />
           </div>
-
           <button
             type="submit"
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[15px] font-extrabold text-black transition active:scale-[0.99]"
-            style={{
-              backgroundColor: YELLOW,
-              boxShadow: "0 8px 24px -10px rgba(255,217,15,.55)",
-            }}
+            className="shrink-0 rounded-full bg-emerald-500 px-5 py-2.5 text-[14px] font-bold text-white transition active:scale-95"
           >
-            <Search size={16} strokeWidth={2.8} />
-            Tìm Kiếm
+            Tìm
           </button>
         </form>
 
-        <div className="my-3.5 h-px bg-white/10" />
-
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => setCat("all")} className={chipCls(cat === "all")}>
-            <Star size={14} fill="currentColor" />
-            Tất cả
-          </button>
-
-          {categories.map((c) => (
-            <button
-              key={c.label}
-              onClick={() => setCat(c.label)}
-              className={chipCls(cat === c.label)}
-            >
-              <Tag size={13} fill="currentColor" />
-              {c.label}
-              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full border border-white/15 bg-black/30 px-1.5 text-[11px] text-zinc-100">
-                {c.count}
-              </span>
+        {categories.length > 0 && (
+          <div className="mt-3.5 flex flex-wrap gap-2 border-t border-slate-100 pt-3.5 dark:border-slate-800">
+            <button onClick={() => setCat("all")} className={chipCls(cat === "all")}>
+              <Star size={13} fill="currentColor" />
+              Tất cả
             </button>
-          ))}
-        </div>
+
+            {categories.map((c) => (
+              <button
+                key={c.label}
+                onClick={() => setCat(c.label)}
+                className={chipCls(cat === c.label)}
+              >
+                <Tag size={12} fill="currentColor" />
+                {c.label}
+                <span className="text-[11px] opacity-70">{c.count}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div ref={resultsRef} className="scroll-mt-20 pt-6">
         {articles.length === 0 && (
-          <div className="rounded-2xl border border-white/10 bg-[#131316] p-8 text-center text-[14px] text-zinc-400">
-            Chưa có bài hướng dẫn nào. Quay lại sau nhé!
-          </div>
+          <div className={`${CARD} ${empty}`}>Chưa có bài hướng dẫn nào. Quay lại sau nhé!</div>
         )}
 
         {articles.length > 0 && filtered.length === 0 && (
-          <div className="rounded-2xl border border-white/10 bg-[#131316] p-8 text-center text-[14px] text-zinc-400">
-            Không tìm thấy bài viết phù hợp.
-          </div>
+          <div className={`${CARD} ${empty}`}>Không tìm thấy bài viết phù hợp.</div>
         )}
 
         {filtering && filtered.length > 0 && (
           <>
-            <SectionTitle icon={<FileText size={18} />}>
-              Kết quả ({filtered.length})
-            </SectionTitle>
+            <SectionTitle icon={<FileText size={16} />}>Kết quả ({filtered.length})</SectionTitle>
             <div className="grid gap-4 md:grid-cols-2">{filtered.map(card)}</div>
           </>
         )}
@@ -114,10 +101,10 @@ export default function GuideHome() {
             {pinned.length > 0 && (
               <>
                 <SectionTitle
-                  color="#F59E0B"
-                  icon={<Star size={18} fill="currentColor" />}
+                  color="text-amber-600 dark:text-amber-300"
+                  icon={<Star size={16} fill="currentColor" />}
                 >
-                  Hướng dẫn nổi bật / ghim
+                  Nổi bật
                 </SectionTitle>
                 <div className="grid gap-4 md:grid-cols-2">{pinned.map(card)}</div>
               </>
@@ -125,9 +112,7 @@ export default function GuideHome() {
 
             {rest.length > 0 && (
               <div className={pinned.length > 0 ? "pt-8" : ""}>
-                <SectionTitle icon={<FileText size={18} />}>
-                  Tất cả hướng dẫn
-                </SectionTitle>
+                <SectionTitle icon={<FileText size={16} />}>Tất cả hướng dẫn</SectionTitle>
                 <div className="grid gap-4 md:grid-cols-2">{rest.map(card)}</div>
               </div>
             )}
