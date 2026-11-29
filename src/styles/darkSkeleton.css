@@ -7,3 +7,59 @@ html.dark [class*="skeleton"] {
 html.dark .animate-pulse {
   background-color: #1a2438;
 }
+
+/* =====================================================================
+ * VIỀN MỜ trong giao diện ĐEN (kiểu TaskVN): viền trắng/xám sáng → viền mảnh, mờ.
+ * Áp dụng cho thẻ Điểm danh hằng ngày, thẻ Bật thông báo và mọi khung dùng viền xám nhạt.
+ * =====================================================================*/
+html.dark [class~="border-[#e6e6e6]" i],
+html.dark [class~="border-[#d4d4d4]" i],
+html.dark [class~="border-[#ebebeb]" i],
+html.dark [class~="border-[#eaeaea]" i],
+html.dark [class~="border-[#e0e0e0]" i],
+html.dark [class~="border-[#dddddd]" i],
+html.dark [class~="border-[#ddd]" i],
+html.dark [class~="border-[#e4e4e7]" i],
+html.dark [class~="border-[#e5e5e5]" i],
+html.dark [class~="border-[#e5e7eb]" i],
+html.dark [class~="border-[#e2e8f0]" i],
+html.dark [class~="border-[#d1d5db]" i],
+html.dark [class~="border-[#ffffff]" i],
+html.dark [class~="border-[#fff]" i],
+html.dark .border-white,
+html.dark .border-slate-200,
+html.dark .border-gray-200,
+html.dark .border-slate-300,
+html.dark .border-gray-300,
+html.dark .border-zinc-200,
+html.dark .border-neutral-200 {
+  border-color: rgb(148 163 184 / 0.16);
+}
+html.dark [class~="border-[#f3f4f6]" i],
+html.dark [class~="border-[#f1f5f9]" i],
+html.dark [class~="border-[#f0f0f0]" i],
+html.dark .border-slate-100,
+html.dark .border-gray-100 {
+  border-color: rgb(148 163 184 / 0.1);
+}
+html.dark [class~="hover:border-[#d4d4d4]" i]:hover,
+html.dark [class~="hover:border-[#e6e6e6]" i]:hover {
+  border-color: rgb(148 163 184 / 0.28);
+}
+
+/* Chữ xám / xanh đậm đang chìm trên nền tối (Thẻ thông báo, Điểm danh) */
+html.dark [class~="text-[#6f6f6f]" i] {
+  color: #aab6ca;
+}
+html.dark [class~="text-[#9a9a9a]" i] {
+  color: #8493ad;
+}
+html.dark [class~="text-[#0f7a4d]" i] {
+  color: #34d399;
+}
+html.dark [class~="bg-[#f4f4f4]" i] {
+  background-color: #1a2438;
+}
+html.dark [class~="active:bg-[#f4f4f4]" i]:active {
+  background-color: #1a2438;
+}
