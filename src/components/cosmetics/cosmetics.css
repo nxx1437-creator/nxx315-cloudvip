@@ -4,11 +4,11 @@
   -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--w,3px)),#000 calc(100% - var(--w,3px) + .5px));
   mask:radial-gradient(farthest-side,transparent calc(100% - var(--w,3px)),#000 calc(100% - var(--w,3px) + .5px))}
 .cx-frame-img{position:absolute;inset:-18%;width:136%;height:136%;max-width:none;object-fit:contain;pointer-events:none}
-/* SkullPile: khung rộng, thu nhỏ lại để không tràn sát mép màn hình */
-.cx-frame-img[src*="SkullPile"]{inset:-8%;width:116%;height:116%}
-/* SkullPile nằm DƯỚI ảnh avatar (ảnh avatar đè lên khung) */
-.cx-frame-img[src*="SkullPile"]{z-index:0}
-.cx-avatar:has(.cx-frame-img[src*="SkullPile"])>.cx-img{position:relative;z-index:1}
+/* SkullPile: bệ đống sọ nằm DƯỚI ảnh avatar, hạ xuống đáy avatar như cái bệ đỡ (ảnh avatar đè lên phần trên của bệ).
+   Selector :has(> khung) áp cho cả .cx-avatar lẫn avatar tự dựng của trang hồ sơ (GhProfile). */
+.cx-frame-img[src*="SkullPile"]{inset:auto;top:32%;left:-8%;width:116%;height:116%;z-index:0}
+:has(> .cx-frame-img[src*="SkullPile"])>:is(.cx-img,img:not(.cx-frame-img)){position:relative;z-index:1}
+:has(> .cx-frame-img[src*="SkullPile"])>span.absolute{z-index:2}
 @keyframes cx-spin{to{transform:rotate(360deg)}}
 
 .cx-f-neon{background:conic-gradient(#22d3ee,#0ea5e9,#67e8f9,#22d3ee);filter:drop-shadow(0 0 4px #22d3ee)}
@@ -44,6 +44,7 @@
 }
 /* PumpkinGlow trên điện thoại: rất to, sát mép phải (tường), ngang dòng "người theo dõi", NỔI LÊN TRÊN
    chữ và nút (z-index cao hơn nội dung), kèm vệt đen chảy dài xuống dọc mép phải.
+   Vệt đen có viền sáng cam mờ (drop-shadow) để vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
    --pk-top là đỉnh ảnh bí ngô tính từ đỉnh thẻ (có ảnh bìa h-36 thì thấp xuống thêm 130px). */
 @media (max-width:640px){
   .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:87px;z-index:5}
@@ -51,13 +52,14 @@
   /* lớp hồng viền nằm trên chữ sẽ làm chữ bị ám màu, nên tắt */
   .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{display:none}
   .cx-fx-pic .cx-fx-img[src*="PumpkinGlow"]{inset:var(--pk-top) -12% auto auto;margin:0;width:66%;height:auto;aspect-ratio:1/1;object-position:center;opacity:.95}
-  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;right:0;top:calc(var(--pk-top) + 200px);width:28%;height:min(55%,420px);pointer-events:none;filter:blur(2px);background-repeat:no-repeat;
+  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;right:0;top:calc(var(--pk-top) + 200px);width:28%;height:min(55%,420px);pointer-events:none;
+    filter:blur(1.5px) drop-shadow(0 0 6px rgba(255,140,30,.65));background-repeat:no-repeat;
     background-image:
-      radial-gradient(ellipse at 100% 0,rgba(0,0,0,.65),rgba(0,0,0,0) 70%),
-      linear-gradient(to bottom,rgba(0,0,0,.8),rgba(0,0,0,0)),
-      linear-gradient(to bottom,rgba(0,0,0,.7),rgba(0,0,0,0)),
-      linear-gradient(to bottom,rgba(0,0,0,.75),rgba(0,0,0,0)),
-      linear-gradient(to bottom,rgba(0,0,0,.65),rgba(0,0,0,0));
+      radial-gradient(ellipse at 100% 0,rgba(0,0,0,.95),rgba(0,0,0,0) 70%),
+      linear-gradient(to bottom,#000 20%,rgba(0,0,0,0)),
+      linear-gradient(to bottom,#000 15%,rgba(0,0,0,0)),
+      linear-gradient(to bottom,#000 20%,rgba(0,0,0,0)),
+      linear-gradient(to bottom,#000 12%,rgba(0,0,0,0));
     background-size:100% 30%,14% 100%,10% 68%,12% 84%,9% 52%;
     background-position:100% 0,100% 0,72% 0,46% 0,22% 0}
 }
