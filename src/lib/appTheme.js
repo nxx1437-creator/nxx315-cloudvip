@@ -1,4 +1,3 @@
-import "../styles/darkMode.css";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabase } from "./supabaseClient.js";
@@ -6,6 +5,7 @@ import { supabase } from "./supabaseClient.js";
 // Chế độ giao diện trắng / đen cho toàn web.
 // Dùng chung khóa "theme_mode" và cột profiles.theme_mode với hooks/useTheme.js (trang Hồ sơ),
 // nên chọn ở đâu cũng ăn khớp. Chưa chọn gì thì mặc định là TRẮNG như hiện tại.
+// (CSS giao diện đen nằm ở src/styles/darkMode.css, được nạp từ src/index.css)
 const KEY = "theme_mode"; // "light" | "dark" | "system"
 const DARK_Q = "(prefers-color-scheme: dark)";
 
