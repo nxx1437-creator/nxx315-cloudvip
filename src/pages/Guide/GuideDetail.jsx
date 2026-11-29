@@ -18,7 +18,6 @@ import {
   Cover,
   PinBadge,
   SectionTitle,
-  SupportCTA,
   TagPill,
 } from "./GuideParts.jsx";
 import { renderBody } from "./GuideBody.jsx";
@@ -176,10 +175,6 @@ export default function GuideDetail() {
           </button>
         </div>
       </article>
-
-      <div className="mt-4">
-        <SupportCTA />
-      </div>
 
       {related.length > 0 && (
         <div className="pt-8">
