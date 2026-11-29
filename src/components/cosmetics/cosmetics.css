@@ -28,41 +28,31 @@
 /* hiệu ứng dạng ảnh: lớp hồng nhạt nằm dưới ảnh, chỉ ôm nhẹ phần viền (giữa trong suốt nên không che tên) */
 .cx-fx-pic::before{content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(ellipse at center,rgba(251,207,232,0) 62%,rgba(251,207,232,.35) 100%)}
-.cx-fx-pic .cx-fx-img{position:relative}
-@media (max-width:640px){
-  /* điện thoại: hiển thị nguyên ảnh (nhỏ lại cho thấy cả con thỏ), nằm giữa thẻ */
-  .cx-fx-pic .cx-fx-img{position:absolute;inset:0;margin:auto;object-fit:contain}
-}
-/* Hiệu ứng ảnh (StrawberryFairyBunny, DigitalProfileEffect, GhostSpirit) trên điện thoại:
-   nhỏ, nằm góc trên bên phải, cạnh avatar/tên/email, nằm hẳn phía trên dòng "người theo dõi" (không đè chữ).
-   Cách mép phải một chút để không bị cắt, đậm hơn. Hồ sơ có ảnh bìa (div.h-36) thì đặt ngay dưới bìa. */
-@media (max-width:640px){
-  .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"],[src*="GhostSpirit"]){inset:16px 3% auto auto;margin:0;width:34%;height:auto;aspect-ratio:1/1;object-position:right top;opacity:.85}
-  div:has(> .h-36) .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"],[src*="GhostSpirit"]){top:146px}
-  /* ảnh pixel art: giữ nét ô vuông, không bị mờ khi phóng */
-  .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"]){image-rendering:pixelated}
-}
-/* PumpkinGlow trên điện thoại: rất to, sát mép phải (tường), ngang dòng "người theo dõi", NỔI LÊN TRÊN
-   chữ và nút (z-index cao hơn nội dung), kèm vệt đen chảy dài xuống dọc mép phải.
-   Vệt đen có viền sáng cam mờ (drop-shadow) để vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
+/* ảnh hiệu ứng: hiển thị nguyên ảnh, không cắt (áp dụng cho cả điện thoại lẫn máy tính) */
+.cx-fx-pic .cx-fx-img{position:absolute;inset:0;margin:auto;object-fit:contain}
+
+/* Hiệu ứng ảnh (StrawberryFairyBunny, DigitalProfileEffect, GhostSpirit): nhỏ, nằm góc trên bên phải,
+   cạnh avatar/tên/email, nằm hẳn phía trên dòng "người theo dõi" (không đè chữ). Cách mép phải một chút
+   để không bị cắt, đậm hơn. Hồ sơ có ảnh bìa (div.h-36) thì đặt ngay dưới bìa.
+   Kích thước tính theo % nhưng có trần bằng px để trên máy tính (thẻ rộng) vẫn giữ cỡ như trên điện thoại. */
+.cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"],[src*="GhostSpirit"]){inset:16px 11px auto auto;margin:0;width:min(34%,125px);height:auto;aspect-ratio:1/1;object-position:right top;opacity:.85}
+div:has(> .h-36) .cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"],[src*="GhostSpirit"]){top:146px}
+/* ảnh pixel art: giữ nét ô vuông, không bị mờ khi phóng */
+.cx-fx-pic .cx-fx-img:is([src*="StrawberryFairyBunny"],[src*="DigitalProfileEffect"]){image-rendering:pixelated}
+
+/* PumpkinGlow: rất to, sát mép phải (tường), ngang dòng "người theo dõi", NỔI LÊN TRÊN chữ và nút
+   (z-index cao hơn nội dung), kèm vệt đen chảy xuống dọc mép phải (hình giọt, nằm sau bí ngô).
+   Vệt đen có viền sáng cam mờ để vẫn nhìn thấy ở giao diện tối, nơi nền gần như đen.
    --pk-top là đỉnh ảnh bí ngô tính từ đỉnh thẻ (có ảnh bìa h-36 thì thấp xuống thêm 130px). */
-@media (max-width:640px){
-  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:87px;z-index:5}
-  div:has(> .h-36) .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:217px}
-  /* lớp hồng viền nằm trên chữ sẽ làm chữ bị ám màu, nên tắt */
-  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{display:none}
-  .cx-fx-pic .cx-fx-img[src*="PumpkinGlow"]{inset:var(--pk-top) -12% auto auto;margin:0;width:66%;height:auto;aspect-ratio:1/1;object-position:center;opacity:.95}
-  .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;right:0;top:calc(var(--pk-top) + 200px);width:28%;height:min(55%,420px);pointer-events:none;
-    filter:blur(1.5px) drop-shadow(0 0 6px rgba(255,140,30,.65));background-repeat:no-repeat;
-    background-image:
-      radial-gradient(ellipse at 100% 0,rgba(0,0,0,.95),rgba(0,0,0,0) 70%),
-      linear-gradient(to bottom,#000 20%,rgba(0,0,0,0)),
-      linear-gradient(to bottom,#000 15%,rgba(0,0,0,0)),
-      linear-gradient(to bottom,#000 20%,rgba(0,0,0,0)),
-      linear-gradient(to bottom,#000 12%,rgba(0,0,0,0));
-    background-size:100% 30%,14% 100%,10% 68%,12% 84%,9% 52%;
-    background-position:100% 0,100% 0,72% 0,46% 0,22% 0}
-}
+.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:87px;z-index:5}
+div:has(> .h-36) .cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"]){--pk-top:217px}
+/* lớp hồng viền nằm trên chữ sẽ làm chữ bị ám màu, nên tắt */
+.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::before{display:none}
+.cx-fx-pic .cx-fx-img[src*="PumpkinGlow"]{inset:var(--pk-top) -43px auto auto;margin:0;width:min(66%,240px);height:auto;aspect-ratio:1/1;object-position:center;opacity:.95}
+.cx-fx-pic:has(.cx-fx-img[src*="PumpkinGlow"])::after{content:"";position:absolute;right:0;top:calc(var(--pk-top) + 150px);width:min(36%,130px);height:min(52%,340px);z-index:-1;pointer-events:none;
+  filter:drop-shadow(0 0 4px rgba(255,140,30,.55));background-repeat:no-repeat;background-size:100% 100%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 320' preserveAspectRatio='none'%3E%3Cg fill='black'%3E%3Cpath d='M8,0H100V64C80,78 40,76 12,62C0,56 0,36 8,24Z'/%3E%3Crect x='70' y='40' width='30' height='230' rx='15'/%3E%3Crect x='48' y='40' width='16' height='130' rx='8'/%3E%3Crect x='28' y='40' width='13' height='180' rx='6.5'/%3E%3Crect x='10' y='40' width='11' height='80' rx='5.5'/%3E%3Ccircle cx='56' cy='174' r='10'/%3E%3Ccircle cx='34.5' cy='224' r='9'/%3E%3Ccircle cx='15.5' cy='124' r='8'/%3E%3C/g%3E%3C/svg%3E")}
+
 .cx-p{position:absolute;left:var(--x);top:-8%;font-size:var(--s);line-height:1;opacity:0;
   animation:cx-fall var(--d) linear var(--dl) infinite}
 @keyframes cx-fall{0%{top:-8%;transform:rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{top:108%;transform:rotate(360deg);opacity:0}}
