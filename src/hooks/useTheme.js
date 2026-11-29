@@ -1,6 +1,7 @@
 import { useEffect, useCallback } from "react";
 
 import { supabase } from "../lib/supabaseClient.js";
+import { applySiteAccent, markAccentPicked, isAccentPicked } from "../lib/siteAccent.js";
 import useProfile from "./useProfile.js";
 
 function applyThemeMode(mode) {
@@ -21,7 +22,19 @@ function applyThemeMode(mode) {
 }
 
 function applyAccentColor(color) {
-  document.documentElement.setAttribute("data-accent", color || "blue");
+  document.documentElement.setAttribute("data-accent", color || "green");
+}
+
+// Màu đang dùng: chưa chọn gì thì là Xanh lá (đúng với giao diện web hiện tại)
+function resolveAccent(profileAccent) {
+  if (isAccentPicked()) {
+    try {
+      return localStorage.getItem("accent_color") || profileAccent || "green";
+    } catch {
+      return profileAccent || "green";
+    }
+  }
+  return profileAccent === "purple" ? "purple" : "green";
 }
 
 export default function useTheme() {
@@ -30,11 +43,11 @@ export default function useTheme() {
   useEffect(() => {
     const mode =
       profile?.theme_mode || localStorage.getItem("theme_mode") || "system";
-    const accent =
-      profile?.accent_color || localStorage.getItem("accent_color") || "blue";
+    const accent = resolveAccent(profile?.accent_color);
 
     applyThemeMode(mode);
     applyAccentColor(accent);
+    applySiteAccent(profile?.accent_color);
 
     if (mode !== "system") return;
 
@@ -63,8 +76,9 @@ export default function useTheme() {
 
   const setAccentColor = useCallback(
     async (color) => {
+      markAccentPicked(color); // ghi nhớ là người dùng đã chủ động chọn → đổi màu cả web
       applyAccentColor(color);
-      localStorage.setItem("accent_color", color);
+      applySiteAccent(color);
       setProfile((prev) => ({ ...prev, accent_color: color }));
 
       if (profile?.id) {
@@ -79,8 +93,8 @@ export default function useTheme() {
 
   return {
     themeMode: profile?.theme_mode || "system",
-    accentColor: profile?.accent_color || "blue",
+    accentColor: resolveAccent(profile?.accent_color),
     setThemeMode,
     setAccentColor,
   };
-    }
+}

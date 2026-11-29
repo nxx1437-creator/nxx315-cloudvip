@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { supabase } from "./supabaseClient.js";
+import { applySiteAccent } from "./siteAccent.js";
 
 // Chế độ giao diện trắng / đen cho toàn web.
 // Dùng chung khóa "theme_mode" và cột profiles.theme_mode với hooks/useTheme.js (trang Hồ sơ),
@@ -50,7 +51,10 @@ export async function setThemeMode(mode) {
 }
 
 // Áp dụng ngay khi file này được tải (trước khi trang vẽ) để khỏi nháy màu
-if (typeof document !== "undefined") applyMode(readMode());
+if (typeof document !== "undefined") {
+  applyMode(readMode());
+  applySiteAccent(); // màu giao diện (Xanh dương / Tím) đã chọn
+}
 
 // Đọc trạng thái từ class trên <html> nên luôn khớp, kể cả khi đổi ở trang Hồ sơ
 export function useAppTheme() {
