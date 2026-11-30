@@ -141,23 +141,32 @@ function GuideModal({ onClose }) {
 function PackageRow({ pkg, active, onSelect, coins }) {
   const { t } = useI18n();
   const enough = coins >= pkg.price;
+  const soldOut = !!pkg.soldOut;
 
   return (
     <button
       type="button"
-      onClick={() => onSelect(pkg)}
-      className={`flex w-full items-center gap-3.5 rounded-[20px] border bg-white p-3 text-left transition ${
-        active
-          ? "border-gray-900 shadow-md ring-1 ring-gray-900"
-          : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+      disabled={soldOut}
+      aria-disabled={soldOut}
+      onClick={() => {
+        if (!soldOut) onSelect(pkg);
+      }}
+      className={`flex w-full items-center gap-3.5 rounded-[20px] border p-3 text-left transition ${
+        soldOut
+          ? "cursor-not-allowed border-gray-200 bg-gray-50"
+          : active
+          ? "border-gray-900 bg-white shadow-md ring-1 ring-gray-900"
+          : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
       }`}
     >
       <img
         src={pkg.image}
         alt=""
-        className="h-16 w-16 shrink-0 rounded-[14px] border border-gray-100 bg-gray-100 object-cover"
+        className={`h-16 w-16 shrink-0 rounded-[14px] border border-gray-100 bg-gray-100 object-cover ${
+          soldOut ? "opacity-40 grayscale" : ""
+        }`}
       />
-      <div className="min-w-0 flex-1">
+      <div className={`min-w-0 flex-1 ${soldOut ? "opacity-50" : ""}`}>
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[16px] font-semibold tracking-[-0.02em] text-gray-900">
             {t("rb.robux", { n: fmt(pkg.robux) })}
@@ -173,33 +182,44 @@ function PackageRow({ pkg, active, onSelect, coins }) {
           <span className="text-[12px] text-gray-400 line-through">
             {formatCoin(pkg.originalPrice)}
           </span>
-          <span className="rounded-full bg-gray-900 px-2 py-0.5 text-[11px] text-white">
-            -{pkg.discount}%
-          </span>
+          {!soldOut && (
+            <span className="rounded-full bg-gray-900 px-2 py-0.5 text-[11px] text-white">
+              -{pkg.discount}%
+            </span>
+          )}
         </div>
-        <p
-          className={`mt-1 text-[12px] ${
-            enough ? "text-gray-700" : "text-gray-400"
+        {!soldOut && (
+          <p
+            className={`mt-1 text-[12px] ${
+              enough ? "text-gray-700" : "text-gray-400"
+            }`}
+          >
+            {enough
+              ? `✓ ${t("rb.coinOk")}`
+              : t("rb.coinShort", { n: fmt(pkg.price - coins) })}
+          </p>
+        )}
+      </div>
+      {soldOut ? (
+        <span className="shrink-0 rounded-full bg-gray-900 px-2.5 py-1 text-[11px] font-medium text-white">
+          Hết hàng
+        </span>
+      ) : (
+        <span
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition ${
+            active ? "border-gray-900 bg-gray-900" : "border-gray-300 bg-white"
           }`}
         >
-          {enough
-            ? `✓ ${t("rb.coinOk")}`
-            : t("rb.coinShort", { n: fmt(pkg.price - coins) })}
-        </p>
-      </div>
-      <span
-        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition ${
-          active ? "border-gray-900 bg-gray-900" : "border-gray-300 bg-white"
-        }`}
-      >
-        {active && <CheckCircle2 size={12} className="text-white" strokeWidth={3} />}
-      </span>
+          {active && <CheckCircle2 size={12} className="text-white" strokeWidth={3} />}
+        </span>
+      )}
     </button>
   );
 }
 
 function PackageGroup({ icon, title, desc, list, selected, onSelect, coins }) {
   const { t } = useI18n();
+  const availableCount = list.filter((p) => !p.soldOut).length;
   return (
     <Panel className="space-y-3 p-4">
       <SectionHeader
@@ -208,7 +228,7 @@ function PackageGroup({ icon, title, desc, list, selected, onSelect, coins }) {
         sub={desc}
         right={
           <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-[12px] text-gray-600">
-            {t("rb.pkgCount", { n: list.length })}
+            {t("rb.pkgCount", { n: availableCount })}
           </span>
         }
       />
@@ -268,7 +288,7 @@ export function PackageStep({ selected, onSelect, onNext, coins }) {
       />
 
       <Panel className="p-4">
-        {selected ? (
+        {selected && !selected.soldOut ? (
           <div className="mb-4 flex items-center gap-3">
             <img
               src={selected.image}
@@ -290,7 +310,11 @@ export function PackageStep({ selected, onSelect, onNext, coins }) {
             {t("rb.pickFirst")}
           </p>
         )}
-        <PillButton onClick={onNext} disabled={!selected} className="h-14">
+        <PillButton
+          onClick={onNext}
+          disabled={!selected || selected.soldOut}
+          className="h-14"
+        >
           {t("rb.next")} <ChevronRight size={17} />
         </PillButton>
       </Panel>
@@ -363,6 +387,7 @@ export function AccountStep({
   }, []);
 
   const missing = [];
+  if (pkg?.soldOut) missing.push("gói này đã hết hàng");
   if (!robloxUser) missing.push(t("rb.miss.verify"));
   if (isCard && !receiveMethod) missing.push(t("rb.miss.method"));
   if (isCard && receiveMethod && !contactValue.trim())
