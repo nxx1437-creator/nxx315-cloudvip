@@ -49,6 +49,11 @@ const Feed = lazy(() => import("./pages/Feed.jsx"));
 const Videos = lazy(() => import("./pages/Videos.jsx"));
 const CosmeticsShop = lazy(() => import("./pages/CosmeticsShop.jsx"));
 
+/* Shop vật phẩm */
+const ShopHome = lazy(() => import("./pages/Shop/ShopHome.jsx"));
+const ShopItem = lazy(() => import("./pages/Shop/ShopItem.jsx"));
+const ShopHistory = lazy(() => import("./pages/Shop/ShopHistory.jsx"));
+
 /* Creator */
 const CreatorLayout = lazy(() => import("./pages/creator/CreatorLayout.jsx"));
 const CreatorOverview = lazy(() => import("./pages/creator/CreatorOverview.jsx"));
@@ -137,6 +142,11 @@ export default function App() {
                 <Route path="/store" element={<ProtectedRoute><Store /></ProtectedRoute>} />
                 <Route path="/videos" element={<ProtectedRoute><Videos /></ProtectedRoute>} />
                 <Route path="/cosmetics" element={<ProtectedRoute><CosmeticsShop /></ProtectedRoute>} />
+
+                {/* Shop vật phẩm */}
+                <Route path="/shop" element={<ProtectedRoute><ShopHome /></ProtectedRoute>} />
+                <Route path="/shop/history" element={<ProtectedRoute><ShopHistory /></ProtectedRoute>} />
+                <Route path="/shop/:id" element={<ProtectedRoute><ShopItem /></ProtectedRoute>} />
 
                 {/* Creator */}
                 <Route
