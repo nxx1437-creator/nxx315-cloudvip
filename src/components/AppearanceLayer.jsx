@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { getAppearance, subscribe } from "../lib/appearance.js";
 
 /* Lớp hiển thị (không có nút): hình nền, hiệu ứng rơi, tiếng bấm.
- * Cài đặt nằm trong menu avatar / bánh rƒÉng trên thanh đầu trang (AppearanceModal). */
+ * Cài đặt nằm trong menu avatar / bảng Cài đặt trên thanh đầu trang (AppearanceModal). */
 
 const OFF_EXACT = new Set([
   "/",
@@ -62,9 +62,7 @@ function FallingFx({ kinds }) {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || !kinds.length) return undefined;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return undefined;
-    }
+    // Người dùng đã tự bật hiệu ứng thì luôn chạy (không chặn theo chế độ "giảm chuyển động" của máy)
     const ctx = canvas.getContext("2d");
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let w = 0;
@@ -210,6 +208,11 @@ export default function AppearanceLayer() {
       <style>{`
         html.has-user-bg body { background: transparent !important; }
         html.has-user-bg [class~="min-h-screen"] { background-color: transparent !important; background-image: none !important; }
+        /* Lớp trang trí (mảng xanh mint + lưới) ở đầu trang che mất ảnh nền */
+        html.has-user-bg [aria-hidden="true"].pointer-events-none.absolute { display: none !important; }
+        /* Thanh đầu trang: kính mờ sáng thay vì nền mint đặc */
+        html.has-user-bg header.sticky { background-color: rgb(255 255 255 / 0.85) !important; }
+        html.dark.has-user-bg header.sticky { background-color: rgb(18 26 43 / 0.85) !important; }
         html.has-user-bg .bg-white { background-color: rgb(255 255 255 / 0.9) !important; }
         html.dark.has-user-bg .bg-white { background-color: rgb(18 26 43 / 0.88) !important; }
       `}</style>
@@ -230,7 +233,7 @@ export default function AppearanceLayer() {
             style={{
               position: "absolute",
               inset: 0,
-              background: "linear-gradient(rgba(0,0,0,0.18), rgba(0,0,0,0.38))",
+              background: "linear-gradient(rgba(0,0,0,0.12), rgba(0,0,0,0.3))",
             }}
           />
         </div>
