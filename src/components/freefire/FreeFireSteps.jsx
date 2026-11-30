@@ -60,6 +60,8 @@ export function PackageStep({
   agreedTerms,
   setAgreedTerms,
 }) {
+  const availableCount = PACKAGES.filter((p) => !p.soldOut).length;
+
   return (
     <div className="space-y-4">
       <Notice title="Kiểm tra kỹ UID trước khi nạp">
@@ -69,7 +71,7 @@ export function PackageStep({
       <SectionHeader
         icon={Gem}
         title="Chọn gói Kim Cương"
-        sub={`${PACKAGES.length} gói khả dụng`}
+        sub={`${availableCount} gói khả dụng`}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -94,7 +96,7 @@ export function PackageStep({
 
         <PillButton
           onClick={onContinue}
-          disabled={!selectedPackage || !agreedTerms}
+          disabled={!selectedPackage || selectedPackage.soldOut || !agreedTerms}
           className="mt-4 h-14 w-full"
         >
           Tiếp tục
@@ -111,17 +113,31 @@ export function PackageStep({
 }
 
 function PackageCard({ pkg, active, onSelect }) {
+  const soldOut = !!pkg.soldOut;
+
   return (
     <button
       type="button"
-      onClick={() => onSelect(pkg)}
+      disabled={soldOut}
+      aria-disabled={soldOut}
+      onClick={() => {
+        if (!soldOut) onSelect(pkg);
+      }}
       className={`relative overflow-hidden rounded-[24px] border p-3.5 text-left transition-all duration-200 ${
-        active
+        soldOut
+          ? "cursor-not-allowed border-gray-200 bg-gray-50"
+          : active
           ? "border-gray-900 bg-white shadow-md ring-1 ring-gray-900"
           : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
       }`}
     >
-      {active && (
+      {soldOut && (
+        <span className="absolute right-3 top-3 z-10 rounded-full bg-gray-900 px-2 py-0.5 text-[11px] font-medium text-white">
+          Hết hàng
+        </span>
+      )}
+
+      {active && !soldOut && (
         <CheckCircle2
           size={20}
           className="absolute right-3 top-3 text-gray-900"
@@ -130,26 +146,28 @@ function PackageCard({ pkg, active, onSelect }) {
         />
       )}
 
-      <div className="mx-auto mb-3 aspect-square w-full max-w-[84px] overflow-hidden rounded-[16px] bg-gray-100">
-        <img
-          src={pkg.image}
-          alt={`${pkg.diamond} Kim Cương`}
-          className="h-full w-full object-cover"
-          onError={(e) => {
-            e.currentTarget.style.opacity = "0.3";
-          }}
-        />
-      </div>
+      <div className={soldOut ? "opacity-40 grayscale" : ""}>
+        <div className="mx-auto mb-3 aspect-square w-full max-w-[84px] overflow-hidden rounded-[16px] bg-gray-100">
+          <img
+            src={pkg.image}
+            alt={`${pkg.diamond} Kim Cương`}
+            className="h-full w-full object-cover"
+            onError={(e) => {
+              e.currentTarget.style.opacity = "0.3";
+            }}
+          />
+        </div>
 
-      <div className="text-center">
-        <p className="text-[22px] font-semibold leading-none tracking-[-0.035em] text-gray-900">
-          {pkg.diamond.toLocaleString("vi-VN")}
-        </p>
-        <p className="mt-1 text-[13px] text-gray-500">
-          Kim Cương
-        </p>
-        <div className="mt-3 border-t border-gray-100 pt-3 text-[15px] font-semibold text-gray-900">
-          {formatPrice(pkg.amount)}
+        <div className="text-center">
+          <p className="text-[22px] font-semibold leading-none tracking-[-0.035em] text-gray-900">
+            {pkg.diamond.toLocaleString("vi-VN")}
+          </p>
+          <p className="mt-1 text-[13px] text-gray-500">
+            Kim Cương
+          </p>
+          <div className="mt-3 border-t border-gray-100 pt-3 text-[15px] font-semibold text-gray-900">
+            {formatPrice(pkg.amount)}
+          </div>
         </div>
       </div>
     </button>
