@@ -2,11 +2,7 @@ import { useEffect, useCallback } from "react";
 
 import { supabase } from "../lib/supabaseClient.js";
 import { applySiteAccent, markAccentPicked, isAccentPicked } from "../lib/siteAccent.js";
-import "../lib/gameSkin.js"; // bật skin game thủ cho mọi trang trừ trang giới thiệu
 import useProfile from "./useProfile.js";
-
-// Mặc định giao diện TỐI (game thủ); người dùng vẫn đổi được sang sáng/theo hệ thống
-const DEFAULT_MODE = "dark";
 
 function applyThemeMode(mode) {
   const root = document.documentElement;
@@ -46,7 +42,7 @@ export default function useTheme() {
 
   useEffect(() => {
     const mode =
-      profile?.theme_mode || localStorage.getItem("theme_mode") || DEFAULT_MODE;
+      profile?.theme_mode || localStorage.getItem("theme_mode") || "system";
     const accent = resolveAccent(profile?.accent_color);
 
     applyThemeMode(mode);
@@ -96,7 +92,7 @@ export default function useTheme() {
   );
 
   return {
-    themeMode: profile?.theme_mode || DEFAULT_MODE,
+    themeMode: profile?.theme_mode || "system",
     accentColor: resolveAccent(profile?.accent_color),
     setThemeMode,
     setAccentColor,
