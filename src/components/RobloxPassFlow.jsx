@@ -21,13 +21,17 @@ import {
   TermsPanel,
   TextField,
 } from "./pay/DimensionKit.jsx";
-import { LAST_USERNAME_KEY, formatCoin } from "../lib/robloxData.js";
+import {
+  AVAILABLE_PACKAGE_IDS,
+  LAST_USERNAME_KEY,
+  formatCoin,
+} from "../lib/robloxData.js";
 import { applyDiscount } from "../lib/pricing.js";
 
 const PASS_PACKAGES = [
   { id: "pass-10", robux: 10, price: applyDiscount(3500), passPrice: 10 },
   { id: "pass-20", robux: 20, price: applyDiscount(7000), passPrice: 20 },
-];
+].map((p) => ({ ...p, soldOut: !AVAILABLE_PACKAGE_IDS.includes(p.id) }));
 
 const PASS_RE =
   /^(?:https?:\/\/)?(?:www\.)?roblox\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?game-pass\/(\d{4,15})(?:[\/?#].*)?$/i;
@@ -54,7 +58,9 @@ const num = (n) => new Intl.NumberFormat("vi-VN").format(n);
 export default function RobloxPassFlow({ coins = 0, onEarn, initialPkgId = "" }) {
   const [view, setView] = useState("form"); // form | payment
   const [pkgId, setPkgId] = useState(() =>
-    PASS_PACKAGES.some((p) => p.id === initialPkgId) ? initialPkgId : ""
+    PASS_PACKAGES.some((p) => p.id === initialPkgId && !p.soldOut)
+      ? initialPkgId
+      : ""
   );
   const [username, setUsername] = useState(lastUsername);
   const [robloxUser, setRobloxUser] = useState(null);
@@ -104,6 +110,7 @@ export default function RobloxPassFlow({ coins = 0, onEarn, initialPkgId = "" })
 
   const missing = [];
   if (!pkg) missing.push("chọn gói");
+  if (pkg?.soldOut) missing.push("gói này đã hết hàng");
   if (!robloxUser) missing.push("kiểm tra tài khoản Roblox");
   if (!parsed) missing.push("ID game pass hợp lệ");
   if (!agreed) missing.push("đồng ý điều khoản");
@@ -204,18 +211,25 @@ export default function RobloxPassFlow({ coins = 0, onEarn, initialPkgId = "" })
         {PASS_PACKAGES.map((p) => {
           const on = pkgId === p.id;
           const enough = coins >= p.price;
+          const soldOut = !!p.soldOut;
           return (
             <button
               key={p.id}
               type="button"
-              onClick={() => setPkgId(p.id)}
-              className={`flex w-full items-center gap-3.5 rounded-[20px] border bg-white p-4 text-left transition ${
-                on
-                  ? "border-gray-900 shadow-md ring-1 ring-gray-900"
-                  : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+              disabled={soldOut}
+              aria-disabled={soldOut}
+              onClick={() => {
+                if (!soldOut) setPkgId(p.id);
+              }}
+              className={`flex w-full items-center gap-3.5 rounded-[20px] border p-4 text-left transition ${
+                soldOut
+                  ? "cursor-not-allowed border-gray-200 bg-gray-50"
+                  : on
+                  ? "border-gray-900 bg-white shadow-md ring-1 ring-gray-900"
+                  : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
               }`}
             >
-              <div className="min-w-0 flex-1">
+              <div className={`min-w-0 flex-1 ${soldOut ? "opacity-50" : ""}`}>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-[17px] font-semibold tracking-[-0.02em] text-gray-900">
                     {p.robux} Robux
@@ -230,23 +244,31 @@ export default function RobloxPassFlow({ coins = 0, onEarn, initialPkgId = "" })
                 <p className="mt-1 text-[12px] text-gray-500">
                   Đặt giá game pass: {p.passPrice} Robux
                 </p>
-                <p
-                  className={`mt-0.5 text-[12px] ${
-                    enough ? "text-gray-700" : "text-gray-400"
+                {!soldOut && (
+                  <p
+                    className={`mt-0.5 text-[12px] ${
+                      enough ? "text-gray-700" : "text-gray-400"
+                    }`}
+                  >
+                    {enough ? "✓ Đủ Coin" : `Thiếu ${num(p.price - coins)} Coin`}
+                  </p>
+                )}
+              </div>
+              {soldOut ? (
+                <span className="shrink-0 rounded-full bg-gray-900 px-2.5 py-1 text-[11px] font-medium text-white">
+                  Hết hàng
+                </span>
+              ) : (
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                    on ? "border-gray-900 bg-gray-900" : "border-gray-300 bg-white"
                   }`}
                 >
-                  {enough ? "✓ Đủ Coin" : `Thiếu ${num(p.price - coins)} Coin`}
-                </p>
-              </div>
-              <span
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition ${
-                  on ? "border-gray-900 bg-gray-900" : "border-gray-300 bg-white"
-                }`}
-              >
-                {on && (
-                  <CheckCircle2 size={12} className="text-white" strokeWidth={3} />
-                )}
-              </span>
+                  {on && (
+                    <CheckCircle2 size={12} className="text-white" strokeWidth={3} />
+                  )}
+                </span>
+              )}
             </button>
           );
         })}
