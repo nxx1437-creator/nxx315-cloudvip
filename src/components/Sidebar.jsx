@@ -42,11 +42,11 @@ const MENU = [
       { label: "Lịch sử nhiệm vụ", icon: History, path: "/link-history" },
     ],
   },
+  { label: "Cửa hàng", icon: ShoppingBag, path: "/shop", badge: "NEW", badgeType: "new" },
   {
-    label: "Cửa hàng",
+    label: "Nạp game",
     icon: Store,
     children: [
-      { label: "Cửa hàng vật phẩm", icon: Gift, path: "/shop", badge: "NEW", badgeType: "new" },
       { label: "Mua hàng", icon: ShoppingBag, path: "/store", badge: "HOT", badgeType: "hot" },
       { label: "Khung & hiệu ứng", icon: Palette, path: "/cosmetics" },
       { label: "Lịch sử đơn hàng", icon: Receipt, path: "/history" },
