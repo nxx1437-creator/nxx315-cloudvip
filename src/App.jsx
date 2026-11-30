@@ -5,6 +5,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
  * STATIC IMPORTS
  * =======================================================*/
 import GuideWelcomeModal from "./components/GuideWelcomeModal.jsx";
+import AppearanceLayer from "./components/AppearanceLayer.jsx";
 
 import CloudVIPLanding from "./CloudVIPLanding.jsx";
 import Login from "./pages/Login.jsx";
@@ -231,6 +232,7 @@ export default function App() {
         {/* Overlays — giữ nguyên vị trí như code gốc của bạn */}
         <VersionChecker />
         <GuideWelcomeModal />
+        <AppearanceLayer />
         <DeviceChecker />
         <SessionGuard />
         <SessionValidator />
