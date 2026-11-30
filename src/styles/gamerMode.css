@@ -1,8 +1,5 @@
-/* =====================================================================
- * GAMER SKIN — đen + xanh lá neon.
- * Chỉ chạy khi <html class="dark game-skin">: chế độ sáng và trang giới thiệu không bị đụng tới.
- * Nằm sau darkMode.css nên ghi đè được các màu xanh navy cũ.
- * =====================================================================*/
+/* GAMER SKIN (bản nhẹ) — đen + xanh lá neon. Chỉ chạy khi <html class="dark game-skin">.
+ * Không dùng lớp phủ toàn màn hình, background-attachment:fixed, backdrop-filter, selector * → mượt trên điện thoại. */
 
 html.dark.game-skin {
   --g-bg: #050806;
@@ -14,68 +11,34 @@ html.dark.game-skin {
   --g-line-2: #2a5139;
   --g-neon: #39ff88;
   --g-neon-2: #22c55e;
-  --g-glow: 0 0 0 1px rgba(57, 255, 136, 0.28), 0 0 18px rgba(57, 255, 136, 0.22);
   --accent-400: 74 255 150;
   --accent-500: 57 255 136;
   --accent-600: 34 197 94;
   background-color: var(--g-bg);
 }
 
-/* ---------- Nền trang: lưới mờ + quầng sáng xanh ---------- */
 html.dark.game-skin body {
   background-color: var(--g-bg);
-  background-image:
-    radial-gradient(700px 380px at 85% -60px, rgba(57, 255, 136, 0.13), transparent 70%),
-    radial-gradient(520px 320px at -10% 30%, rgba(34, 197, 94, 0.07), transparent 70%),
-    linear-gradient(rgba(57, 255, 136, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(57, 255, 136, 0.035) 1px, transparent 1px);
-  background-size: auto, auto, 36px 36px, 36px 36px;
-  background-attachment: fixed;
+  background-image: radial-gradient(600px 320px at 85% 0, rgba(57, 255, 136, 0.1), transparent 70%);
+  background-repeat: no-repeat;
   color: #e9fff2;
-  font-family: "Rajdhani", "Chakra Petch", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Rajdhani", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-weight: 500;
-  letter-spacing: 0.01em;
 }
 
-/* Vạch quét mờ kiểu màn hình CRT (không bấm xuyên) */
-html.dark.game-skin body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2147483000;
-  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0, rgba(0, 0, 0, 0.12) 1px, transparent 1px, transparent 3px);
-  opacity: 0.35;
-}
-
-/* ---------- Chữ tiêu đề / nút ---------- */
 html.dark.game-skin h1,
 html.dark.game-skin h2,
 html.dark.game-skin h3,
-html.dark.game-skin h4 {
-  font-family: "Rajdhani", "Chakra Petch", system-ui, sans-serif;
+html.dark.game-skin h4,
+html.dark.game-skin button {
+  font-family: "Rajdhani", system-ui, sans-serif;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
-html.dark.game-skin h1 {
-  text-shadow: 0 0 22px rgba(57, 255, 136, 0.25);
-}
-html.dark.game-skin button,
-html.dark.game-skin [role="button"] {
-  font-family: "Rajdhani", "Chakra Petch", system-ui, sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-html.dark.game-skin ::selection {
-  background: rgba(57, 255, 136, 0.35);
-  color: #fff;
-}
+html.dark.game-skin ::selection { background: rgba(57, 255, 136, 0.35); color: #fff; }
 
-/* ---------- Nền thẻ / khung (đè màu navy cũ) ---------- */
-html.dark.game-skin .bg-white {
-  background-color: var(--g-s1);
-  box-shadow: inset 0 1px 0 rgba(57, 255, 136, 0.07);
-}
+/* Nền thẻ */
+html.dark.game-skin .bg-white { background-color: var(--g-s1); }
 html.dark.game-skin [class~="bg-white/95"],
 html.dark.game-skin [class~="bg-white/90"],
 html.dark.game-skin [class~="bg-white/85"],
@@ -83,16 +46,11 @@ html.dark.game-skin [class~="bg-white/80"],
 html.dark.game-skin [class~="bg-white/75"],
 html.dark.game-skin [class~="bg-white/70"],
 html.dark.game-skin [class~="bg-white/60"],
-html.dark.game-skin [class~="bg-white/50"] {
-  background-color: rgb(10 18 13 / 0.88);
-  backdrop-filter: blur(10px);
-}
+html.dark.game-skin [class~="bg-white/50"] { background-color: rgb(10 18 13 / 0.94); }
 html.dark.game-skin [class~="bg-[#eefaf7]"],
 html.dark.game-skin [class~="bg-[#eefaf7]/90"],
 html.dark.game-skin [class~="bg-[#f6f8fa]"],
-html.dark.game-skin [class~="bg-[#f8fafc]"] {
-  background-color: transparent;
-}
+html.dark.game-skin [class~="bg-[#f8fafc]"] { background-color: transparent; }
 html.dark.game-skin .bg-slate-50,
 html.dark.game-skin .bg-gray-50,
 html.dark.game-skin .bg-zinc-50,
@@ -113,16 +71,13 @@ html.dark.game-skin .bg-slate-800,
 html.dark.game-skin .bg-slate-900,
 html.dark.game-skin .bg-gray-800,
 html.dark.game-skin .bg-gray-900 { background-color: #1a2d21; }
-
 html.dark.game-skin [class~="hover:bg-white"]:hover,
 html.dark.game-skin [class~="hover:bg-slate-50"]:hover,
 html.dark.game-skin [class~="hover:bg-gray-50"]:hover { background-color: var(--g-s3); }
 html.dark.game-skin [class~="hover:bg-slate-100"]:hover,
 html.dark.game-skin [class~="hover:bg-gray-100"]:hover { background-color: var(--g-s4); }
-html.dark.game-skin [class~="hover:bg-slate-200"]:hover,
-html.dark.game-skin [class~="hover:bg-gray-200"]:hover { background-color: #25432f; }
 
-/* ---------- Viền: xanh lá tối, sáng lên khi hover ---------- */
+/* Viền */
 html.dark.game-skin .border-slate-100,
 html.dark.game-skin .border-gray-100,
 html.dark.game-skin .border-zinc-100 { border-color: #14261b; }
@@ -139,12 +94,9 @@ html.dark.game-skin .ring-slate-100,
 html.dark.game-skin .ring-slate-200,
 html.dark.game-skin .ring-slate-300,
 html.dark.game-skin .ring-gray-200 { --tw-ring-color: var(--g-line); }
-html.dark.game-skin .card-hover:hover {
-  border-color: var(--g-line-2);
-  box-shadow: var(--g-glow), 0 10px 28px rgba(0, 0, 0, 0.5);
-}
+html.dark.game-skin .card-hover:hover { border-color: var(--g-line-2); }
 
-/* ---------- Chữ ---------- */
+/* Chữ */
 html.dark.game-skin .text-black,
 html.dark.game-skin .text-slate-900,
 html.dark.game-skin .text-slate-800,
@@ -166,7 +118,7 @@ html.dark.game-skin .text-gray-400,
 html.dark.game-skin .text-zinc-400 { color: #6b8878; }
 html.dark.game-skin ::placeholder { color: #5f7d6c; opacity: 1; }
 
-/* ---------- Màu nhấn xanh lá → neon ---------- */
+/* Xanh lá → neon */
 html.dark.game-skin .text-emerald-400,
 html.dark.game-skin .text-emerald-500,
 html.dark.game-skin .text-emerald-600,
@@ -195,61 +147,29 @@ html.dark.game-skin .ring-emerald-100,
 html.dark.game-skin .ring-emerald-200,
 html.dark.game-skin .ring-emerald-300 { --tw-ring-color: rgb(57 255 136 / 0.4); }
 
-/* Nút xanh đặc: phát sáng neon */
+/* Nút xanh: sáng nhẹ (1 lớp shadow, không transition) */
 html.dark.game-skin .bg-emerald-500,
 html.dark.game-skin .bg-emerald-600,
 html.dark.game-skin .bg-green-500,
 html.dark.game-skin .bg-green-600,
 html.dark.game-skin [class*="from-emerald-500"],
-html.dark.game-skin [class*="from-emerald-600"],
-html.dark.game-skin [class*="from-green-500"] {
-  box-shadow: 0 0 0 1px rgba(57, 255, 136, 0.45), 0 0 16px rgba(57, 255, 136, 0.35);
-  transition: box-shadow 0.2s ease, transform 0.15s ease, filter 0.2s ease;
-}
-html.dark.game-skin .bg-emerald-500:hover,
-html.dark.game-skin .bg-emerald-600:hover,
-html.dark.game-skin .bg-green-500:hover,
-html.dark.game-skin [class*="from-emerald-500"]:hover,
-html.dark.game-skin [class*="from-emerald-600"]:hover {
-  box-shadow: 0 0 0 1px rgba(57, 255, 136, 0.7), 0 0 26px rgba(57, 255, 136, 0.55);
-  filter: brightness(1.08);
+html.dark.game-skin [class*="from-emerald-600"] {
+  box-shadow: 0 0 0 1px rgba(57, 255, 136, 0.4);
 }
 
-/* Thanh tiến độ phát sáng */
-html.dark.game-skin .progress-animate {
-  box-shadow: 0 0 10px rgba(57, 255, 136, 0.55);
-}
-
-/* ---------- Ô nhập, focus ---------- */
+/* Ô nhập */
 html.dark.game-skin input,
 html.dark.game-skin textarea,
-html.dark.game-skin select {
-  color: #f1fff7;
-  font-family: inherit;
-}
+html.dark.game-skin select { color: #f1fff7; font-family: inherit; }
 html.dark.game-skin input:focus,
 html.dark.game-skin textarea:focus,
 html.dark.game-skin select:focus {
   outline: none;
   border-color: var(--g-neon);
-  box-shadow: 0 0 0 2px rgba(57, 255, 136, 0.25), 0 0 14px rgba(57, 255, 136, 0.25);
-}
-html.dark.game-skin :focus-visible {
-  outline: 2px solid var(--g-neon);
-  outline-offset: 2px;
+  box-shadow: 0 0 0 2px rgba(57, 255, 136, 0.25);
 }
 
-/* ---------- Thanh cuộn neon ---------- */
-html.dark.game-skin * {
-  scrollbar-color: #2a5139 var(--g-bg);
-  scrollbar-width: thin;
-}
-html.dark.game-skin ::-webkit-scrollbar { width: 8px; height: 8px; }
-html.dark.game-skin ::-webkit-scrollbar-track { background: var(--g-bg); }
-html.dark.game-skin ::-webkit-scrollbar-thumb { background: #2a5139; border-radius: 8px; }
-html.dark.game-skin ::-webkit-scrollbar-thumb:hover { background: var(--g-neon-2); }
-
-/* ---------- Gradient nền nhạt → tối ---------- */
+/* Gradient nhạt → tối */
 html.dark.game-skin .from-white,
 html.dark.game-skin .from-slate-50 {
   --tw-gradient-from: var(--g-s1) var(--tw-gradient-from-position);
@@ -268,7 +188,3 @@ html.dark.game-skin .from-teal-50 {
 html.dark.game-skin .to-emerald-50,
 html.dark.game-skin .to-emerald-100,
 html.dark.game-skin .to-teal-50 { --tw-gradient-to: rgb(57 255 136 / 0.12) var(--tw-gradient-to-position); }
-
-@media (prefers-reduced-motion: reduce) {
-  html.dark.game-skin body::after { display: none; }
-}
