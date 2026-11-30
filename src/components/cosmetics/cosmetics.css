@@ -9,6 +9,15 @@
 .cx-frame-img[src*="SkullPile"]{inset:auto;top:32%;left:-8%;width:116%;height:116%;z-index:0}
 :has(> .cx-frame-img[src*="SkullPile"])>:is(.cx-img,img:not(.cx-frame-img)){position:relative;z-index:1}
 :has(> .cx-frame-img[src*="SkullPile"])>span.absolute{z-index:2}
+
+/* Bunny Hug Frame: con thỏ ôm avatar. Chỗ lõm bên phải của thỏ (vòng tay) vừa khít một hình tròn tâm (515,474),
+   bán kính 150 trên ảnh 736x736. Thu avatar còn 62% rồi dời vào đúng vòng tay; khung phóng 152,11% (căn mép phải
+   và mép dưới theo ô avatar) nên thỏ lấn sang trái khoảng 12% và lên trên khoảng 21% so với ô avatar.
+   Nền/viền trắng của ô avatar chuyển thành viền trắng của chính ảnh avatar (đã thu nhỏ).
+   Selector :has(> khung) + img con cháu áp được cho cả .cx-avatar, trang hồ sơ và avatar bọc trong liên kết (bài viết, bình luận). */
+.cx-frame-img[src*="Bunny"]{inset:auto;left:-37.44%;top:-32.68%;width:152.11%;height:152.11%}
+:has(> .cx-frame-img[src*="Bunny"]){background:transparent!important;box-shadow:none!important}
+:has(> .cx-frame-img[src*="Bunny"]) img:not(.cx-frame-img){transform:translate(19%,15.28%) scale(.62);transform-origin:center;box-shadow:0 0 0 4px #fff}
 @keyframes cx-spin{to{transform:rotate(360deg)}}
 
 .cx-f-neon{background:conic-gradient(#22d3ee,#0ea5e9,#67e8f9,#22d3ee);filter:drop-shadow(0 0 4px #22d3ee)}
