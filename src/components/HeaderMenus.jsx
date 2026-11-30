@@ -12,11 +12,13 @@ import {
   LogOut,
   Sun,
   Moon,
+  Image as ImageIcon,
 } from "lucide-react";
 
 import { supabase } from "../lib/supabaseClient.js";
 import { Avatar } from "./home/HomeUI.jsx";
 import BgMusicModal from "./BgMusicModal.jsx";
+import AppearanceModal, { useAppearanceState, appearanceIsOn } from "./AppearanceModal.jsx";
 import { bgMusic, useBgMusic } from "../lib/bgMusic.js";
 import { useAppTheme } from "../lib/appTheme.js";
 
@@ -40,14 +42,16 @@ function useOutside(ref, onOutside) {
 }
 
 /* =========================================================
- * Nút bánh răng → bảng Cài đặt (giao diện trắng/đen, nhạc nền, âm lượng)
+ * Nút bánh rƒÉng → bảng Cài đặt (giao diện trắng/đen, nhạc nền, âm lượng)
  * =======================================================*/
 export function SettingsMenu({ iconBtn, ic = 22 }) {
   const [open, setOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
+  const [apOpen, setApOpen] = useState(false);
   const ref = useRef(null);
   const m = useBgMusic();
   const theme = useAppTheme();
+  const ap = useAppearanceState();
 
   useOutside(ref, () => setOpen(false));
 
@@ -92,6 +96,28 @@ export function SettingsMenu({ iconBtn, ic = 22 }) {
             <button
               onClick={() => {
                 setOpen(false);
+                setApOpen(true);
+              }}
+              className="mt-3 flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-left transition active:scale-[0.99]"
+            >
+              <ImageIcon size={18} className="shrink-0 text-emerald-600" />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">
+                Hình nền & hiệu ứng
+              </span>
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                  appearanceIsOn(ap)
+                    ? "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200"
+                    : "bg-slate-100 text-slate-500"
+                }`}
+              >
+                {appearanceIsOn(ap) ? "Đang bật" : "Tắt"}
+              </span>
+            </button>
+
+            <button
+              onClick={() => {
+                setOpen(false);
                 setMusicOpen(true);
               }}
               className="mt-3 flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-left transition active:scale-[0.99]"
@@ -130,6 +156,7 @@ export function SettingsMenu({ iconBtn, ic = 22 }) {
       </div>
 
       <BgMusicModal open={musicOpen} onClose={() => setMusicOpen(false)} />
+      <AppearanceModal open={apOpen} onClose={() => setApOpen(false)} />
     </>
   );
 }
@@ -141,9 +168,11 @@ export function ProfileMenu({ displayName, avatarUrl, level, coins, gh = false }
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
+  const [apOpen, setApOpen] = useState(false);
   const ref = useRef(null);
   const m = useBgMusic();
   const theme = useAppTheme();
+  const ap = useAppearanceState();
 
   useOutside(ref, () => setOpen(false));
 
@@ -241,6 +270,23 @@ export function ProfileMenu({ displayName, avatarUrl, level, coins, gh = false }
                 }
               />
               <Item
+                icon={ImageIcon}
+                label="Hình nền & hiệu ứng"
+                onClick={() => {
+                  setOpen(false);
+                  setApOpen(true);
+                }}
+                right={
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                      appearanceIsOn(ap) ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {appearanceIsOn(ap) ? "Đang bật" : "Tắt"}
+                  </span>
+                }
+              />
+              <Item
                 icon={Music}
                 label="Nhạc nền"
                 onClick={() => {
@@ -273,6 +319,7 @@ export function ProfileMenu({ displayName, avatarUrl, level, coins, gh = false }
       </div>
 
       <BgMusicModal open={musicOpen} onClose={() => setMusicOpen(false)} />
+      <AppearanceModal open={apOpen} onClose={() => setApOpen(false)} />
     </>
   );
 }

@@ -1,15 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import {
-  getAppearance,
-  setAppearance,
-  subscribe,
-  isSafeImageUrl,
-  checkImage,
-  MUSIC_URL,
-} from "../lib/appearance.js";
+import { getAppearance, subscribe } from "../lib/appearance.js";
 
-/* Không hiện ở trang giới thiệu, trang đăng nhập/đăng ký và admin */
+/* Lớp hiển thị (không có nút): hình nền, hiệu ứng rơi, tiếng bấm.
+ * Cài đặt nằm trong menu avatar / bánh rƒÉng trên thanh đầu trang (AppearanceModal). */
+
 const OFF_EXACT = new Set([
   "/",
   "/about",
@@ -27,14 +22,8 @@ function isOff(p) {
   return OFF_EXACT.has(path) || path.startsWith("/admin");
 }
 
-const FX_LIST = [
-  { key: "sakura", label: "Hoa anh đào", color: "text-pink-500" },
-  { key: "leaf", label: "Lá xanh", color: "text-emerald-500" },
-  { key: "maple", label: "Lá phong thu", color: "text-amber-500" },
-  { key: "snow", label: "Tuyết rơi", color: "text-sky-400" },
-];
+const FX_KEYS = ["sakura", "leaf", "maple", "snow"];
 
-/* ---------- Hiệu ứng rơi (canvas nhẹ: tối đa ~24 hạt, dừng khi ẩn tab) ---------- */
 function drawParticle(ctx, p) {
   ctx.save();
   ctx.translate(p.x, p.y);
@@ -167,7 +156,7 @@ function FallingFx({ kinds }) {
   );
 }
 
-/* ---------- Tiếng bấm (WebAudio, không cần file âm thanh) ---------- */
+/* Tiếng bấm (WebAudio, không cần file âm thanh) */
 let audioCtx = null;
 function tick() {
   try {
@@ -188,104 +177,33 @@ function tick() {
   } catch {}
 }
 
-function Toggle({ on, onChange, label, tint }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => onChange(!on)}
-      className="flex w-full items-center justify-between py-2 text-left"
-    >
-      <span className={tint || "text-slate-800 dark:text-slate-100"}>{label}</span>
-      <span
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-          on ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
-            on ? "left-[22px]" : "left-0.5"
-          }`}
-        />
-      </span>
-    </button>
-  );
-}
-
 export default function AppearanceLayer() {
   const { pathname } = useLocation();
   const [st, setSt] = useState(getAppearance);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-
   useEffect(() => subscribe(setSt), []);
 
   const off = isOff(pathname);
   const hasBg = !off && !!st.bg_url;
-  const kinds = off ? [] : FX_LIST.filter((f) => st.fx[f.key]).map((f) => f.key);
+  const kinds = off ? [] : FX_KEYS.filter((k) => st.fx[k]);
 
-  // Bật/tắt lớp nền: cho phần nền của trang trong suốt để thấy ảnh phía sau
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("has-user-bg", hasBg);
     return () => root.classList.remove("has-user-bg");
   }, [hasBg]);
 
-  // Tiếng bấm
   useEffect(() => {
     if (off || !st.click_sound) return undefined;
     const onDown = (e) => {
-      const el = e.target && e.target.closest ? e.target.closest("button,a,[role='button'],[role='switch']") : null;
+      const el =
+        e.target && e.target.closest
+          ? e.target.closest("button,a,[role='button'],[role='switch']")
+          : null;
       if (el) tick();
     };
     document.addEventListener("pointerdown", onDown, true);
     return () => document.removeEventListener("pointerdown", onDown, true);
   }, [off, st.click_sound]);
-
-  // Nhạc nền (chỉ khi có MUSIC_URL)
-  useEffect(() => {
-    if (!MUSIC_URL || off || !st.music) return undefined;
-    const a = new Audio(MUSIC_URL);
-    a.loop = true;
-    a.volume = 0.4;
-    a.play().catch(() => {});
-    return () => a.pause();
-  }, [off, st.music]);
-
-  useEffect(() => {
-    if (open) {
-      setDraft(st.bg_url || "");
-      setMsg("");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  const saveBg = async () => {
-    const v = draft.trim();
-    if (!v) {
-      setAppearance({ bg_url: "" });
-      setMsg("Đã xóa hình nền");
-      return;
-    }
-    const safe = isSafeImageUrl(v);
-    if (!safe) {
-      setMsg("Link phải bắt đầu bằng https://");
-      return;
-    }
-    setBusy(true);
-    setMsg("Đang kiểm tra ảnh...");
-    const ok = await checkImage(safe);
-    setBusy(false);
-    if (!ok) {
-      setMsg("Không tải được ảnh từ link này");
-      return;
-    }
-    setAppearance({ bg_url: safe });
-    setMsg("Đã lưu hình nền");
-  };
 
   return (
     <>
@@ -319,89 +237,6 @@ export default function AppearanceLayer() {
       )}
 
       {kinds.length > 0 && <FallingFx kinds={kinds} />}
-
-      {!off && (
-        <>
-          <button
-            type="button"
-            aria-label="Cài đặt giao diện"
-            onClick={() => setOpen(true)}
-            className="fixed right-3 z-[60] flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            style={{ bottom: 92 }}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-            </svg>
-          </button>
-
-          {open && (
-            <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50" onClick={() => setOpen(false)}>
-              <div
-                className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl dark:bg-slate-900"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Cài đặt giao diện</h3>
-                  <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-2 py-1 text-slate-500">
-                    ✕
-                  </button>
-                </div>
-
-                <Toggle label="Tiếng khi bấm" on={st.click_sound} onChange={(v) => setAppearance({ click_sound: v })} />
-                {MUSIC_URL && (
-                  <Toggle label="Nhạc nền" on={st.music} onChange={(v) => setAppearance({ music: v })} />
-                )}
-
-                <div className="my-3 border-t border-slate-200 dark:border-slate-700" />
-                <p className="mb-2 text-xs font-bold tracking-wider text-slate-500">HÌNH NỀN (LINK ẢNH)</p>
-                <div className="flex gap-2">
-                  <input
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Dán link ảnh https://..."
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={saveBg}
-                    className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
-                  >
-                    Lưu
-                  </button>
-                </div>
-                {st.bg_url && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAppearance({ bg_url: "" });
-                      setDraft("");
-                      setMsg("Đã xóa hình nền");
-                    }}
-                    className="mt-2 text-sm font-semibold text-rose-500"
-                  >
-                    Xóa hình nền
-                  </button>
-                )}
-                {msg && <p className="mt-2 text-sm text-slate-500">{msg}</p>}
-
-                <div className="my-3 border-t border-slate-200 dark:border-slate-700" />
-                <p className="mb-1 text-xs font-bold tracking-wider text-slate-500">HIỆU ỨNG RƠI</p>
-                {FX_LIST.map((f) => (
-                  <Toggle
-                    key={f.key}
-                    label={f.label}
-                    tint={f.color}
-                    on={!!st.fx[f.key]}
-                    onChange={(v) => setAppearance({ fx: { [f.key]: v } })}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-        </>
-      )}
     </>
   );
 }
