@@ -12,6 +12,10 @@ export const GAME_INFO = {
   icon: `${STORAGE}/roblox.png`,
 };
 
+// Gói có id nằm trong danh sách này thì còn hàng, còn lại hiển thị "Hết hàng"
+// (áp dụng cho cả gói nạp thường và gói Game Pass)
+export const AVAILABLE_PACKAGE_IDS = [];
+
 // Giá GỐC (chưa giảm theo ngày)
 const BASE_PACKAGES = [
   {
@@ -56,6 +60,7 @@ export const PACKAGES = BASE_PACKAGES.map((p) => {
     basePrice: p.price,
     price,
     discount: Math.max(0, Math.round((1 - price / p.originalPrice) * 100)),
+    soldOut: !AVAILABLE_PACKAGE_IDS.includes(p.id),
   };
 });
 
