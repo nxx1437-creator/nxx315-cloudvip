@@ -10,7 +10,6 @@ import {
   Users,
   ListChecks,
   Trophy,
-  CalendarCheck,
   Sun,
   Moon,
   Star,
@@ -34,7 +33,6 @@ import { DashboardSkeleton } from "../components/DashboardParts.jsx";
 import { AnnouncementsCard, ActivityCard } from "../components/home/HomeSections.jsx";
 import { LevelCard, ReferralCard } from "../components/home/HomeLevelReferral.jsx";
 import { Avatar } from "../components/home/HomeUI.jsx";
-import CheckinCard from "../components/home/CheckinCard.jsx";
 import EnablePushCard from "../components/home/EnablePushCard.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
 import { useI18n } from "../i18n/index.js";
@@ -131,11 +129,6 @@ export default function Dashboard() {
     ? new Date(profile.created_at).toLocaleDateString(en ? "en-US" : "vi-VN")
     : "";
 
-  const goto = (id) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
   const unitTask = en ? "tasks" : "lượt";
 
   return (
@@ -217,25 +210,6 @@ export default function Dashboard() {
                     : "–"}
                 </InfoRow>
                 <InfoRow
-                  icon={CalendarCheck}
-                  label={en ? "Check-in:" : "Điểm danh:"}
-                  onClick={() => goto("diem-danh")}
-                >
-                  {!stats ? (
-                    "–"
-                  ) : s.checkin_done ? (
-                    <span className="text-emerald-600 dark:text-emerald-400">
-                      {en ? "Claimed" : "Đã nhận"} ({en ? "streak" : "Chuỗi"} {s.checkin_streak}{" "}
-                      {t("dash.days")})
-                    </span>
-                  ) : (
-                    <span className="text-amber-600 dark:text-amber-300">
-                      {en ? "Not claimed – claim now!" : "Chưa nhận – Nhận ngay!"} (
-                      {en ? "streak" : "Chuỗi"} {s.checkin_streak} {t("dash.days")})
-                    </span>
-                  )}
-                </InfoRow>
-                <InfoRow
                   icon={Wallet}
                   label={en ? "Pending withdrawals:" : "Đơn rút chờ duyệt:"}
                   onClick={() => navigate("/wallet")}
@@ -249,7 +223,6 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 gap-2.5">
               <Tile tone="accent" icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm Coin"} onClick={() => navigate("/tasks")} />
               <Tile tone="violet" icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Day, week, month" : "Ngày, tuần, tháng"} onClick={() => navigate("/milestones")} />
-              <Tile tone="amber" icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep streak" : "Giữ chuỗi"} onClick={() => goto("diem-danh")} />
               <Tile tone="emerald" icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
               <Tile tone="accent" icon={Wallet} title={en ? "Wallet" : "Ví"} sub={en ? "Withdraw" : "Nạp và rút"} onClick={() => navigate("/wallet")} />
               <Tile tone="rose" icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
@@ -313,14 +286,6 @@ export default function Dashboard() {
               unit={en ? "done" : "lượt làm"}
               emptyText={stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "..."}
             />
-
-            {/* ===== ĐIỂM DANH ===== */}
-            <div id="diem-danh" className="cv scroll-mt-24">
-              <CheckinCard
-                userId={user?.id}
-                onClaimed={(r) => setProfile((p) => ({ ...p, coins: (p?.coins || 0) + r }))}
-              />
-            </div>
 
             <EnablePushCard userId={user?.id} />
             <AnnouncementsCard />
