@@ -1,12 +1,10 @@
 import React from "react";
 import { Flame } from "lucide-react";
 
+// Màu nền / viền / chữ của thẻ lấy từ src/styles/homeTheme.css (trắng hoặc đen theo cài đặt)
 export function DCard({ className = "", children, ...rest }) {
   return (
-    <section
-      {...rest}
-      className={`dcard rounded-3xl border border-white/10 bg-[#0c1219] text-white ${className}`}
-    >
+    <section {...rest} className={`dcard rounded-3xl border ${className}`}>
       {children}
     </section>
   );
@@ -96,7 +94,7 @@ export function LineCard({ id, icon, title, badge, data, labelEvery = 1 }) {
         </defs>
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#ffffff" strokeOpacity="0.1" />
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="dh-grid" />
             <text x={L - 6} y={y(v) + 3} fontSize="9" fill="#94a3b8" textAnchor="end">
               {v}
             </text>
