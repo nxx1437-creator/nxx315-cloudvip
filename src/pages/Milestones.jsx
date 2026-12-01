@@ -3,29 +3,27 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, Check } from "lucide-react";
 import { supabase } from "../lib/supabaseClient.js";
 import useSession from "../hooks/useSession.js";
-import useHomeBg from "../hooks/useHomeBg.js";
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import Footer from "../components/Footer.jsx";
-import HomeBackdrop, { useForceDark } from "../components/home/HomeBackdrop.jsx";
 import { DCard } from "../components/home/HomeStatsParts.jsx";
 import { useI18n } from "../i18n/index.js";
 
 const TONE = {
   emerald: {
-    dot: "bg-emerald-400",
-    pill: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
-    bar: "bg-emerald-400",
+    dot: "bg-emerald-500 dark:bg-emerald-400",
+    pill: "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-300",
+    bar: "bg-emerald-500 dark:bg-emerald-400",
   },
-  sky: {
-    dot: "bg-sky-400",
-    pill: "border-sky-400/40 bg-sky-400/10 text-sky-300",
-    bar: "bg-sky-400",
+  accent: {
+    dot: "bg-accent-500 dark:bg-accent-400",
+    pill: "border-accent-500/30 bg-accent-500/10 text-accent-600 dark:border-accent-400/40 dark:bg-accent-400/10 dark:text-accent-400",
+    bar: "bg-accent-500 dark:bg-accent-400",
   },
   violet: {
-    dot: "bg-violet-400",
-    pill: "border-violet-400/40 bg-violet-400/10 text-violet-300",
-    bar: "bg-violet-400",
+    dot: "bg-violet-500 dark:bg-violet-400",
+    pill: "border-violet-300 bg-violet-50 text-violet-700 dark:border-violet-400/40 dark:bg-violet-400/10 dark:text-violet-300",
+    bar: "bg-violet-500 dark:bg-violet-400",
   },
 };
 
@@ -40,7 +38,7 @@ function Section({ tone, title, sub, pill, doneText, done, tiers, busyKey, onCla
         <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${c.dot}`} />
         <h2 className="text-[20px] font-extrabold">{title}</h2>
       </div>
-      <p className="mt-1 text-[14.5px] text-slate-400">{sub}</p>
+      <p className="mt-1 text-[14.5px] text-slate-500 dark:text-slate-400">{sub}</p>
       <span
         className={`mt-3 inline-block rounded-full border px-3.5 py-1.5 text-[14px] font-bold ${c.pill}`}
       >
@@ -53,7 +51,7 @@ function Section({ tone, title, sub, pill, doneText, done, tiers, busyKey, onCla
         </p>
         <span className="shrink-0 text-[15px] font-bold">{pct}%</span>
       </div>
-      <div className="mt-2 h-3 overflow-hidden rounded-full border border-white/10 bg-black/30">
+      <div className="mt-2 h-3 overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-white/10 dark:bg-black/30">
         <div className={`h-full rounded-full ${c.bar}`} style={{ width: `${pct}%` }} />
       </div>
 
@@ -64,21 +62,23 @@ function Section({ tone, title, sub, pill, doneText, done, tiers, busyKey, onCla
           return (
             <div
               key={t.key}
-              className="rounded-2xl border border-white/10 bg-black/20 p-4 text-center"
+              className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center dark:border-white/10 dark:bg-black/20"
             >
               <p className="text-[18px] font-extrabold">
                 {en ? `${fmt(t.need)} tasks` : `Mốc ${fmt(t.need)} Nhiệm vụ`}
               </p>
-              <p className="mt-1 text-[17px] font-extrabold text-sky-300">
+              <p className="mt-1 text-[17px] font-extrabold text-accent-600 dark:text-accent-400">
                 +{fmt(t.reward)} Coin{" "}
-                <span className="text-[14px] font-medium text-slate-400">(≈ {fmt(t.reward)}đ)</span>
+                <span className="text-[14px] font-medium text-slate-500 dark:text-slate-400">
+                  (≈ {fmt(t.reward)}đ)
+                </span>
               </p>
-              <p className="mt-0.5 text-[14px] text-slate-400">
+              <p className="mt-0.5 text-[14px] text-slate-500 dark:text-slate-400">
                 {en ? "Progress" : "Tiến độ"}: {fmt(Math.min(done, t.need))}/{fmt(t.need)} {unit}
               </p>
 
               {t.claimed ? (
-                <div className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/10 py-3 text-[15.5px] font-bold text-emerald-300">
+                <div className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 py-3 text-[15.5px] font-bold text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-300">
                   <Check size={18} />
                   {en ? "Claimed" : "Đã nhận"}
                 </div>
@@ -87,12 +87,12 @@ function Section({ tone, title, sub, pill, doneText, done, tiers, busyKey, onCla
                   type="button"
                   disabled={!!busyKey}
                   onClick={() => onClaim(t)}
-                  className="mt-3 w-full rounded-xl bg-sky-400 py-3 text-[16px] font-extrabold text-slate-950 transition active:scale-[0.98] disabled:opacity-60"
+                  className="mt-3 w-full rounded-xl bg-accent-500 py-3 text-[16px] font-extrabold text-white transition active:scale-[0.98] disabled:opacity-60 dark:bg-accent-400 dark:text-slate-950"
                 >
                   {busy ? "..." : `${en ? "Claim" : "Nhận"} +${fmt(t.reward)} Coin`}
                 </button>
               ) : (
-                <div className="mt-3 w-full rounded-xl bg-white/10 py-3 text-[15.5px] font-bold text-slate-400">
+                <div className="mt-3 w-full rounded-xl bg-slate-200 py-3 text-[15.5px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
                   {en ? "Not yet" : "Chưa đạt"} ({fmt(Math.min(done, t.need))}/{fmt(t.need)})
                 </div>
               )}
@@ -110,8 +110,6 @@ export default function Milestones() {
   const navigate = useNavigate();
   const { session } = useSession();
   const user = session?.user;
-  const { bg } = useHomeBg(user?.id);
-  useForceDark();
 
   const [d, setD] = useState(null);
   const [tab, setTab] = useState("all");
@@ -184,11 +182,7 @@ export default function Milestones() {
   ];
 
   return (
-    <div
-      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#080c12] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-white"
-      style={{ "--card-a": bg ? bg.opacity / 100 : 1 }}
-    >
-      <HomeBackdrop bg={bg} />
+    <div className="relative min-h-screen overflow-hidden bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white">
       <TopHeader />
 
       <main className="relative mx-auto max-w-md space-y-3 px-4 py-3 md:max-w-3xl">
@@ -196,7 +190,7 @@ export default function Milestones() {
           <h1 className="text-[30px] font-extrabold leading-tight">
             {en ? "Milestones" : "Mốc Thưởng"}
           </h1>
-          <p className="mt-1.5 text-[16px] leading-snug text-slate-300">
+          <p className="mt-1.5 text-[16px] leading-snug text-slate-600 dark:text-slate-300">
             {en
               ? "Complete daily, weekly and monthly task milestones to earn extra Coins."
               : "Hoàn thành các mốc nhiệm vụ Hàng Ngày, Hàng Tuần và Hàng Tháng để nhận thêm Coin."}
@@ -204,7 +198,7 @@ export default function Milestones() {
           <button
             type="button"
             onClick={() => navigate("/tasks")}
-            className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-sky-400 px-5 py-3 text-[16px] font-extrabold text-slate-950 transition active:scale-[0.97]"
+            className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-accent-500 px-5 py-3 text-[16px] font-extrabold text-white transition active:scale-[0.97] dark:bg-accent-400 dark:text-slate-950"
           >
             {en ? "Do tasks now" : "Làm nhiệm vụ ngay"}
             <ArrowRight size={18} strokeWidth={2.6} />
@@ -212,28 +206,30 @@ export default function Milestones() {
         </div>
 
         <DCard className="p-4">
-          <p className="text-[13px] font-bold uppercase tracking-wider text-slate-400">
+          <p className="text-[13px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {en ? "Current balance" : "Số dư hiện tại"}
           </p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[34px] font-black leading-none text-sky-300 tabular-nums">
+            <span className="text-[34px] font-black leading-none text-accent-600 tabular-nums dark:text-accent-400">
               {d ? fmt(d.coins) : "–"}
             </span>
-            <span className="text-[18px] font-bold text-sky-300">Coin</span>
-            <span className="text-[15px] text-slate-400">(≈ {d ? fmt(d.coins) : "0"}đ)</span>
+            <span className="text-[18px] font-bold text-accent-600 dark:text-accent-400">Coin</span>
+            <span className="text-[15px] text-slate-500 dark:text-slate-400">
+              (≈ {d ? fmt(d.coins) : "0"}đ)
+            </span>
           </p>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-slate-300">
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-slate-600 dark:text-slate-300">
             <span>
               {en ? "Today" : "Hôm nay"}:{" "}
-              <b className="text-emerald-400">{d ? fmt(daily.done) : "–"}</b> {unit}
+              <b className="text-emerald-600 dark:text-emerald-400">{d ? fmt(daily.done) : "–"}</b> {unit}
             </span>
             <span>
               {en ? "This week" : "Tuần này"}:{" "}
-              <b className="text-sky-400">{d ? fmt(weekly.done) : "–"}</b> {unit}
+              <b className="text-accent-600 dark:text-accent-400">{d ? fmt(weekly.done) : "–"}</b> {unit}
             </span>
             <span>
               {en ? "This month" : "Tháng này"}:{" "}
-              <b className="text-violet-400">{d ? fmt(monthly.done) : "–"}</b> {unit}
+              <b className="text-violet-600 dark:text-violet-400">{d ? fmt(monthly.done) : "–"}</b> {unit}
             </span>
           </div>
         </DCard>
@@ -247,8 +243,8 @@ export default function Milestones() {
                 onClick={() => setTab(k)}
                 className={`rounded-xl border py-3 text-[16px] font-bold transition ${
                   tab === k
-                    ? "border-sky-400/50 bg-sky-400/15 text-sky-300"
-                    : "border-transparent text-slate-300"
+                    ? "border-accent-500/40 bg-accent-500/10 text-accent-600 dark:border-accent-400/50 dark:bg-accent-400/15 dark:text-accent-400"
+                    : "border-transparent text-slate-600 dark:text-slate-300"
                 }`}
               >
                 {label}
@@ -258,7 +254,7 @@ export default function Milestones() {
         </DCard>
 
         {!d && (
-          <DCard className="p-6 text-center text-[15px] text-slate-400">
+          <DCard className="p-6 text-center text-[15px] text-slate-500 dark:text-slate-400">
             {en ? "Loading..." : "Đang tải..."}
           </DCard>
         )}
@@ -281,7 +277,7 @@ export default function Milestones() {
 
         {d && show("weekly") && weeklyTiers.length > 0 && (
           <Section
-            tone="sky"
+            tone="accent"
             title={en ? "Weekly tasks" : "Nhiệm Vụ Hàng Tuần"}
             sub={en ? "Monday to Sunday every week" : "Tính từ Thứ 2 đến Chủ Nhật hàng tuần"}
             pill={`${en ? "This week" : "Tuần này"} (${weekly.from} - ${weekly.to})`}
@@ -312,8 +308,10 @@ export default function Milestones() {
         )}
 
         <DCard className="p-4">
-          <h3 className="text-[19px] font-extrabold text-sky-300">{en ? "Notes" : "Lưu ý mốc thưởng"}</h3>
-          <ul className="mt-3 space-y-2.5 text-[15px] leading-snug text-slate-300">
+          <h3 className="text-[19px] font-extrabold text-accent-600 dark:text-accent-400">
+            {en ? "Notes" : "Lưu ý mốc thưởng"}
+          </h3>
+          <ul className="mt-3 space-y-2.5 text-[15px] leading-snug text-slate-600 dark:text-slate-300">
             {(en
               ? [
                   "Daily: counts tasks completed today and resets at 00:00 every day.",
@@ -329,7 +327,7 @@ export default function Milestones() {
                 ]
             ).map((line) => (
               <li key={line} className="flex gap-2.5">
-                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-sky-400" />
+                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent-500 dark:bg-accent-400" />
                 <span>{line}</span>
               </li>
             ))}
