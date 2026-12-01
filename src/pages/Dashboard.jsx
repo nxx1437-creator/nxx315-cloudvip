@@ -10,6 +10,7 @@ import {
   Users,
   ListChecks,
   Trophy,
+  CalendarCheck,
   Sun,
   Moon,
   Star,
@@ -223,6 +224,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 gap-2.5">
               <Tile tone="accent" icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm Coin"} onClick={() => navigate("/tasks")} />
               <Tile tone="violet" icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Day, week, month" : "Ngày, tuần, tháng"} onClick={() => navigate("/milestones")} />
+              <Tile tone="amber" icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep streak" : "Giữ chuỗi"} onClick={() => navigate("/checkin")} />
               <Tile tone="emerald" icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
               <Tile tone="accent" icon={Wallet} title={en ? "Wallet" : "Ví"} sub={en ? "Withdraw" : "Nạp và rút"} onClick={() => navigate("/wallet")} />
               <Tile tone="rose" icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
