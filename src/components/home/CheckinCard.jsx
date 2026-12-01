@@ -119,8 +119,7 @@ export default function CheckinCard({ userId, onClaimed }) {
 
       <button
         type="button"
-        onClick={claim}
-        disabled={busy || doneToday}
+        onClick={() => navigate("/checkin")}
         className={`mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-md border text-[13px] font-medium transition active:scale-[0.98] ${
           doneToday
             ? "border-[#E6E6E6] bg-[#F4F4F4] text-[#9A9A9A]"
