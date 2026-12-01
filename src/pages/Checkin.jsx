@@ -8,12 +8,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  ListChecks,
 } from "lucide-react";
 import { supabase } from "../lib/supabaseClient.js";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
 import useForceDark from "../hooks/useForceDark.js";
+import useHomeBg from "../hooks/useHomeBg.js";
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { useI18n } from "../i18n/index.js";
@@ -24,10 +24,14 @@ const pad = (n) => String(n).padStart(2, "0");
 const vnToday = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
 
+// Nền thẻ: tối, hơi trong để lộ hình nền (độ trong lấy từ cài đặt hình nền của người dùng)
+const CARD_BG = { backgroundColor: "rgb(11 13 18 / var(--card-a, 0.9))" };
+
 function DCard({ className = "", children }) {
   return (
     <section
-      className={`rounded-[22px] border border-white/10 bg-[#0b0d12]/75 text-white shadow-[0_8px_26px_rgba(0,0,0,0.35)] ${className}`}
+      style={CARD_BG}
+      className={`rounded-[22px] border border-white/10 text-white shadow-[0_8px_26px_rgba(0,0,0,0.35)] ${className}`}
     >
       {children}
     </section>
@@ -36,15 +40,15 @@ function DCard({ className = "", children }) {
 
 const STAT_TONES = {
   orange: {
-    card: "border-orange-500/60 bg-gradient-to-r from-orange-500/15 via-[#0b0d12]/75 to-[#0b0d12]/75",
+    card: "border-orange-500/60 bg-gradient-to-r from-orange-500/20 via-[#0b0d12]/90 to-[#0b0d12]/90",
     icon: "border-orange-500/50 bg-orange-500/15 text-orange-400",
   },
   yellow: {
-    card: "border-white/10 bg-[#0b0d12]/75",
+    card: "border-white/10",
     icon: "border-yellow-500/50 bg-yellow-500/15 text-yellow-400",
   },
   green: {
-    card: "border-white/10 bg-[#0b0d12]/75",
+    card: "border-white/10",
     icon: "border-emerald-500/50 bg-emerald-500/15 text-emerald-400",
   },
 };
@@ -53,6 +57,7 @@ function StatCard({ icon: Icon, tone, label, value, sub }) {
   const c = STAT_TONES[tone];
   return (
     <section
+      style={tone === "orange" ? undefined : CARD_BG}
       className={`flex items-center gap-4 rounded-[22px] border p-4 text-white shadow-[0_8px_26px_rgba(0,0,0,0.35)] ${c.card}`}
     >
       <span
@@ -77,6 +82,7 @@ export default function Checkin() {
   const { session } = useSession();
   const user = session?.user;
   const { profile, setProfile } = useProfile();
+  const { bg } = useHomeBg(user?.id);
 
   const now = vnToday();
   const [viewY, setViewY] = useState(Number(now.slice(0, 4)));
@@ -194,18 +200,35 @@ export default function Checkin() {
     : ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
   return (
-    <div className="duck-home relative min-h-screen overflow-hidden bg-[#090b10] pb-32 text-white">
+    <div
+      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#090b10] pb-32 text-white"
+      style={{ "--card-a": bg ? bg.opacity / 100 : 0.9 }}
+    >
       <style>{`
-        .duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) { background-color: rgb(11 13 18 / 0.75) !important; border-color: rgb(255 255 255 / 0.1) !important; }
+        .duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) { background-color: rgb(11 13 18 / var(--card-a, 0.9)) !important; border-color: rgb(255 255 255 / 0.1) !important; }
       `}</style>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[460px]"
-        style={{
-          background:
-            "radial-gradient(520px 300px at 85% 0,rgba(250,204,21,.12),transparent 70%),radial-gradient(420px 260px at 0 25%,rgba(249,115,22,.10),transparent 70%)",
-        }}
-      />
+
+      {bg ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10"
+          style={{
+            backgroundImage: `linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),url("${bg.url}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            transform: "translateZ(0)",
+          }}
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[460px]"
+          style={{
+            background:
+              "radial-gradient(520px 300px at 85% 0,rgba(250,204,21,.12),transparent 70%),radial-gradient(420px 260px at 0 25%,rgba(249,115,22,.10),transparent 70%)",
+          }}
+        />
+      )}
 
       <TopHeader />
 
@@ -226,12 +249,18 @@ export default function Checkin() {
           <p className="text-[15px] font-bold uppercase tracking-wider text-slate-300">
             {en ? "Current balance" : "Số dư hiện tại"}
           </p>
-          <p className="mt-1 flex items-end gap-2">
+          <p className="mt-1.5 flex flex-wrap items-end gap-x-2.5 gap-y-1">
             <span className="text-[40px] font-black leading-none text-yellow-400 tabular-nums">
               {fmt(profile?.coins)}
             </span>
-            <span className="pb-1 text-[20px] font-bold text-yellow-400">Coin</span>
+            <span className="pb-1 text-[22px] font-black text-yellow-400">Coin</span>
+            <span className="pb-1 text-[17px] text-slate-400">
+              (~{fmt(profile?.coins)} {en ? "VND" : "VNĐ"})
+            </span>
           </p>
+          <div className="mt-3.5 inline-flex rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-[17px] font-bold">
+            {en ? "Rate: 1 Coin = 1đ" : "Tỉ giá: 1 Coin = 1đ"}
+          </div>
         </DCard>
 
         {loading && (
@@ -275,15 +304,15 @@ export default function Checkin() {
             {/* Điều kiện + nút điểm danh */}
             <DCard className="p-4">
               <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                <p className="text-[17px] font-bold leading-snug">
-                  {en ? "Today's check-in requirement: complete at least " : "Điều kiện điểm danh hôm nay: Hoàn thành tối thiểu "}
+                <p className="text-[18px] font-bold leading-snug">
+                  {en ? "Today's check-in requirement: complete at least " : "Điều kiện điểm danh hôm nay: Vượt tối thiểu "}
                   <span className="text-yellow-400">{required}</span>
-                  {en ? " tasks (any provider)" : " nhiệm vụ (tính mọi nhà cung cấp, kể cả Taskdaily)"}
+                  {en ? " links" : " link"}
                 </p>
-                <p className="mt-2 text-[17px] font-bold text-orange-400">
-                  {Math.min(tasksToday, required)} / {required} {en ? "tasks" : "nhiệm vụ"}
+                <p className="mt-3 text-[18px] font-bold text-orange-400">
+                  {Math.min(tasksToday, required)} / {required} link
                 </p>
-                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10">
+                <div className="mt-2.5 h-2.5 overflow-hidden rounded-full border border-white/10 bg-black/40">
                   <div
                     className="progress-animate h-full rounded-full bg-gradient-to-r from-yellow-400 to-orange-400"
                     style={{ width: `${pct}%` }}
@@ -291,18 +320,17 @@ export default function Checkin() {
                 </div>
                 {!unlocked && !done && (
                   <>
-                    <p className="mt-3 text-[15.5px] leading-6 text-slate-300">
+                    <p className="mt-3 text-[16.5px] leading-6 text-slate-300">
                       {en ? "You need " : "Bạn còn thiếu "}
                       <span className="font-bold text-yellow-400">{required - tasksToday}</span>
-                      {en ? " more tasks to unlock today's check-in." : " nhiệm vụ nữa để mở khóa điểm danh hôm nay."}
+                      {en ? " more links to unlock today's check-in." : " link nữa để mở khóa điểm danh hôm nay."}
                     </p>
                     <button
                       type="button"
                       onClick={() => navigate("/tasks")}
-                      className="mt-2 inline-flex items-center gap-1.5 text-[16px] font-bold text-yellow-400"
+                      className="mt-2.5 inline-flex items-center gap-1.5 text-[17px] font-bold text-yellow-400"
                     >
-                      <ListChecks size={17} />
-                      {en ? "Go do tasks now" : "Đi làm nhiệm vụ ngay"} →
+                      {en ? "Go complete links now" : "Đi vượt link ngay"} →
                     </button>
                   </>
                 )}
@@ -312,7 +340,7 @@ export default function Checkin() {
                 type="button"
                 onClick={claim}
                 disabled={busy || done || !unlocked}
-                className={`mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl text-[18px] font-extrabold transition active:scale-[0.99] ${
+                className={`mt-3 flex h-[56px] w-full items-center justify-center gap-2 rounded-2xl text-[19px] font-extrabold transition active:scale-[0.99] ${
                   done || !unlocked
                     ? "bg-white/10 text-slate-400"
                     : "bg-yellow-400 text-black"
@@ -328,8 +356,8 @@ export default function Checkin() {
                     ? `Check in +${fmt(ov.next_reward)} Coin`
                     : `Điểm danh +${fmt(ov.next_reward)} Coin`
                   : en
-                  ? `Complete ${required} tasks (${Math.min(tasksToday, required)}/${required})`
-                  : `Cần làm đủ ${required} nhiệm vụ (${Math.min(tasksToday, required)}/${required})`}
+                  ? `Complete ${required} links (${Math.min(tasksToday, required)}/${required})`
+                  : `Cần vượt đủ ${required} link (${Math.min(tasksToday, required)}/${required})`}
               </button>
               {msg && <p className="mt-2 text-center text-[15px] font-semibold text-yellow-300">{msg}</p>}
             </DCard>
@@ -408,17 +436,17 @@ export default function Checkin() {
                 {(en
                   ? [
                       "Each account can check in only once per day.",
-                      `Complete at least ${required} tasks today (from any provider) to unlock check-in.`,
+                      `Complete at least ${required} link tasks today to unlock check-in.`,
                       "Check in every day to keep your streak unbroken. The reward grows through a 7-day cycle.",
                       "Days are counted in Vietnam time (GMT+7).",
                       "The reward is added to your balance right after you tap Check in.",
                     ]
                   : [
                       "Mỗi tài khoản chỉ được điểm danh 1 lần duy nhất trong mỗi ngày.",
-                      `Cần hoàn thành tối thiểu ${required} nhiệm vụ trong ngày (tính mọi nhà cung cấp) để mở khóa điểm danh.`,
-                      "Điểm danh liên tục mỗi ngày để duy trì chuỗi không bị đứt quãng. Phần thưởng tăng dần theo chu kỳ 7 ngày.",
-                      "Hệ thống tính ngày theo khung giờ chuẩn Việt Nam (GMT+7).",
-                      "Phần thưởng điểm danh được cộng trực tiếp vào số dư ngay sau khi bấm nhận.",
+                      `Cần hoàn thành tối thiểu ${required} nhiệm vụ vượt link trong ngày để mở khóa điểm danh.`,
+                      "Điểm danh liên tục mỗi ngày để duy trì chuỗi ngày điểm danh không bị đứt quãng. Phần thưởng tăng dần theo chu kỳ 7 ngày.",
+                      "Hệ thống tính ngày theo khung giờ chuẩn Việt Nam.",
+                      "Phần thưởng điểm danh sẽ được cộng trực tiếp vào số dư Coin ngay sau khi bấm nhận.",
                     ]
                 ).map((line) => (
                   <li key={line} className="flex gap-3">
