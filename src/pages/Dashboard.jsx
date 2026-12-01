@@ -14,25 +14,28 @@ import {
   Sun,
   Moon,
   Star,
-  LayoutGrid,
-  ChevronRight,
+  CheckCircle2,
+  Coins,
+  TrendingUp,
+  BarChart3,
 } from "lucide-react";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
 import useLevelProgress from "../hooks/useLevelProgress.js";
 import useHomeData from "../hooks/useHomeData.js";
+import useHomeStats from "../hooks/useHomeStats.js";
 import BottomNav from "../components/BottomNav.jsx";
 import TopHeader from "../components/TopHeader.jsx";
 import Footer from "../components/Footer.jsx";
 import LeaderboardCard from "../components/LeaderboardCard.jsx";
 import HomeTutorial from "../components/HomeTutorial.jsx";
-import CoinChart from "../components/CoinChart.jsx";
 import { DashboardSkeleton } from "../components/DashboardParts.jsx";
 import { AnnouncementsCard, ActivityCard } from "../components/home/HomeSections.jsx";
 import { LevelCard, ReferralCard } from "../components/home/HomeLevelReferral.jsx";
 import { Avatar, Panel, MilestoneRow } from "../components/home/HomeUI.jsx";
 import CheckinCard from "../components/home/CheckinCard.jsx";
 import EnablePushCard from "../components/home/EnablePushCard.jsx";
+import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
 import { useI18n } from "../i18n/index.js";
 
 const MILESTONES = [
@@ -41,68 +44,28 @@ const MILESTONES = [
   { m: 10, reward: 400 },
 ];
 
-const TONES = {
-  yellow: "border-yellow-500/50 bg-yellow-500/10 text-yellow-400",
-  purple: "border-purple-500/50 bg-purple-500/10 text-purple-400",
-  orange: "border-orange-500/50 bg-orange-500/10 text-orange-400",
-  green: "border-emerald-500/50 bg-emerald-500/10 text-emerald-400",
-  sky: "border-sky-500/50 bg-sky-500/10 text-sky-400",
-  rose: "border-rose-500/50 bg-rose-500/10 text-rose-400",
-};
-
-/* ---------- Thẻ kính tối kiểu duckmoney ---------- */
-function DCard({ className = "", children, ...rest }) {
+function Chip({ children }) {
   return (
-    <section
-      {...rest}
-      className={`rounded-[26px] border border-white/10 bg-[#0b0d12]/75 text-white shadow-[0_10px_30px_rgba(0,0,0,0.35)] ${className}`}
-    >
-      {children}
-    </section>
-  );
-}
-
-function Chip({ tone = "slate", children }) {
-  const cls =
-    tone === "yellow"
-      ? "border-yellow-500/60 bg-yellow-500/10 text-yellow-300"
-      : "border-white/15 bg-white/5 text-slate-200";
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[14px] font-semibold ${cls}`}
-    >
+    <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[13px] font-semibold text-slate-200">
       {children}
     </span>
   );
 }
 
-function InfoRow({ icon: Icon, label, children, tone = "text-sky-400" }) {
-  return (
-    <div className="flex items-start gap-2.5 text-[15px] leading-6">
-      <Icon size={18} className={`mt-1 shrink-0 ${tone}`} />
-      <span className="text-slate-300">{label}</span>
-      <span className="min-w-0 flex-1 font-bold text-white">{children}</span>
-    </div>
-  );
-}
-
-function DLink({ icon: Icon, title, sub, tone = "yellow", onClick }) {
+function Tile({ icon: Icon, title, sub, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-[22px] border border-white/10 bg-[#0b0d12]/75 p-4 text-left shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition active:scale-[0.99]"
+      className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-[#0c1219] p-3 text-left transition active:scale-[0.98]"
     >
-      <span
-        className={`flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-2xl border ${TONES[tone]}`}
-      >
-        <Icon size={26} />
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-400/10 text-sky-300">
+        <Icon size={20} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[18px] font-extrabold text-white">{title}</span>
-        <span className="block truncate text-[14.5px] text-slate-400">{sub}</span>
+        <span className="block truncate text-[14.5px] font-extrabold">{title}</span>
+        <span className="block truncate text-[12px] text-slate-400">{sub}</span>
       </span>
-      <ChevronRight size={18} className="shrink-0 text-slate-500" />
     </button>
   );
 }
@@ -115,13 +78,10 @@ export default function Dashboard() {
 
   const { profile, loading, setProfile } = useProfile();
   const { loading: lvLoading, data: lv } = useLevelProgress(user?.id);
-  const { chartData, chartLoading, claimingMilestone, handleClaimMilestone } = useHomeData(
-    user,
-    setProfile,
-    t
-  );
+  const { claimingMilestone, handleClaimMilestone } = useHomeData(user, setProfile, t);
+  const stats = useHomeStats(user?.id);
 
-  // Trang chủ luôn dùng giao diện đen (như ảnh mẫu); rời trang thì trả về đúng chế độ đã chọn
+  // Trang chủ luôn dùng giao diện tối; rời trang thì trả về đúng chế độ đã chọn
   useEffect(() => {
     const el = document.documentElement;
     const force = () => {
@@ -145,15 +105,16 @@ export default function Dashboard() {
     };
   }, []);
 
-  const fmt = (n) => Number(n || 0).toLocaleString(lang === "en" ? "en-US" : "vi-VN");
   const en = lang === "en";
+  const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
+  const s = stats || {};
+  const num = (v) => (stats ? fmt(v) : "–");
+  const plus = (v) => (stats ? `+${fmt(v)}` : "–");
+  const vnd = (v) => (stats ? `≈ ${fmt(v)}đ` : "");
 
   const hour = new Date().getHours();
-  const getGreeting = () => {
-    if (hour < 11) return t("dash.greetMorning");
-    if (hour < 18) return t("dash.greetAfternoon");
-    return t("dash.greetEvening");
-  };
+  const greeting =
+    hour < 11 ? t("dash.greetMorning") : hour < 18 ? t("dash.greetAfternoon") : t("dash.greetEvening");
   const GreetIcon = hour >= 6 && hour < 18 ? Sun : Moon;
 
   const displayName =
@@ -163,10 +124,9 @@ export default function Dashboard() {
     t("dash.fallbackName");
   const avatarUrl =
     profile?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || "";
-  const todayTasksDone = profile?.tasks_completed_today || 0;
-  const todayTasksTotal = 3;
-  const todayTaskPct = Math.min(100, Math.round((todayTasksDone / todayTasksTotal) * 100));
-  const earnedToday = profile?.coins_earned_today || 0;
+  const todayDone = profile?.tasks_completed_today || 0;
+  const todayTotal = 3;
+  const todayPct = Math.min(100, Math.round((todayDone / todayTotal) * 100));
   const streak = profile?.streak_days || 0;
   const joined = profile?.created_at
     ? new Date(profile.created_at).toLocaleDateString(en ? "en-US" : "vi-VN")
@@ -177,71 +137,59 @@ export default function Dashboard() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const unitTask = en ? "tasks" : "lượt";
+
   return (
-    <div className="duck-home relative min-h-screen overflow-hidden bg-[#090b10] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-white">
+    <div className="duck-home relative min-h-screen overflow-hidden bg-[#080c12] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-white">
       <style>{`
-        .duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) { background-color: rgb(11 13 18 / 0.75) !important; border-color: rgb(255 255 255 / 0.1) !important; }
+        .duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) { background-color: #0c1219 !important; border-color: rgb(255 255 255 / 0.1) !important; }
+        .duck-home .cv { content-visibility: auto; contain-intrinsic-size: auto 220px; }
         @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
         .skeleton-shimmer { background-image: linear-gradient(90deg, #1a1d24 0%, #262a33 50%, #1a1d24 100%); background-size: 200% 100%; animation: shimmer 1.5s infinite linear; }
       `}</style>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[460px]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px]"
         style={{
           background:
-            "radial-gradient(520px 300px at 85% 0,rgba(250,204,21,.13),transparent 70%),radial-gradient(420px 260px at 0 25%,rgba(16,185,129,.10),transparent 70%)",
+            "radial-gradient(520px 300px at 85% 0,rgba(56,189,248,.14),transparent 70%),radial-gradient(420px 260px at 0 25%,rgba(20,184,166,.10),transparent 70%)",
         }}
       />
 
       <TopHeader />
 
-      <main className="relative mx-auto max-w-md space-y-4 px-4 py-3 md:max-w-3xl">
-        {/* ===== TIÊU ĐỀ ===== */}
-        <div className="px-1 pt-1">
-          <h2 className="flex items-center gap-2.5 text-[30px] font-extrabold leading-tight">
-            <LayoutGrid size={30} className="text-yellow-400" />
-            {en ? "Dashboard" : "Bảng Thống Kê"}
-          </h2>
-          <p className="mt-1 text-[16px] leading-6 text-slate-300">
-            {en
-              ? "Overview of your account, balance and coin activity"
-              : "Tổng quan tài khoản, số dư và hoạt động kiếm Coin của bạn"}
-          </p>
-        </div>
-
+      <main className="relative mx-auto max-w-md space-y-3 px-4 py-3 md:max-w-3xl">
         {loading && <DashboardSkeleton />}
 
         {!loading && (
           <>
-            {/* ===== THẺ HỒ SƠ ===== */}
-            <DCard className="p-5">
-              <div className="flex items-center gap-4">
+            {/* ===== HỒ SƠ ===== */}
+            <DCard className="p-4">
+              <div className="flex items-center gap-3.5">
                 <Avatar
                   src={avatarUrl}
                   name={displayName}
-                  size={86}
-                  className="shrink-0 bg-black ring-[3px] ring-yellow-500/70"
+                  size={68}
+                  className="shrink-0 bg-black ring-[3px] ring-sky-400/70"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 text-[16px] text-slate-300">
-                    <GreetIcon size={17} className="text-yellow-400" />
-                    {getGreeting()},
+                  <p className="flex items-center gap-1.5 text-[14px] text-slate-300">
+                    <GreetIcon size={15} className="text-sky-300" />
+                    {greeting},
                   </p>
-                  <h1 className="truncate text-[30px] font-extrabold leading-tight tracking-tight">
-                    {displayName}
-                  </h1>
+                  <h1 className="truncate text-[24px] font-extrabold leading-tight">{displayName}</h1>
                 </div>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {lv && (
                   <Chip>
-                    <Crown size={15} />
+                    <Crown size={14} />
                     {t("dash2.lvNow", { level: lv.level })}
                   </Chip>
                 )}
-                <Chip tone="yellow">
-                  <Star size={15} />
+                <Chip>
+                  <Star size={14} className="text-sky-300" />
                   {t("dash.streak")}: {streak} {t("dash.days")}
                 </Chip>
                 {joined && (
@@ -251,113 +199,125 @@ export default function Dashboard() {
                 )}
               </div>
 
-              <p className="mt-6 text-[15px] font-bold uppercase tracking-wider text-slate-300">
-                {en ? "Available balance" : "Số dư khả dụng"}
-              </p>
-              <div className="mt-1 flex items-end gap-2.5">
-                <span className="text-[52px] font-black leading-none tracking-tight text-yellow-400 tabular-nums">
-                  {fmt(profile?.coins)}
-                </span>
-                <span className="pb-1.5 text-[20px] font-bold text-slate-300">{t("dash.coin")}</span>
+              <div className="mt-4 flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-[12.5px] font-bold uppercase tracking-wider text-slate-400">
+                    {en ? "Available balance" : "Số dư khả dụng"}
+                  </p>
+                  <p className="mt-0.5 flex items-end gap-2">
+                    <span className="text-[42px] font-black leading-none text-sky-300 tabular-nums">
+                      {fmt(profile?.coins)}
+                    </span>
+                    <span className="pb-1 text-[16px] font-bold text-slate-300">{t("dash.coin")}</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate("/tasks")}
+                  className="flex shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-300 px-4 py-3 text-[15px] font-extrabold text-slate-950 transition active:scale-[0.97]"
+                >
+                  <ListChecks size={18} strokeWidth={2.4} />
+                  {en ? "Do tasks" : "Làm nhiệm vụ"}
+                </button>
               </div>
-              <p className="mt-1 text-[16px] text-slate-400">
-                {en ? "Earned today" : "Kiếm được hôm nay"}: +{fmt(earnedToday)} {t("dash.coin")}
-              </p>
 
-              <div className="my-4 border-t border-white/10" />
-
-              <div className="space-y-2.5">
-                <InfoRow icon={ListChecks} label={en ? "Today:" : "Hôm nay:"} tone="text-yellow-400">
-                  {todayTasksDone}/{todayTasksTotal} {en ? "tasks" : "nhiệm vụ"}
-                  <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-white/10">
-                    <span
-                      className="progress-animate block h-full rounded-full bg-gradient-to-r from-yellow-400 to-orange-400"
-                      style={{ width: `${todayTaskPct}%` }}
-                    />
+              <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="flex items-center justify-between text-[14px]">
+                  <span className="text-slate-300">{en ? "Today" : "Hôm nay"}</span>
+                  <span className="font-bold">
+                    {todayDone}/{todayTotal} {en ? "tasks" : "nhiệm vụ"}
                   </span>
-                </InfoRow>
-                <InfoRow icon={CalendarCheck} label={en ? "Streak:" : "Chuỗi:"} tone="text-orange-400">
-                  <span className="text-emerald-400">
+                </div>
+                <span className="mt-2 block h-2 overflow-hidden rounded-full bg-white/10">
+                  <span
+                    className="block h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300"
+                    style={{ width: `${todayPct}%` }}
+                  />
+                </span>
+                <div className="mt-2.5 flex items-center justify-between text-[13.5px] text-slate-300">
+                  <span className="flex items-center gap-1.5">
+                    <CalendarCheck size={15} className="text-sky-300" />
                     {streak} {t("dash.days")}
                   </span>
-                </InfoRow>
-                <InfoRow icon={Users} label={en ? "Invited:" : "Đã mời:"}>
-                  {profile?.referrals_count || 0} {en ? "friends" : "bạn"}
-                </InfoRow>
+                  <span className="flex items-center gap-1.5">
+                    <Users size={15} className="text-sky-300" />
+                    {profile?.referrals_count || 0} {en ? "friends" : "bạn"}
+                  </span>
+                </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => navigate("/tasks")}
-                className="mt-5 flex w-full items-center justify-between rounded-2xl bg-yellow-400 py-3 pl-5 pr-3 text-[17px] font-extrabold text-black transition active:scale-[0.99]"
-              >
-                {t("dash.startTasks")}
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-yellow-400">
-                  <ListChecks size={19} strokeWidth={2.4} />
-                </span>
-              </button>
             </DCard>
 
             {/* ===== LỐI TẮT ===== */}
-            <DLink
-              icon={CheckSquare}
-              title={en ? "Tasks" : "Nhiệm Vụ"}
-              sub={en ? "Do tasks to earn coins" : "Làm nhiệm vụ kiếm Coin"}
-              tone="yellow"
-              onClick={() => navigate("/tasks")}
+            <div className="grid grid-cols-2 gap-2.5">
+              <Tile icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm Coin"} onClick={() => navigate("/tasks")} />
+              <Tile icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Daily bonus" : "Thưởng theo ngày"} onClick={() => goto("moc-thuong")} />
+              <Tile icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep streak" : "Giữ chuỗi"} onClick={() => goto("diem-danh")} />
+              <Tile icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem rewards" : "Đổi Coin lấy quà"} onClick={() => navigate("/store")} />
+              <Tile icon={Wallet} title={en ? "Wallet" : "Ví"} sub={en ? "Top-up & withdraw" : "Nạp và rút"} onClick={() => navigate("/wallet")} />
+              <Tile icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn with friends" : "Rủ bạn nhận thưởng"} onClick={() => navigate("/invite")} />
+              <Tile icon={Gamepad2} title={en ? "Mini games" : "Mini Game"} sub={t("dash.turns", { n: profile?.game_tickets || 0 })} onClick={() => navigate("/minigames")} />
+              <Tile icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Liên hệ khi cần"} onClick={() => navigate("/contact")} />
+            </div>
+
+            {/* ===== LƯỢT HOÀN THÀNH ===== */}
+            <StatCard
+              icon={CheckCircle2}
+              title={en ? "Completed" : "Lượt Hoàn Thành"}
+              badge={`${en ? "This month" : "Tháng này"}: ${num(s.count_month)}`}
+              items={[
+                { label: en ? "Today" : "Hôm nay", value: num(s.count_today), sub: unitTask },
+                { label: en ? "This week" : "Tuần này", value: num(s.count_week), sub: unitTask },
+                { label: en ? "This month" : "Tháng này", value: num(s.count_month), sub: unitTask },
+              ]}
             />
-            <DLink
-              icon={Trophy}
-              title={en ? "Milestones" : "Mốc Thưởng"}
-              sub={en ? "Bonus for tasks done today" : "Thưởng theo số nhiệm vụ hôm nay"}
-              tone="purple"
-              onClick={() => goto("moc-thuong")}
+
+            {/* ===== COIN TÍCH LŨY ===== */}
+            <StatCard
+              icon={Coins}
+              title={en ? "Coins earned" : "Coin Tích Lũy"}
+              badge={`${en ? "Total" : "Tổng"}: ${num(s.coins_total)}`}
+              items={[
+                { label: en ? "Today" : "Hôm nay", value: plus(s.coins_today), sub: vnd(s.coins_today) },
+                { label: en ? "This week" : "Tuần này", value: plus(s.coins_week), sub: vnd(s.coins_week) },
+                { label: en ? "This month" : "Tháng này", value: plus(s.coins_month), sub: vnd(s.coins_month) },
+              ]}
             />
-            <DLink
-              icon={CalendarCheck}
-              title={en ? "Check-in" : "Điểm Danh"}
-              sub={en ? "Claim coins & keep your streak" : "Nhận Coin & giữ chuỗi"}
-              tone="orange"
-              onClick={() => goto("diem-danh")}
+
+            {/* ===== BIỂU ĐỒ ===== */}
+            <LineCard
+              id="gw7"
+              icon={TrendingUp}
+              title={en ? "Last 7 days" : "Hoàn Thành 7 Ngày Qua"}
+              badge={en ? "Daily" : "Theo ngày"}
+              data={s.week7 || []}
             />
-            <DLink
-              icon={ShoppingBag}
-              title={en ? "Store" : "Cửa Hàng"}
-              sub={en ? "Redeem coins for rewards" : "Đổi Coin lấy quà"}
-              tone="green"
-              onClick={() => navigate("/store")}
+            <LineCard
+              id="gm"
+              icon={BarChart3}
+              title={`${en ? "Month" : "Diễn Biến Tháng"} ${s.month_label || ""}`}
+              badge={en ? "Monthly" : "Theo tháng"}
+              data={s.month_days || []}
+              labelEvery={4}
             />
-            <DLink
-              icon={Wallet}
-              title={en ? "Wallet" : "Ví"}
-              sub={en ? "Balance, top-up & withdraw" : "Số dư, nạp và rút"}
-              tone="sky"
-              onClick={() => navigate("/wallet")}
+
+            {/* ===== TOP NHIỆM VỤ ===== */}
+            <TopCard
+              icon={Star}
+              title={en ? "Top tasks this week" : "Top Nhiệm Vụ Tuần Này"}
+              items={s.top_week || []}
+              unit={en ? "done" : "lượt làm"}
+              emptyText={stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "..."}
             />
-            <DLink
-              icon={Users}
-              title={en ? "Invite friends" : "Mời Bạn"}
-              sub={en ? "Earn when friends join" : "Rủ bạn bè nhận thưởng"}
-              tone="rose"
-              onClick={() => navigate("/invite")}
-            />
-            <DLink
-              icon={Gamepad2}
-              title={en ? "Mini games" : "Mini Game"}
-              sub={t("dash.turns", { n: profile?.game_tickets || 0 })}
-              tone="purple"
-              onClick={() => navigate("/minigames")}
-            />
-            <DLink
-              icon={Headphones}
-              title={en ? "Support" : "Hỗ Trợ"}
-              sub={en ? "Contact us when you need help" : "Liên hệ khi cần giúp"}
-              tone="sky"
-              onClick={() => navigate("/contact")}
+            <TopCard
+              icon={TrendingUp}
+              title={en ? "Top tasks this month" : "Top Nhiệm Vụ Tháng Này"}
+              items={s.top_month || []}
+              unit={en ? "done" : "lượt làm"}
+              emptyText={stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "..."}
             />
 
             {/* ===== ĐIỂM DANH ===== */}
-            <div id="diem-danh" className="scroll-mt-24">
+            <div id="diem-danh" className="cv scroll-mt-24">
               <CheckinCard
                 userId={user?.id}
                 onClaimed={(r) => setProfile((p) => ({ ...p, coins: (p?.coins || 0) + r }))}
@@ -369,14 +329,12 @@ export default function Dashboard() {
             <HomeTutorial />
 
             {/* ===== MỐC THƯỞNG ===== */}
-            <div id="moc-thuong" className="scroll-mt-24">
+            <div id="moc-thuong" className="cv scroll-mt-24">
               <Panel
                 title={t("dash.milestoneTitle")}
                 bodyClass="divide-y divide-slate-100"
                 right={
-                  <span className="text-[11px] text-slate-400">
-                    {t("dash.done", { n: todayTasksDone })}
-                  </span>
+                  <span className="text-[11px] text-slate-400">{t("dash.done", { n: todayDone })}</span>
                 }
               >
                 {MILESTONES.map(({ m, reward }) => (
@@ -384,7 +342,7 @@ export default function Dashboard() {
                     key={m}
                     milestone={m}
                     reward={reward}
-                    tasksDone={todayTasksDone}
+                    tasksDone={todayDone}
                     claimed={profile?.[`milestone_${m}_claimed`]}
                     claiming={claimingMilestone === m}
                     onClaim={handleClaimMilestone}
@@ -395,7 +353,6 @@ export default function Dashboard() {
             </div>
 
             <LevelCard state={{ loading: lvLoading, data: lv }} />
-            <CoinChart chartData={chartData} chartLoading={chartLoading} />
             <LeaderboardCard />
             <ActivityCard userId={user?.id} />
             <ReferralCard profile={profile} />
