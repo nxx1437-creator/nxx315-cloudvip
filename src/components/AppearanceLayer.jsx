@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { getAppearance, subscribe, checkImage } from "../lib/appearance.js";
+import { bgMusic } from "../lib/bgMusic.js";
+import { startPrefsSync } from "../lib/userPrefs.js";
+import useSession from "../hooks/useSession.js";
 
-/* Lớp hiển thị (không có nút): hình nền, hiệu ứng rơi, tiếng bấm.
+/* Lớp hiển thị (không có nút): hình nền, hiệu ứng rơi, tiếng bấm, đồng bộ cài đặt theo tài khoản.
  * Cài đặt nằm trong menu avatar / bảng Cài đặt trên thanh đầu trang (AppearanceModal). */
 
 const OFF_EXACT = new Set([
@@ -241,9 +244,17 @@ html.has-user-bg option { color: #0f172a; }
 
 export default function AppearanceLayer() {
   const { pathname } = useLocation();
+  const { session } = useSession();
+  const uid = session?.user?.id;
   const [st, setSt] = useState(getAppearance);
   const [bgOk, setBgOk] = useState(false);
   useEffect(() => subscribe(setSt), []);
+
+  // Đồng bộ danh sách nhạc + cài đặt giao diện theo tài khoản (đổi trình duyệt vẫn còn)
+  useEffect(() => {
+    if (!uid) return undefined;
+    return startPrefsSync(uid);
+  }, [uid]);
 
   // Chỉ bật giao diện kính khi ảnh nền tải được thật (link hỏng thì giữ giao diện bình thường)
   useEffect(() => {
@@ -268,6 +279,7 @@ export default function AppearanceLayer() {
     return () => root.classList.remove("has-user-bg");
   }, [hasBg]);
 
+  // Tiếng bấm: tạm bỏ qua khi đang bật nhạc nền (tránh giành âm thanh làm nhạc bị ngắt khi bấm nút)
   useEffect(() => {
     if (off || !st.click_sound) return undefined;
     const onDown = (e) => {
@@ -275,7 +287,7 @@ export default function AppearanceLayer() {
         e.target && e.target.closest
           ? e.target.closest("button,a,[role='button'],[role='switch']")
           : null;
-      if (el) tick();
+      if (el && !bgMusic.getState().enabled) tick();
     };
     document.addEventListener("pointerdown", onDown, true);
     return () => document.removeEventListener("pointerdown", onDown, true);

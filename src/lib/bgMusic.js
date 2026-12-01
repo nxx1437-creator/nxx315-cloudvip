@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 
 // Nhạc nền YouTube dùng chung cho cả web.
 // Trình phát sống ở ngoài React (module này) nên chuyển trang vẫn phát liên tục,
-// kể cả khi bạn đang làm nhiệm vụ. Danh sách bài lưu ở localStorage của trình duyệt.
+// kể cả khi bạn đang làm nhiệm vụ. Danh sách bài lưu ở localStorage và được đồng bộ theo tài khoản
+// (bảng user_prefs trên Supabase, xem lib/userPrefs.js) nên đổi trình duyệt/thiết bị vẫn còn.
 
 const LIST_KEY = "bgm_list";
 const ENABLED_KEY = "bgm_enabled";
@@ -55,6 +56,7 @@ let playerPromise = null;
 let inited = false;
 let armed = false;
 let errorStreak = 0;
+let lastResume = 0;
 
 function set(patch) {
   state = { ...state, ...patch };
@@ -159,6 +161,30 @@ function ensurePlayer() {
   return playerPromise;
 }
 
+// Nhạc bị hệ thống/trình duyệt tạm dừng (ví dụ giành âm thanh) trong khi người dùng vẫn đang bật nhạc
+// → tự phát lại (giới hạn 1 lần/4 giây để không bị lặp).
+function maybeResume() {
+  if (!state.enabled) return;
+  const now = Date.now();
+  if (now - lastResume < 4000) return;
+  lastResume = now;
+  setTimeout(() => {
+    try {
+      if (
+        state.enabled &&
+        player &&
+        player.getPlayerState &&
+        player.getPlayerState() === 2 &&
+        !document.hidden
+      ) {
+        player.playVideo();
+      }
+    } catch {
+      /* bỏ qua */
+    }
+  }, 400);
+}
+
 function onStateChange(e) {
   const s = e && e.data;
   if (s === 1) {
@@ -167,7 +193,10 @@ function onStateChange(e) {
   } else if (s === 0) {
     set({ playing: false });
     if (state.enabled) playNext();
-  } else if (s === 2 || s === 5 || s === -1) {
+  } else if (s === 2) {
+    if (state.playing) set({ playing: false });
+    maybeResume();
+  } else if (s === 5 || s === -1) {
     if (state.playing) set({ playing: false });
   }
 }
@@ -333,6 +362,19 @@ function clearAll() {
   write(CURRENT_KEY, "");
 }
 
+// Thay cả danh sách (dùng khi đồng bộ từ tài khoản). enable: tự bật nhạc nếu tài khoản đang bật.
+function replaceList(list, opts = {}) {
+  const clean = (Array.isArray(list) ? list : [])
+    .filter((s) => s && s.id)
+    .slice(0, MAX_SONGS);
+  write(LIST_KEY, clean);
+  set({ list: clean });
+  if (opts.enable && clean.length && !state.enabled) {
+    armGesture();
+    playRandom();
+  }
+}
+
 function init() {
   if (inited || typeof window === "undefined") return;
   inited = true;
@@ -355,6 +397,7 @@ export const bgMusic = {
   add,
   remove,
   clearAll,
+  replaceList,
   play,
   playRandom,
   stop,
