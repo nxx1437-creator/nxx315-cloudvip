@@ -16,7 +16,6 @@ import useProfile from "../hooks/useProfile.js";
 import useHomeBg from "../hooks/useHomeBg.js";
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
-import { DCard } from "../components/home/HomeStatsParts.jsx";
 import { useI18n } from "../i18n/index.js";
 import "../styles/homeTheme.css";
 
@@ -33,17 +32,22 @@ const TONES = {
   emerald: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
 };
 
+// Thẻ vuông, bo góc nhẹ (màu nền/viền lấy từ src/styles/homeTheme.css)
+function Card({ className = "", children }) {
+  return <section className={`dcard rounded-xl border ${className}`}>{children}</section>;
+}
+
 function StatRow({ icon: Icon, tone, label, value, sub, highlight }) {
   return (
-    <DCard className="relative flex items-center gap-3.5 px-4 py-3.5">
+    <Card className="relative flex items-center gap-3.5 px-4 py-3.5">
       {highlight && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-3xl border border-sky-400/40 bg-gradient-to-r from-sky-400/15 via-transparent to-transparent"
+          className="pointer-events-none absolute inset-0 rounded-xl border border-sky-400/40 bg-gradient-to-r from-sky-400/15 via-transparent to-transparent"
         />
       )}
       <span
-        className={`relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border ${TONES[tone]}`}
+        className={`relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-lg border ${TONES[tone]}`}
       >
         <Icon size={25} />
       </span>
@@ -52,7 +56,7 @@ function StatRow({ icon: Icon, tone, label, value, sub, highlight }) {
         <p className="text-[24px] font-extrabold leading-tight tabular-nums">{value}</p>
         <p className="text-[13.5px] text-slate-400">{sub}</p>
       </div>
-    </DCard>
+    </Card>
   );
 }
 
@@ -162,13 +166,13 @@ export default function Checkin() {
     cells.push(
       <div
         key={d}
-        className={`flex h-[56px] flex-col items-center justify-between rounded-xl border py-1.5 ${cls}`}
+        className={`flex h-[56px] flex-col items-center justify-between rounded-md border py-1.5 ${cls}`}
       >
         <span className="text-[16px] font-bold leading-none">{d}</span>
         {checked ? (
           <Check size={15} className="text-emerald-400" strokeWidth={3} />
         ) : isToday ? (
-          <span className="rounded-full bg-sky-400/10 px-2 text-[10.5px] font-bold leading-[18px] text-sky-300">
+          <span className="rounded bg-sky-400/10 px-1.5 text-[10.5px] font-bold leading-[18px] text-sky-300">
             {en ? "Today" : "Hôm nay"}
           </span>
         ) : (
@@ -233,7 +237,7 @@ export default function Checkin() {
         </div>
 
         {/* Số dư */}
-        <DCard className="p-4">
+        <Card className="p-4">
           <p className="text-[13px] font-bold uppercase tracking-wider text-slate-400">
             {en ? "Current balance" : "Số dư hiện tại"}
           </p>
@@ -246,10 +250,10 @@ export default function Checkin() {
               (~{fmt(profile?.coins)} {en ? "VND" : "VNĐ"})
             </span>
           </p>
-          <div className="mt-3 inline-flex rounded-xl border border-white/15 bg-black/20 px-3.5 py-2 text-[14.5px] font-bold">
+          <div className="mt-3 inline-flex rounded-lg border border-white/15 bg-black/20 px-3.5 py-2 text-[14.5px] font-bold">
             {en ? "Rate: 1 Coin = 1đ" : "Tỉ giá: 1 Coin = 1đ"}
           </div>
-        </DCard>
+        </Card>
 
         {loading && (
           <div className="flex justify-center py-8 text-slate-400">
@@ -291,8 +295,8 @@ export default function Checkin() {
             />
 
             {/* Điều kiện + nút điểm danh */}
-            <DCard className="p-3.5">
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5">
+            <Card className="p-3.5">
+              <div className="rounded-lg border border-white/10 bg-black/20 p-3.5">
                 <p className="text-[15.5px] font-bold leading-snug">
                   {en ? "Today's check-in requirement: complete at least " : "Điều kiện điểm danh hôm nay: Vượt tối thiểu "}
                   <span className="text-sky-300">{required}</span>
@@ -329,7 +333,7 @@ export default function Checkin() {
                 type="button"
                 onClick={claim}
                 disabled={busy || done || !unlocked}
-                className={`mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[16.5px] font-extrabold transition active:scale-[0.99] ${
+                className={`mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-lg text-[16.5px] font-extrabold transition active:scale-[0.99] ${
                   done || !unlocked ? "bg-white/10 text-slate-400" : "bg-sky-400 text-slate-950"
                 }`}
               >
@@ -347,10 +351,10 @@ export default function Checkin() {
                   : `Cần vượt đủ ${required} link (${Math.min(tasksToday, required)}/${required})`}
               </button>
               {msg && <p className="mt-2 text-center text-[14px] font-semibold text-sky-300">{msg}</p>}
-            </DCard>
+            </Card>
 
             {/* Lịch */}
-            <DCard className="p-3.5">
+            <Card className="p-3.5">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="flex items-center gap-2 text-[18px] font-extrabold leading-tight">
                   <CalendarDays size={19} className="shrink-0 text-sky-300" />
@@ -360,7 +364,7 @@ export default function Checkin() {
                     {en ? `Month ${viewM}/${viewY}` : `Tháng ${viewM}/${viewY}`}
                   </span>
                 </h2>
-                <span className="shrink-0 rounded-xl border border-sky-400/40 bg-sky-400/10 px-3 py-1.5 text-center text-[13px] font-bold leading-tight text-sky-300">
+                <span className="shrink-0 rounded-lg border border-sky-400/40 bg-sky-400/10 px-3 py-1.5 text-center text-[13px] font-bold leading-tight text-sky-300">
                   {en ? "Checked in:" : "Đã điểm danh:"}
                   <br />
                   {checkedCount}/{daysInMonth} {dayWord}
@@ -371,7 +375,7 @@ export default function Checkin() {
                 <button
                   type="button"
                   onClick={goPrev}
-                  className="flex h-10 items-center gap-1 rounded-xl border border-white/15 bg-black/20 px-3.5 text-[14.5px] font-semibold"
+                  className="flex h-10 items-center gap-1 rounded-lg border border-white/15 bg-black/20 px-3.5 text-[14.5px] font-semibold"
                 >
                   <ChevronLeft size={16} />
                   {en ? "Previous" : "Tháng trước"}
@@ -380,7 +384,7 @@ export default function Checkin() {
                   type="button"
                   onClick={goNext}
                   disabled={isCurrentMonth}
-                  className={`flex h-10 items-center gap-1 rounded-xl border border-white/15 bg-black/20 px-3.5 text-[14.5px] font-semibold ${
+                  className={`flex h-10 items-center gap-1 rounded-lg border border-white/15 bg-black/20 px-3.5 text-[14.5px] font-semibold ${
                     isCurrentMonth ? "opacity-40" : ""
                   }`}
                 >
@@ -400,22 +404,22 @@ export default function Checkin() {
 
               <div className="mt-3.5 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-white/10 pt-3.5 text-[13.5px] text-slate-300">
                 <span className="flex items-center gap-2">
-                  <span className="h-3.5 w-3.5 rounded border-2 border-emerald-400" />
+                  <span className="h-3.5 w-3.5 rounded-[3px] border-2 border-emerald-400" />
                   {en ? "Checked in" : "Đã điểm danh"}
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="h-3.5 w-3.5 rounded border-2 border-sky-400" />
+                  <span className="h-3.5 w-3.5 rounded-[3px] border-2 border-sky-400" />
                   {en ? "Today" : "Hôm nay"}
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="h-3.5 w-3.5 rounded border-2 border-rose-400" />
+                  <span className="h-3.5 w-3.5 rounded-[3px] border-2 border-rose-400" />
                   {en ? "Missed" : "Không điểm danh"}
                 </span>
               </div>
-            </DCard>
+            </Card>
 
             {/* Lưu ý */}
-            <DCard className="p-4">
+            <Card className="p-4">
               <h3 className="text-[18px] font-extrabold text-sky-300">
                 {en ? "Check-in notes" : "Lưu ý khi điểm danh"}
               </h3>
@@ -427,7 +431,7 @@ export default function Checkin() {
                   </li>
                 ))}
               </ul>
-            </DCard>
+            </Card>
           </>
         )}
       </main>
