@@ -199,24 +199,22 @@ export default function Dashboard() {
                 )}
               </div>
 
-              <div className="mt-4 flex items-end justify-between gap-3">
-                <div>
-                  <p className="text-[12.5px] font-bold uppercase tracking-wider text-slate-400">
-                    {en ? "Available balance" : "Số dư khả dụng"}
-                  </p>
-                  <p className="mt-0.5 flex items-end gap-2">
-                    <span className="text-[42px] font-black leading-none text-sky-300 tabular-nums">
-                      {fmt(profile?.coins)}
-                    </span>
-                    <span className="pb-1 text-[16px] font-bold text-slate-300">{t("dash.coin")}</span>
-                  </p>
-                </div>
+              <div className="mt-4">
+                <p className="text-[12.5px] font-bold uppercase tracking-wider text-slate-400">
+                  {en ? "Available balance" : "Số dư khả dụng"}
+                </p>
+                <p className="mt-0.5 flex items-end gap-2">
+                  <span className="text-[42px] font-black leading-none text-sky-300 tabular-nums">
+                    {fmt(profile?.coins)}
+                  </span>
+                  <span className="pb-1 text-[16px] font-bold text-slate-300">{t("dash.coin")}</span>
+                </p>
                 <button
                   type="button"
                   onClick={() => navigate("/tasks")}
-                  className="flex shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-300 px-4 py-3 text-[15px] font-extrabold text-slate-950 transition active:scale-[0.97]"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-300 py-3 text-[16px] font-extrabold text-slate-950 transition active:scale-[0.98]"
                 >
-                  <ListChecks size={18} strokeWidth={2.4} />
+                  <ListChecks size={19} strokeWidth={2.4} />
                   {en ? "Do tasks" : "Làm nhiệm vụ"}
                 </button>
               </div>
@@ -250,20 +248,20 @@ export default function Dashboard() {
             {/* ===== LỐI TẮT ===== */}
             <div className="grid grid-cols-2 gap-2.5">
               <Tile icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm Coin"} onClick={() => navigate("/tasks")} />
-              <Tile icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Daily bonus" : "Thưởng theo ngày"} onClick={() => goto("moc-thuong")} />
+              <Tile icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Daily bonus" : "Thưởng ngày"} onClick={() => goto("moc-thuong")} />
               <Tile icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep streak" : "Giữ chuỗi"} onClick={() => goto("diem-danh")} />
-              <Tile icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem rewards" : "Đổi Coin lấy quà"} onClick={() => navigate("/store")} />
-              <Tile icon={Wallet} title={en ? "Wallet" : "Ví"} sub={en ? "Top-up & withdraw" : "Nạp và rút"} onClick={() => navigate("/wallet")} />
-              <Tile icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn with friends" : "Rủ bạn nhận thưởng"} onClick={() => navigate("/invite")} />
+              <Tile icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
+              <Tile icon={Wallet} title={en ? "Wallet" : "Ví"} sub={en ? "Withdraw" : "Nạp và rút"} onClick={() => navigate("/wallet")} />
+              <Tile icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
               <Tile icon={Gamepad2} title={en ? "Mini games" : "Mini Game"} sub={t("dash.turns", { n: profile?.game_tickets || 0 })} onClick={() => navigate("/minigames")} />
-              <Tile icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Liên hệ khi cần"} onClick={() => navigate("/contact")} />
+              <Tile icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Khi cần giúp"} onClick={() => navigate("/contact")} />
             </div>
 
             {/* ===== LƯỢT HOÀN THÀNH ===== */}
             <StatCard
               icon={CheckCircle2}
               title={en ? "Completed" : "Lượt Hoàn Thành"}
-              badge={`${en ? "This month" : "Tháng này"}: ${num(s.count_month)}`}
+              badge={`${en ? "Month" : "Tháng"}: ${num(s.count_month)}`}
               items={[
                 { label: en ? "Today" : "Hôm nay", value: num(s.count_today), sub: unitTask },
                 { label: en ? "This week" : "Tuần này", value: num(s.count_week), sub: unitTask },

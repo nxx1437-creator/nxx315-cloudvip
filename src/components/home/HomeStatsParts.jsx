@@ -18,9 +18,9 @@ function Head({ icon: Icon, title, badge }) {
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-400/10 text-sky-300">
         <Icon size={22} />
       </span>
-      <h3 className="min-w-0 flex-1 truncate text-[17px] font-extrabold">{title}</h3>
+      <h3 className="min-w-0 flex-1 text-[17px] font-extrabold leading-tight">{title}</h3>
       {badge && (
-        <span className="shrink-0 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[12.5px] font-semibold text-slate-300">
+        <span className="shrink-0 whitespace-nowrap rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[12.5px] font-semibold text-slate-300">
           {badge}
         </span>
       )}
@@ -56,7 +56,7 @@ export function LineCard({ id, icon, title, badge, data, labelEvery = 1 }) {
   const W = 320;
   const H = 150;
   const L = 26;
-  const R = 10;
+  const R = 18;
   const T = 10;
   const B = 24;
   const live = data.filter((p) => !p.future);
