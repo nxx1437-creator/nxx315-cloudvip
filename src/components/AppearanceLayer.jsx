@@ -58,6 +58,7 @@ function drawParticle(ctx, p) {
   ctx.restore();
 }
 
+/* Hiệu ứng rơi bản nhẹ: ~14 hạt, 30 khung/giây, độ phân giải canvas 1x, dừng khi ẩn tab */
 function FallingFx({ kinds }) {
   const ref = useRef(null);
   const kindsKey = kinds.join(",");
@@ -66,21 +67,19 @@ function FallingFx({ kinds }) {
     const canvas = ref.current;
     if (!canvas || !kinds.length) return undefined;
     const ctx = canvas.getContext("2d");
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let w = 0;
     let h = 0;
     const resize = () => {
       w = window.innerWidth;
       h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = w;
+      canvas.height = h;
     };
     resize();
     window.addEventListener("resize", resize);
 
-    const total = 24;
-    const per = Math.max(5, Math.floor(total / kinds.length));
+    const total = 14;
+    const per = Math.max(4, Math.floor(total / kinds.length));
     const make = (kind, scatter) => ({
       kind,
       alt: Math.random() > 0.5,
@@ -103,7 +102,9 @@ function FallingFx({ kinds }) {
     let last = performance.now();
     let t = 0;
     const loop = (now) => {
-      const dt = Math.min((now - last) / 1000, 0.05);
+      raf = requestAnimationFrame(loop);
+      if (now - last < 32) return; // ~30 khung/giây
+      const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
       t += dt;
       ctx.clearRect(0, 0, w, h);
@@ -118,7 +119,6 @@ function FallingFx({ kinds }) {
         }
         drawParticle(ctx, { ...p, x });
       }
-      raf = requestAnimationFrame(loop);
     };
     const start = () => {
       cancelAnimationFrame(raf);
@@ -177,8 +177,9 @@ function tick() {
   } catch {}
 }
 
-/* Khi có ảnh nền: web tự dùng giao diện ĐEN sẵn có (src/styles/darkMode.css, đã xử lý màu chữ/viền cho mọi trang)
- * rồi chỉ làm các mặt nền (thẻ, thanh) trong suốt để thấy ảnh phía sau. Không dùng backdrop-filter để khỏi lag.
+/* Khi có ảnh nền: dùng giao diện ĐEN sẵn có (darkMode.css) rồi làm các mặt nền trong suốt.
+ * Tối ưu cho máy yếu: TẪT backdrop-filter (làm mờ kính rất nặng khi cuộn trên ảnh), chỉ dùng selector theo
+ * từng class cụ thể (không dùng [class*=...] quét mọi phần tử).
  * Bảng nổi/modal (fixed hoặc shadow-xl/2xl) dùng nền tối đặc cho dễ đọc. */
 const GLASS_CSS = `
 html.has-user-bg, html.has-user-bg body { background: transparent !important; }
@@ -187,12 +188,21 @@ html.has-user-bg [aria-hidden="true"].pointer-events-none.absolute { display: no
 html.has-user-bg [class~="bg-[#eefaf7]"], html.has-user-bg [class~="bg-[#eefaf7]/90"],
 html.has-user-bg [class~="bg-[#f6f8fa]"], html.has-user-bg [class~="bg-[#f8fafc]"] { background-color: transparent !important; }
 
-html.has-user-bg header.sticky, html.has-user-bg footer { background: rgb(8 12 20 / 0.55) !important; }
+html.has-user-bg .backdrop-blur, html.has-user-bg .backdrop-blur-sm, html.has-user-bg .backdrop-blur-md,
+html.has-user-bg .backdrop-blur-lg, html.has-user-bg .backdrop-blur-xl, html.has-user-bg .backdrop-blur-2xl {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.has-user-bg header.sticky, html.has-user-bg footer { background: rgb(8 12 20 / 0.6) !important; }
 
 html.has-user-bg .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl),
-html.has-user-bg [class*="bg-white/"]:not(.fixed),
-html.has-user-bg [class*="dark:bg-["]:not(.fixed):not(.shadow-xl):not(.shadow-2xl) {
-  background-color: rgb(8 12 20 / 0.52) !important;
+html.has-user-bg [class~="bg-white/95"]:not(.fixed), html.has-user-bg [class~="bg-white/90"]:not(.fixed),
+html.has-user-bg [class~="bg-white/85"]:not(.fixed), html.has-user-bg [class~="bg-white/80"]:not(.fixed),
+html.has-user-bg [class~="bg-white/75"]:not(.fixed), html.has-user-bg [class~="bg-white/70"]:not(.fixed),
+html.has-user-bg [class~="dark:bg-[#0d1117]"]:not(.fixed), html.has-user-bg [class~="dark:bg-[#161b22]"]:not(.fixed),
+html.has-user-bg [class~="dark:bg-[#21262d]"]:not(.fixed) {
+  background-color: rgb(8 12 20 / 0.6) !important;
 }
 html.has-user-bg .bg-white.fixed,
 html.has-user-bg .bg-white.shadow-xl,
@@ -246,7 +256,7 @@ export default function AppearanceLayer() {
   const hasBg = !off && !!st.bg_url && bgOk;
   const kinds = off ? [] : FX_KEYS.filter((k) => st.fx[k]);
 
-  // Có ảnh nền → ép dùng giao diện ĐEN (giữ chữ/viền đọc được trên mọi trang); tắt nền → trả về đúng chế độ đã chọn
+  // Có ảnh nền → ép dùng giao diện ĐEN; tắt nền → trả về đúng chế độ đã chọn
   useEffect(() => {
     if (!hasBg) return undefined;
     const el = document.documentElement;
@@ -264,7 +274,7 @@ export default function AppearanceLayer() {
     };
   }, [hasBg]);
 
-  // Tiếng bấm: tạm bỏ qua khi đang bật nhạc nền (tránh giành âm thanh làm nhạc bị ngắt khi bấm nút)
+  // Tiếng bấm: tạm bỏ qua khi đang bật nhạc nền
   useEffect(() => {
     if (off || !st.click_sound) return undefined;
     const onDown = (e) => {
@@ -289,19 +299,15 @@ export default function AppearanceLayer() {
             position: "fixed",
             inset: 0,
             zIndex: -1,
-            backgroundImage: `url("${st.bg_url}")`,
+            // 1 lớp duy nhất (lớp phủ tối + ảnh), tách riêng trên GPU để cuộn không phải vẽ lại ảnh
+            backgroundImage: `linear-gradient(rgba(5,8,15,0.42), rgba(5,8,15,0.62)), url("${st.bg_url}")`,
             backgroundSize: "cover",
             backgroundPosition: "center",
+            transform: "translateZ(0)",
+            willChange: "transform",
+            contain: "strict",
           }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: "linear-gradient(rgba(5,8,15,0.42), rgba(5,8,15,0.62))",
-            }}
-          />
-        </div>
+        />
       )}
 
       {kinds.length > 0 && <FallingFx kinds={kinds} />}
