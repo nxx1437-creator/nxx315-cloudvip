@@ -12,10 +12,16 @@ export function DCard({ className = "", children, ...rest }) {
   );
 }
 
-function Head({ icon: Icon, title, badge }) {
+function Head({ icon: Icon, title, badge, tone = "sky" }) {
+  const iconTone =
+    tone === "amber"
+      ? "border-amber-400/40 bg-amber-400/10 text-amber-300"
+      : "border-sky-400/40 bg-sky-400/10 text-sky-300";
   return (
     <div className="flex items-center gap-3">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-400/10 text-sky-300">
+      <span
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${iconTone}`}
+      >
         <Icon size={22} />
       </span>
       <h3 className="min-w-0 flex-1 text-[17px] font-extrabold leading-tight">{title}</h3>
@@ -115,10 +121,11 @@ export function LineCard({ id, icon, title, badge, data, labelEvery = 1 }) {
   );
 }
 
+// Vàng - bạc - đồng cho top 3, các hạng sau để trung tính
 const RANK = [
-  "bg-sky-400 text-slate-950",
+  "bg-amber-400 text-slate-950",
   "bg-slate-300 text-slate-950",
-  "bg-teal-600 text-white",
+  "bg-orange-400 text-slate-950",
   "bg-white/10 text-slate-300",
   "bg-white/10 text-slate-300",
 ];
@@ -128,7 +135,7 @@ export function TopCard({ icon: Icon, title, items, unit, emptyText }) {
   return (
     <DCard className="cv p-4">
       <div className="flex items-center gap-2.5">
-        <Icon size={20} className="text-sky-300" />
+        <Icon size={20} className="text-amber-300" />
         <h3 className="text-[17px] font-extrabold">{title}</h3>
       </div>
       <div className="mt-3 space-y-2">
@@ -149,13 +156,13 @@ export function TopCard({ icon: Icon, title, items, unit, emptyText }) {
               <p className="truncate text-[15px] font-bold">{it.name}</p>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-sky-400"
+                  className="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-400"
                   style={{ width: `${Math.round((it.n / max) * 100)}%` }}
                 />
               </div>
             </div>
             <div className="shrink-0 text-right">
-              <p className="flex items-center justify-end gap-1 text-[15px] font-extrabold text-sky-300">
+              <p className="flex items-center justify-end gap-1 text-[15px] font-extrabold text-amber-300">
                 <Flame size={14} />
                 {Number(it.n).toLocaleString("vi-VN")}
               </p>
