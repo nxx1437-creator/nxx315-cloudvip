@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CheckSquare,
@@ -19,12 +19,15 @@ import {
   TrendingUp,
   BarChart3,
   ChevronRight,
+  ImagePlus,
 } from "lucide-react";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
 import useLevelProgress from "../hooks/useLevelProgress.js";
 import useHomeData from "../hooks/useHomeData.js";
 import useHomeStats from "../hooks/useHomeStats.js";
+import useHomeBg from "../hooks/useHomeBg.js";
+import { useAppTheme } from "../lib/appTheme.js";
 import BottomNav from "../components/BottomNav.jsx";
 import TopHeader from "../components/TopHeader.jsx";
 import Footer from "../components/Footer.jsx";
@@ -36,8 +39,10 @@ import { LevelCard, ReferralCard } from "../components/home/HomeLevelReferral.js
 import { Avatar } from "../components/home/HomeUI.jsx";
 import CheckinCard from "../components/home/CheckinCard.jsx";
 import EnablePushCard from "../components/home/EnablePushCard.jsx";
+import HomeBgSheet from "../components/home/HomeBgSheet.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
 import { useI18n } from "../i18n/index.js";
+import "../styles/homeTheme.css";
 
 const TONES = {
   accent:
@@ -99,6 +104,7 @@ function Tile({ icon: Icon, title, sub, tone = "accent", onClick }) {
 export default function Dashboard() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
+  const { dark } = useAppTheme();
   const { session } = useSession();
   const user = session?.user;
 
@@ -106,6 +112,8 @@ export default function Dashboard() {
   const { loading: lvLoading, data: lv } = useLevelProgress(user?.id);
   useHomeData(user, setProfile, t);
   const stats = useHomeStats(user?.id);
+  const { bg, save: saveBg, remove: removeBg } = useHomeBg(user?.id);
+  const [bgOpen, setBgOpen] = useState(false);
 
   const en = lang === "en";
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
@@ -132,15 +140,32 @@ export default function Dashboard() {
     : "";
 
   const unitTask = en ? "tasks" : "lượt";
+  const veil = dark ? "rgba(0,0,0,.28)" : "rgba(255,255,255,.2)";
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white">
+    <div
+      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white"
+      style={{ "--card-a": bg ? bg.opacity / 100 : 1 }}
+    >
       <style>{`
         .cv { content-visibility: auto; contain-intrinsic-size: auto 220px; }
         @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
         .skeleton-shimmer { background-image: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 50%, #e2e8f0 100%); background-size: 200% 100%; animation: shimmer 1.5s infinite linear; }
         .dark .skeleton-shimmer { background-image: linear-gradient(90deg, #1a1d24 0%, #262a33 50%, #1a1d24 100%); }
       `}</style>
+
+      {bg && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10"
+          style={{
+            backgroundImage: `linear-gradient(${veil},${veil}),url("${bg.url}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            transform: "translateZ(0)",
+          }}
+        />
+      )}
 
       <TopHeader />
 
@@ -150,8 +175,17 @@ export default function Dashboard() {
         {!loading && (
           <>
             {/* ===== HỒ SƠ ===== */}
-            <DCard className="p-4">
-              <div className="flex items-center gap-3.5">
+            <DCard className="relative p-4">
+              <button
+                type="button"
+                onClick={() => setBgOpen(true)}
+                aria-label={en ? "Change background" : "Đổi hình nền"}
+                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 dark:border-white/15 dark:bg-black/30 dark:text-slate-200"
+              >
+                <ImagePlus size={18} />
+              </button>
+
+              <div className="flex items-center gap-3.5 pr-10">
                 <Avatar
                   src={avatarUrl}
                   name={displayName}
@@ -331,6 +365,15 @@ export default function Dashboard() {
 
       {!loading && <Footer />}
       <BottomNav />
+
+      <HomeBgSheet
+        open={bgOpen}
+        onClose={() => setBgOpen(false)}
+        bg={bg}
+        onSave={saveBg}
+        onRemove={removeBg}
+        en={en}
+      />
     </div>
   );
 }
