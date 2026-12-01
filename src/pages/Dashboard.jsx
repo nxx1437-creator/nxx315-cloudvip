@@ -18,6 +18,7 @@ import {
   Coins,
   TrendingUp,
   BarChart3,
+  ChevronRight,
 } from "lucide-react";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
@@ -49,6 +50,22 @@ function Chip({ children }) {
     <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[13px] font-semibold text-slate-200">
       {children}
     </span>
+  );
+}
+
+function InfoRow({ icon: Icon, label, children, onClick }) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className="flex w-full items-start gap-2.5 text-left text-[15px] leading-6"
+    >
+      <Icon size={18} className="mt-0.5 shrink-0 text-sky-300" />
+      <span className="text-slate-300">{label}</span>
+      <span className="min-w-0 flex-1 font-bold">{children}</span>
+      {onClick && <ChevronRight size={16} className="mt-1 shrink-0 text-slate-500" />}
+    </Tag>
   );
 }
 
@@ -111,6 +128,7 @@ export default function Dashboard() {
   const num = (v) => (stats ? fmt(v) : "–");
   const plus = (v) => (stats ? `+${fmt(v)}` : "–");
   const vnd = (v) => (stats ? `≈ ${fmt(v)}đ` : "");
+  const coin = t("dash.coin");
 
   const hour = new Date().getHours();
   const greeting =
@@ -125,9 +143,6 @@ export default function Dashboard() {
   const avatarUrl =
     profile?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || "";
   const todayDone = profile?.tasks_completed_today || 0;
-  const todayTotal = 3;
-  const todayPct = Math.min(100, Math.round((todayDone / todayTotal) * 100));
-  const streak = profile?.streak_days || 0;
   const joined = profile?.created_at
     ? new Date(profile.created_at).toLocaleDateString(en ? "en-US" : "vi-VN")
     : "";
@@ -182,16 +197,13 @@ export default function Dashboard() {
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
+                {stats?.member_no ? <Chip>#{stats.member_no}</Chip> : null}
                 {lv && (
                   <Chip>
-                    <Crown size={14} />
+                    <Crown size={14} className="text-sky-300" />
                     {t("dash2.lvNow", { level: lv.level })}
                   </Chip>
                 )}
-                <Chip>
-                  <Star size={14} className="text-sky-300" />
-                  {t("dash.streak")}: {streak} {t("dash.days")}
-                </Chip>
                 {joined && (
                   <Chip>
                     {en ? "Joined" : "Tham gia"} {joined}
@@ -207,8 +219,9 @@ export default function Dashboard() {
                   <span className="text-[42px] font-black leading-none text-sky-300 tabular-nums">
                     {fmt(profile?.coins)}
                   </span>
-                  <span className="pb-1 text-[16px] font-bold text-slate-300">{t("dash.coin")}</span>
+                  <span className="pb-1 text-[16px] font-bold text-slate-300">{coin}</span>
                 </p>
+                <p className="mt-1 text-[14.5px] text-slate-400">≈ {fmt(profile?.coins)}đ</p>
                 <button
                   type="button"
                   onClick={() => navigate("/tasks")}
@@ -219,29 +232,38 @@ export default function Dashboard() {
                 </button>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                <div className="flex items-center justify-between text-[14px]">
-                  <span className="text-slate-300">{en ? "Today" : "Hôm nay"}</span>
-                  <span className="font-bold">
-                    {todayDone}/{todayTotal} {en ? "tasks" : "nhiệm vụ"}
-                  </span>
-                </div>
-                <span className="mt-2 block h-2 overflow-hidden rounded-full bg-white/10">
-                  <span
-                    className="block h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300"
-                    style={{ width: `${todayPct}%` }}
-                  />
-                </span>
-                <div className="mt-2.5 flex items-center justify-between text-[13.5px] text-slate-300">
-                  <span className="flex items-center gap-1.5">
-                    <CalendarCheck size={15} className="text-sky-300" />
-                    {streak} {t("dash.days")}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Users size={15} className="text-sky-300" />
-                    {profile?.referrals_count || 0} {en ? "friends" : "bạn"}
-                  </span>
-                </div>
+              <div className="mt-4 space-y-2.5 border-t border-white/10 pt-4">
+                <InfoRow icon={ListChecks} label={en ? "Today:" : "Hôm nay:"}>
+                  {stats
+                    ? `${fmt(s.count_today)} ${en ? "tasks" : "nhiệm vụ"} (+${fmt(s.coins_today)} ${coin} ≈ ${fmt(s.coins_today)}đ)`
+                    : "–"}
+                </InfoRow>
+                <InfoRow
+                  icon={CalendarCheck}
+                  label={en ? "Check-in:" : "Điểm danh:"}
+                  onClick={() => goto("diem-danh")}
+                >
+                  {!stats ? (
+                    "–"
+                  ) : s.checkin_done ? (
+                    <span className="text-emerald-400">
+                      {en ? "Claimed" : "Đã nhận"} ({en ? "streak" : "Chuỗi"} {s.checkin_streak}{" "}
+                      {t("dash.days")})
+                    </span>
+                  ) : (
+                    <span className="text-sky-300">
+                      {en ? "Not claimed – claim now!" : "Chưa nhận – Nhận ngay!"} (
+                      {en ? "streak" : "Chuỗi"} {s.checkin_streak} {t("dash.days")})
+                    </span>
+                  )}
+                </InfoRow>
+                <InfoRow
+                  icon={Wallet}
+                  label={en ? "Pending withdrawals:" : "Đơn rút chờ duyệt:"}
+                  onClick={() => navigate("/wallet")}
+                >
+                  {num(s.pending_withdrawals)} {en ? "orders" : "đơn"}
+                </InfoRow>
               </div>
             </DCard>
 

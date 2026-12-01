@@ -6,9 +6,11 @@ export default function useHomeStats(userId) {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    supabase.rpc("get_home_stats").then(({ data }) => {
-      if (alive && data) setStats(data);
-    });
+    Promise.all([supabase.rpc("get_home_stats"), supabase.rpc("get_home_extra")]).then(
+      ([a, b]) => {
+        if (alive && a.data) setStats({ ...a.data, ...(b.data || {}) });
+      }
+    );
     return () => {
       alive = false;
     };
