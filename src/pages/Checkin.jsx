@@ -10,13 +10,15 @@ import {
   Loader2,
 } from "lucide-react";
 import { supabase } from "../lib/supabaseClient.js";
+import { useAppTheme } from "../lib/appTheme.js";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
-import useForceDark from "../hooks/useForceDark.js";
 import useHomeBg from "../hooks/useHomeBg.js";
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
+import { DCard } from "../components/home/HomeStatsParts.jsx";
 import { useI18n } from "../i18n/index.js";
+import "../styles/homeTheme.css";
 
 // Lịch sử từng ngày chỉ được ghi từ ngày này; ngày trước đó không tô đỏ để khỏi báo sai
 const TRACK_START = "2026-12-01";
@@ -24,61 +26,34 @@ const pad = (n) => String(n).padStart(2, "0");
 const vnToday = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
 
-// Nền thẻ: tối, hơi trong để lộ hình nền (độ trong lấy từ cài đặt hình nền của người dùng)
-const CARD_BG = { backgroundColor: "rgb(11 13 18 / var(--card-a, 0.9))" };
-
-function DCard({ className = "", children }) {
-  return (
-    <section
-      style={CARD_BG}
-      className={`rounded-[22px] border border-white/10 text-white shadow-[0_8px_26px_rgba(0,0,0,0.35)] ${className}`}
-    >
-      {children}
-    </section>
-  );
-}
-
-const STAT_TONES = {
-  orange: {
-    card: "border-orange-500/60 bg-gradient-to-r from-orange-500/20 via-[#0b0d12]/90 to-[#0b0d12]/90",
-    icon: "border-orange-500/50 bg-orange-500/15 text-orange-400",
-  },
-  yellow: {
-    card: "border-white/10",
-    icon: "border-yellow-500/50 bg-yellow-500/15 text-yellow-400",
-  },
-  green: {
-    card: "border-white/10",
-    icon: "border-emerald-500/50 bg-emerald-500/15 text-emerald-400",
-  },
+// Màu theo cùng bảng màu với trang chủ (xanh da trời là màu chính)
+const TONES = {
+  amber: "border-amber-400/40 bg-amber-400/10 text-amber-300",
+  violet: "border-violet-400/40 bg-violet-400/10 text-violet-300",
+  emerald: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
 };
 
-function StatCard({ icon: Icon, tone, label, value, sub }) {
-  const c = STAT_TONES[tone];
+function MiniStat({ icon: Icon, tone, label, value }) {
   return (
-    <section
-      style={tone === "orange" ? undefined : CARD_BG}
-      className={`flex items-center gap-4 rounded-[22px] border p-4 text-white shadow-[0_8px_26px_rgba(0,0,0,0.35)] ${c.card}`}
-    >
+    <DCard className="flex flex-col items-center px-1.5 py-3 text-center">
       <span
-        className={`flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-2xl border ${c.icon}`}
+        className={`flex h-9 w-9 items-center justify-center rounded-xl border ${TONES[tone]}`}
       >
-        <Icon size={30} />
+        <Icon size={18} />
       </span>
-      <div className="min-w-0">
-        <p className="text-[14px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <p className="text-[30px] font-extrabold leading-tight">{value}</p>
-        <p className="text-[15px] text-slate-400">{sub}</p>
-      </div>
-    </section>
+      <p className="mt-2 text-[10.5px] font-bold uppercase leading-tight tracking-wide text-slate-400">
+        {label}
+      </p>
+      <p className="mt-0.5 text-[17px] font-extrabold leading-tight tabular-nums">{value}</p>
+    </DCard>
   );
 }
 
 export default function Checkin() {
-  useForceDark();
   const navigate = useNavigate();
   const { lang } = useI18n();
   const en = lang === "en";
+  const { dark } = useAppTheme();
   const { session } = useSession();
   const user = session?.user;
   const { profile, setProfile } = useProfile();
@@ -138,6 +113,7 @@ export default function Checkin() {
   const done = !!ov?.checked_today;
   const pct = Math.min(100, Math.round((Math.min(tasksToday, required) / required) * 100));
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
+  const dayWord = en ? "days" : "ngày";
 
   const claim = async () => {
     if (busy || done || !unlocked) return;
@@ -170,26 +146,26 @@ export default function Checkin() {
     const future = ds > today;
     const missed = !checked && !isToday && !future && ds >= TRACK_START;
 
-    let cls = "border-white/10 bg-white/[0.03] text-slate-200";
-    if (checked) cls = "border-emerald-500/70 bg-emerald-500/10 text-white";
-    else if (missed) cls = "border-rose-500/60 bg-rose-500/10 text-slate-200";
-    if (isToday) cls = `${checked ? "bg-emerald-500/10" : "bg-yellow-400/10"} border-yellow-400 text-white`;
+    let cls = "border-white/10 bg-black/20";
+    if (checked) cls = "border-emerald-400/40 bg-emerald-400/10";
+    else if (missed) cls = "border-rose-400/40 bg-rose-400/10";
+    if (isToday) cls = `border-sky-400 ${checked ? "bg-emerald-400/10" : "bg-sky-400/10"}`;
     if (future) cls += " opacity-60";
 
     cells.push(
       <div
         key={d}
-        className={`flex h-[64px] flex-col items-center justify-between rounded-xl border py-1.5 ${cls}`}
+        className={`flex h-[46px] flex-col items-center justify-center gap-0.5 rounded-lg border ${cls}`}
       >
-        <span className="text-[18px] font-bold leading-none">{d}</span>
+        <span className="text-[14.5px] font-bold leading-none">{d}</span>
         {checked ? (
-          <Check size={16} className="text-emerald-400" strokeWidth={3} />
+          <Check size={13} className="text-emerald-400" strokeWidth={3} />
         ) : isToday ? (
-          <span className="rounded-full bg-yellow-400/20 px-2 py-0.5 text-[11px] font-bold leading-tight text-yellow-300">
+          <span className="rounded-full bg-sky-400/10 px-1.5 text-[9.5px] font-bold leading-4 text-sky-300">
             {en ? "Today" : "Hôm nay"}
           </span>
         ) : (
-          <span className={`h-1.5 w-1.5 rounded-full ${missed ? "bg-rose-400/70" : "bg-slate-600"}`} />
+          <span className={`h-1 w-1 rounded-full ${missed ? "bg-rose-400" : "bg-slate-500/60"}`} />
         )}
       </div>
     );
@@ -199,154 +175,149 @@ export default function Checkin() {
     ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     : ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
+  const veil = dark ? "rgba(0,0,0,.28)" : "rgba(255,255,255,.2)";
+
+  const notes = en
+    ? [
+        "Each account can check in only once per day.",
+        `Complete at least ${required} link tasks today to unlock check-in.`,
+        "Check in daily to keep your streak. The reward grows through a 7-day cycle.",
+        "Days are counted in Vietnam time (GMT+7).",
+        "The reward is added to your balance right after you tap Check in.",
+      ]
+    : [
+        "Mỗi tài khoản chỉ được điểm danh 1 lần duy nhất trong mỗi ngày.",
+        `Cần hoàn thành tối thiểu ${required} nhiệm vụ vượt link trong ngày để mở khóa điểm danh.`,
+        "Điểm danh liên tục mỗi ngày để giữ chuỗi. Phần thưởng tăng dần theo chu kỳ 7 ngày.",
+        "Hệ thống tính ngày theo giờ Việt Nam (GMT+7).",
+        "Phần thưởng được cộng thẳng vào số dư Coin ngay sau khi bấm nhận.",
+      ];
+
   return (
     <div
-      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#090b10] pb-32 text-white"
-      style={{ "--card-a": bg ? bg.opacity / 100 : 0.9 }}
+      className="duck-home relative isolate min-h-screen overflow-hidden pb-32 font-['Be_Vietnam_Pro',sans-serif]"
+      style={{ "--card-a": bg ? bg.opacity / 100 : 1 }}
     >
-      <style>{`
-        .duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) { background-color: rgb(11 13 18 / var(--card-a, 0.9)) !important; border-color: rgb(255 255 255 / 0.1) !important; }
-      `}</style>
-
-      {bg ? (
+      {bg && (
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 -z-10"
           style={{
-            backgroundImage: `linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),url("${bg.url}")`,
+            backgroundImage: `linear-gradient(${veil},${veil}),url("${bg.url}")`,
             backgroundSize: "cover",
             backgroundPosition: "center",
             transform: "translateZ(0)",
-          }}
-        />
-      ) : (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[460px]"
-          style={{
-            background:
-              "radial-gradient(520px 300px at 85% 0,rgba(250,204,21,.12),transparent 70%),radial-gradient(420px 260px at 0 25%,rgba(249,115,22,.10),transparent 70%)",
           }}
         />
       )}
 
       <TopHeader />
 
-      <main className="relative mx-auto max-w-md space-y-4 px-4 py-3 md:max-w-3xl">
-        <div className="px-1 pt-1">
-          <h1 className="text-[32px] font-extrabold leading-tight">
+      <main className="relative mx-auto max-w-md space-y-2.5 px-4 py-3 md:max-w-3xl">
+        <div className="px-1">
+          <h1 className="text-[22px] font-extrabold leading-tight">
             {en ? "Daily Check-in" : "Điểm Danh Hàng Ngày"}
           </h1>
-          <p className="mt-1 text-[16px] leading-6 text-slate-300">
+          <p className="mt-0.5 text-[13.5px] leading-5 text-slate-400">
             {en
               ? "Check in every day to keep your streak and earn more Coin"
-              : "Thực hiện điểm danh mỗi ngày để giữ chuỗi và tích lũy thêm Coin"}
+              : "Điểm danh mỗi ngày để giữ chuỗi và nhận thêm Coin"}
           </p>
         </div>
 
         {/* Số dư */}
-        <DCard className="p-5">
-          <p className="text-[15px] font-bold uppercase tracking-wider text-slate-300">
-            {en ? "Current balance" : "Số dư hiện tại"}
-          </p>
-          <p className="mt-1.5 flex flex-wrap items-end gap-x-2.5 gap-y-1">
-            <span className="text-[40px] font-black leading-none text-yellow-400 tabular-nums">
-              {fmt(profile?.coins)}
-            </span>
-            <span className="pb-1 text-[22px] font-black text-yellow-400">Coin</span>
-            <span className="pb-1 text-[17px] text-slate-400">
-              (~{fmt(profile?.coins)} {en ? "VND" : "VNĐ"})
-            </span>
-          </p>
-          <div className="mt-3.5 inline-flex rounded-2xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-[17px] font-bold">
-            {en ? "Rate: 1 Coin = 1đ" : "Tỉ giá: 1 Coin = 1đ"}
+        <DCard className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
+              {en ? "Current balance" : "Số dư hiện tại"}
+            </p>
+            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+              <span className="text-[28px] font-black leading-none text-sky-300 tabular-nums">
+                {fmt(profile?.coins)}
+              </span>
+              <span className="text-[14px] font-bold text-sky-300">Coin</span>
+              <span className="text-[13px] text-slate-400">
+                (~{fmt(profile?.coins)} {en ? "VND" : "VNĐ"})
+              </span>
+            </p>
           </div>
+          <span className="shrink-0 rounded-lg border border-white/15 bg-black/20 px-2.5 py-1.5 text-[12.5px] font-semibold text-slate-300">
+            1 Coin = 1đ
+          </span>
         </DCard>
 
         {loading && (
-          <div className="flex justify-center py-10 text-slate-400">
+          <div className="flex justify-center py-8 text-slate-400">
             <Loader2 className="animate-spin" />
           </div>
         )}
 
         {!loading && ov && (
           <>
-            <StatCard
-              icon={Flame}
-              tone="orange"
-              label={en ? "Current streak" : "Chuỗi hiện tại"}
-              value={`${ov.streak} ${en ? "days" : "ngày"}`}
-              sub={
-                done
-                  ? en
-                    ? "Checked in today!"
-                    : "Đã điểm danh hôm nay!"
-                  : en
-                  ? "Check in now to continue your streak!"
-                  : "Điểm danh ngay để nối chuỗi!"
-              }
-            />
-            <StatCard
-              icon={Trophy}
-              tone="yellow"
-              label={en ? "Best streak" : "Kỷ lục chuỗi"}
-              value={`${ov.best_streak} ${en ? "days" : "ngày"}`}
-              sub={en ? "Your longest streak" : "Chuỗi dài nhất của bạn"}
-            />
-            <StatCard
-              icon={CalendarDays}
-              tone="green"
-              label={en ? `Month ${viewM}/${viewY}` : `Tháng ${viewM}/${viewY}`}
-              value={`${checkedCount} / ${daysInMonth} ${en ? "days" : "ngày"}`}
-              sub={en ? "Checked in this month" : "Đã điểm danh trong tháng"}
-            />
+            {/* 3 thông số gọn trong 1 hàng */}
+            <div className="grid grid-cols-3 gap-2">
+              <MiniStat
+                icon={Flame}
+                tone="amber"
+                label={en ? "Streak" : "Chuỗi hiện tại"}
+                value={`${ov.streak} ${dayWord}`}
+              />
+              <MiniStat
+                icon={Trophy}
+                tone="violet"
+                label={en ? "Best" : "Kỷ lục chuỗi"}
+                value={`${ov.best_streak} ${dayWord}`}
+              />
+              <MiniStat
+                icon={CalendarDays}
+                tone="emerald"
+                label={en ? `Month ${viewM}` : `Tháng ${viewM}`}
+                value={`${checkedCount}/${daysInMonth}`}
+              />
+            </div>
 
             {/* Điều kiện + nút điểm danh */}
-            <DCard className="p-4">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                <p className="text-[18px] font-bold leading-snug">
-                  {en ? "Today's check-in requirement: complete at least " : "Điều kiện điểm danh hôm nay: Vượt tối thiểu "}
-                  <span className="text-yellow-400">{required}</span>
+            <DCard className="p-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-[14.5px] font-bold leading-snug">
+                  {en ? "Today: complete at least " : "Hôm nay: vượt tối thiểu "}
+                  <span className="text-sky-300">{required}</span>
                   {en ? " links" : " link"}
                 </p>
-                <p className="mt-3 text-[18px] font-bold text-orange-400">
-                  {Math.min(tasksToday, required)} / {required} link
+                <p className="shrink-0 text-[14.5px] font-extrabold text-sky-300 tabular-nums">
+                  {Math.min(tasksToday, required)}/{required}
                 </p>
-                <div className="mt-2.5 h-2.5 overflow-hidden rounded-full border border-white/10 bg-black/40">
-                  <div
-                    className="progress-animate h-full rounded-full bg-gradient-to-r from-yellow-400 to-orange-400"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                {!unlocked && !done && (
-                  <>
-                    <p className="mt-3 text-[16.5px] leading-6 text-slate-300">
-                      {en ? "You need " : "Bạn còn thiếu "}
-                      <span className="font-bold text-yellow-400">{required - tasksToday}</span>
-                      {en ? " more links to unlock today's check-in." : " link nữa để mở khóa điểm danh hôm nay."}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => navigate("/tasks")}
-                      className="mt-2.5 inline-flex items-center gap-1.5 text-[17px] font-bold text-yellow-400"
-                    >
-                      {en ? "Go complete links now" : "Đi vượt link ngay"} →
-                    </button>
-                  </>
-                )}
               </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="progress-animate h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              {!unlocked && !done && (
+                <p className="mt-2 text-[13px] leading-5 text-slate-400">
+                  {en ? "You need " : "Còn thiếu "}
+                  <span className="font-bold text-sky-300">{required - tasksToday}</span>
+                  {en ? " more links to unlock. " : " link nữa để mở khóa. "}
+                  <button
+                    type="button"
+                    onClick={() => navigate("/tasks")}
+                    className="font-bold text-sky-300"
+                  >
+                    {en ? "Do links now →" : "Đi vượt link →"}
+                  </button>
+                </p>
+              )}
 
               <button
                 type="button"
                 onClick={claim}
                 disabled={busy || done || !unlocked}
-                className={`mt-3 flex h-[56px] w-full items-center justify-center gap-2 rounded-2xl text-[19px] font-extrabold transition active:scale-[0.99] ${
-                  done || !unlocked
-                    ? "bg-white/10 text-slate-400"
-                    : "bg-yellow-400 text-black"
+                className={`mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[15.5px] font-extrabold transition active:scale-[0.99] ${
+                  done || !unlocked ? "bg-white/10 text-slate-400" : "bg-sky-400 text-slate-950"
                 }`}
               >
-                {busy && <Loader2 size={18} className="animate-spin" />}
+                {busy && <Loader2 size={17} className="animate-spin" />}
                 {done
                   ? en
                     ? "Checked in today"
@@ -359,98 +330,73 @@ export default function Checkin() {
                   ? `Complete ${required} links (${Math.min(tasksToday, required)}/${required})`
                   : `Cần vượt đủ ${required} link (${Math.min(tasksToday, required)}/${required})`}
               </button>
-              {msg && <p className="mt-2 text-center text-[15px] font-semibold text-yellow-300">{msg}</p>}
+              {msg && <p className="mt-2 text-center text-[13.5px] font-semibold text-sky-300">{msg}</p>}
             </DCard>
 
             {/* Lịch */}
-            <DCard className="p-4">
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-[22px] font-extrabold leading-tight">
-                  <CalendarDays size={20} className="shrink-0 text-yellow-400" />
-                  <span>
-                    {en ? "Check-in calendar" : "Lịch Điểm Danh"}
-                    <br />
-                    {en ? `Month ${viewM}/${viewY}` : `Tháng ${viewM}/${viewY}`}
-                  </span>
+            <DCard className="p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-[16px] font-extrabold leading-tight">
+                  <CalendarDays size={18} className="shrink-0 text-sky-300" />
+                  {en ? `Calendar ${viewM}/${viewY}` : `Lịch điểm danh ${viewM}/${viewY}`}
                 </h2>
-                <span className="shrink-0 rounded-2xl border border-yellow-500/50 bg-yellow-500/10 px-3 py-2 text-center text-[15px] font-bold leading-tight text-yellow-300">
-                  {en ? "Checked in:" : "Đã điểm danh:"}
-                  <br />
-                  {checkedCount}/{daysInMonth} {en ? "days" : "ngày"}
-                </span>
+                <div className="flex shrink-0 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    aria-label={en ? "Previous month" : "Tháng trước"}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/20"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    disabled={isCurrentMonth}
+                    aria-label={en ? "Next month" : "Tháng sau"}
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/20 ${
+                      isCurrentMonth ? "opacity-40" : ""
+                    }`}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
               </div>
 
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  onClick={goPrev}
-                  className="flex h-11 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-4 text-[16px] font-semibold"
-                >
-                  <ChevronLeft size={17} />
-                  {en ? "Previous" : "Tháng trước"}
-                </button>
-                <button
-                  type="button"
-                  onClick={goNext}
-                  disabled={isCurrentMonth}
-                  className={`flex h-11 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-4 text-[16px] font-semibold ${
-                    isCurrentMonth ? "text-slate-500" : ""
-                  }`}
-                >
-                  {en ? "Next" : "Tháng sau"}
-                  <ChevronRight size={17} />
-                </button>
-              </div>
-
-              <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[15px] font-bold text-slate-400">
+              <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[12.5px] font-bold text-slate-400">
                 {weekdays.map((w) => (
-                  <div key={w} className="py-1">
+                  <div key={w} className="py-0.5">
                     {w}
                   </div>
                 ))}
               </div>
-              <div className="mt-1 grid grid-cols-7 gap-1.5">{cells}</div>
+              <div className="mt-1 grid grid-cols-7 gap-1">{cells}</div>
 
-              <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-[15.5px] text-slate-300">
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 rounded border-2 border-emerald-500" />
+              <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-[12.5px] text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded border-2 border-emerald-400" />
                   {en ? "Checked in" : "Đã điểm danh"}
                 </span>
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 rounded border-2 border-yellow-400" />
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded border-2 border-sky-400" />
                   {en ? "Today" : "Hôm nay"}
                 </span>
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 rounded border-2 border-rose-500" />
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded border-2 border-rose-400" />
                   {en ? "Missed" : "Không điểm danh"}
                 </span>
               </div>
             </DCard>
 
             {/* Lưu ý */}
-            <DCard className="p-5">
-              <h3 className="text-[22px] font-extrabold text-yellow-400">
+            <DCard className="p-3.5">
+              <h3 className="text-[15px] font-extrabold text-sky-300">
                 {en ? "Check-in notes" : "Lưu ý khi điểm danh"}
               </h3>
-              <ul className="mt-3 space-y-2.5 text-[16.5px] leading-7 text-slate-200">
-                {(en
-                  ? [
-                      "Each account can check in only once per day.",
-                      `Complete at least ${required} link tasks today to unlock check-in.`,
-                      "Check in every day to keep your streak unbroken. The reward grows through a 7-day cycle.",
-                      "Days are counted in Vietnam time (GMT+7).",
-                      "The reward is added to your balance right after you tap Check in.",
-                    ]
-                  : [
-                      "Mỗi tài khoản chỉ được điểm danh 1 lần duy nhất trong mỗi ngày.",
-                      `Cần hoàn thành tối thiểu ${required} nhiệm vụ vượt link trong ngày để mở khóa điểm danh.`,
-                      "Điểm danh liên tục mỗi ngày để duy trì chuỗi ngày điểm danh không bị đứt quãng. Phần thưởng tăng dần theo chu kỳ 7 ngày.",
-                      "Hệ thống tính ngày theo khung giờ chuẩn Việt Nam.",
-                      "Phần thưởng điểm danh sẽ được cộng trực tiếp vào số dư Coin ngay sau khi bấm nhận.",
-                    ]
-                ).map((line) => (
-                  <li key={line} className="flex gap-3">
-                    <span className="mt-3 h-2 w-2 shrink-0 rounded-full bg-yellow-400" />
+              <ul className="mt-2 space-y-1.5 text-[13.5px] leading-5 text-slate-300">
+                {notes.map((line) => (
+                  <li key={line} className="flex gap-2.5">
+                    <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
                     <span>{line}</span>
                   </li>
                 ))}
