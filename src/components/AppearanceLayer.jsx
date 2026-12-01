@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { getAppearance, subscribe } from "../lib/appearance.js";
+import { getAppearance, subscribe, checkImage } from "../lib/appearance.js";
 
 /* Lớp hiển thị (không có nút): hình nền, hiệu ứng rơi, tiếng bấm.
  * Cài đặt nằm trong menu avatar / bảng Cài đặt trên thanh đầu trang (AppearanceModal). */
@@ -62,7 +62,6 @@ function FallingFx({ kinds }) {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || !kinds.length) return undefined;
-    // Người dùng đã tự bật hiệu ứng thì luôn chạy (không chặn theo chế độ "giảm chuyển động" của máy)
     const ctx = canvas.getContext("2d");
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let w = 0;
@@ -175,13 +174,92 @@ function tick() {
   } catch {}
 }
 
+/* Khi có ảnh nền: mọi thẻ/thanh thành kính tối trong suốt, chữ chuyển sáng (giống duckmoney).
+ * Không dùng backdrop-filter để khỏi lag. Bảng nổi/modal (fixed hoặc shadow-xl/2xl) dùng nền tối đặc cho dễ đọc. */
+const GLASS_CSS = `
+html.has-user-bg body { background: transparent !important; }
+html.has-user-bg [class~="min-h-screen"] { background-color: transparent !important; background-image: none !important; }
+html.has-user-bg [aria-hidden="true"].pointer-events-none.absolute { display: none !important; }
+
+html.has-user-bg header.sticky { background-color: rgb(8 12 20 / 0.55) !important; }
+html.has-user-bg .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl),
+html.has-user-bg [class*="bg-white/9"]:not(.fixed),
+html.has-user-bg [class*="bg-white/8"]:not(.fixed),
+html.has-user-bg [class*="bg-white/7"]:not(.fixed) {
+  background-color: rgb(8 12 20 / 0.5) !important;
+  border-color: rgb(255 255 255 / 0.14) !important;
+}
+html.has-user-bg .bg-white.fixed,
+html.has-user-bg .bg-white.shadow-xl,
+html.has-user-bg .bg-white.shadow-2xl {
+  background-color: rgb(15 23 42 / 0.97) !important;
+  border-color: rgb(255 255 255 / 0.14) !important;
+}
+
+html.has-user-bg .bg-slate-50, html.has-user-bg .bg-gray-50, html.has-user-bg .bg-zinc-50,
+html.has-user-bg .bg-slate-100, html.has-user-bg .bg-gray-100, html.has-user-bg .bg-zinc-100 {
+  background-color: rgb(255 255 255 / 0.07) !important;
+}
+html.has-user-bg .bg-emerald-50, html.has-user-bg .bg-teal-50, html.has-user-bg .bg-green-50,
+html.has-user-bg .bg-cyan-50, html.has-user-bg .bg-emerald-100 {
+  background-color: rgb(16 185 129 / 0.16) !important;
+}
+html.has-user-bg .bg-amber-50, html.has-user-bg .bg-yellow-50, html.has-user-bg .bg-orange-50 {
+  background-color: rgb(245 158 11 / 0.16) !important;
+}
+html.has-user-bg .bg-rose-50, html.has-user-bg .bg-red-50 {
+  background-color: rgb(244 63 94 / 0.16) !important;
+}
+html.has-user-bg .bg-sky-50, html.has-user-bg .bg-blue-50, html.has-user-bg .bg-indigo-50, html.has-user-bg .bg-violet-50 {
+  background-color: rgb(99 102 241 / 0.16) !important;
+}
+
+html.has-user-bg .border-slate-100, html.has-user-bg .border-slate-200, html.has-user-bg .border-slate-300,
+html.has-user-bg .border-gray-100, html.has-user-bg .border-gray-200, html.has-user-bg .border-zinc-200,
+html.has-user-bg .border-emerald-100, html.has-user-bg .border-emerald-200, html.has-user-bg .border-cyan-200,
+html.has-user-bg .border-t, html.has-user-bg .border-b {
+  border-color: rgb(255 255 255 / 0.14) !important;
+}
+html.has-user-bg [class*="divide-"] > :not([hidden]) ~ :not([hidden]) { border-color: rgb(255 255 255 / 0.12) !important; }
+
+html.has-user-bg .text-black, html.has-user-bg .text-slate-900, html.has-user-bg .text-slate-800,
+html.has-user-bg .text-gray-900, html.has-user-bg .text-gray-800, html.has-user-bg .text-zinc-900 { color: #f8fafc !important; }
+html.has-user-bg .text-slate-700, html.has-user-bg .text-gray-700 { color: #e2e8f0 !important; }
+html.has-user-bg .text-slate-600, html.has-user-bg .text-slate-500,
+html.has-user-bg .text-gray-600, html.has-user-bg .text-gray-500 { color: #cbd5e1 !important; }
+html.has-user-bg .text-slate-400, html.has-user-bg .text-gray-400 { color: #94a3b8 !important; }
+html.has-user-bg .text-emerald-600, html.has-user-bg .text-emerald-700, html.has-user-bg .text-emerald-800 { color: #6ee7b7 !important; }
+html.has-user-bg .text-cyan-600, html.has-user-bg .text-cyan-700 { color: #67e8f9 !important; }
+html.has-user-bg .text-sky-600, html.has-user-bg .text-sky-700, html.has-user-bg .text-blue-600 { color: #7dd3fc !important; }
+html.has-user-bg .text-amber-600, html.has-user-bg .text-amber-700 { color: #fcd34d !important; }
+html.has-user-bg .text-rose-500, html.has-user-bg .text-rose-600 { color: #fda4af !important; }
+
+html.has-user-bg input, html.has-user-bg textarea, html.has-user-bg select { color: #f8fafc !important; }
+html.has-user-bg input::placeholder, html.has-user-bg textarea::placeholder { color: #94a3b8 !important; }
+html.has-user-bg option { color: #0f172a; }
+`;
+
 export default function AppearanceLayer() {
   const { pathname } = useLocation();
   const [st, setSt] = useState(getAppearance);
+  const [bgOk, setBgOk] = useState(false);
   useEffect(() => subscribe(setSt), []);
 
+  // Chỉ bật giao diện kính khi ảnh nền tải được thật (link hỏng thì giữ giao diện bình thường)
+  useEffect(() => {
+    let alive = true;
+    setBgOk(false);
+    if (!st.bg_url) return undefined;
+    checkImage(st.bg_url).then((ok) => {
+      if (alive) setBgOk(ok);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [st.bg_url]);
+
   const off = isOff(pathname);
-  const hasBg = !off && !!st.bg_url;
+  const hasBg = !off && !!st.bg_url && bgOk;
   const kinds = off ? [] : FX_KEYS.filter((k) => st.fx[k]);
 
   useEffect(() => {
@@ -205,17 +283,7 @@ export default function AppearanceLayer() {
 
   return (
     <>
-      <style>{`
-        html.has-user-bg body { background: transparent !important; }
-        html.has-user-bg [class~="min-h-screen"] { background-color: transparent !important; background-image: none !important; }
-        /* Lớp trang trí (mảng xanh mint + lưới) ở đầu trang che mất ảnh nền */
-        html.has-user-bg [aria-hidden="true"].pointer-events-none.absolute { display: none !important; }
-        /* Thanh đầu trang: kính mờ sáng thay vì nền mint đặc */
-        html.has-user-bg header.sticky { background-color: rgb(255 255 255 / 0.85) !important; }
-        html.dark.has-user-bg header.sticky { background-color: rgb(18 26 43 / 0.85) !important; }
-        html.has-user-bg .bg-white { background-color: rgb(255 255 255 / 0.9) !important; }
-        html.dark.has-user-bg .bg-white { background-color: rgb(18 26 43 / 0.88) !important; }
-      `}</style>
+      <style>{GLASS_CSS}</style>
 
       {hasBg && (
         <div

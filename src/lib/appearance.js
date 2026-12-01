@@ -1,9 +1,6 @@
 // Cài đặt giao diện cá nhân (hình nền, hiệu ứng rơi, âm thanh) — lưu trên thiết bị của người dùng.
 const KEY = "nxx_appearance_v1";
 
-// Link file nhạc nền (mp3). Để trống thì ẩn dòng "Nhạc nền" trong cài đặt.
-export const MUSIC_URL = "";
-
 const DEFAULTS = {
   bg_url: "",
   click_sound: true,
@@ -51,11 +48,11 @@ export function isSafeImageUrl(input) {
   }
 }
 
-// Thử tải ảnh trước khi lưu để tránh lưu link hỏng.
+// Thử tải ảnh (cách tải giống hệt lúc hiển thị nền, không ép bỏ referrer).
 export function checkImage(url) {
   return new Promise((resolve) => {
     const img = new Image();
-    const timer = setTimeout(() => resolve(false), 8000);
+    const timer = setTimeout(() => resolve(false), 12000);
     img.onload = () => {
       clearTimeout(timer);
       resolve(true);
@@ -64,7 +61,6 @@ export function checkImage(url) {
       clearTimeout(timer);
       resolve(false);
     };
-    img.referrerPolicy = "no-referrer";
     img.src = url;
   });
 }

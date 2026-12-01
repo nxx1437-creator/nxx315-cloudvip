@@ -78,16 +78,17 @@ export default function AppearanceModal({ open, onClose }) {
       setMsg("Link phải bắt đầu bằng https://");
       return;
     }
+    // Lưu luôn, rồi mới kiểm tra ảnh để báo kết quả (không chặn lưu)
+    setAppearance({ bg_url: safe });
     setBusy(true);
-    setMsg("Đang kiểm tra ảnh...");
+    setMsg("Đã lưu, đang tải ảnh...");
     const ok = await checkImage(safe);
     setBusy(false);
-    if (!ok) {
-      setMsg("Không tải được ảnh từ link này");
-      return;
-    }
-    setAppearance({ bg_url: safe });
-    setMsg("Đã lưu hình nền");
+    setMsg(
+      ok
+        ? "Đã lưu hình nền"
+        : "Đã lưu nhưng không tải được ảnh này. Hãy dùng link ảnh trực tiếp: mở link ra chỉ thấy mỗi tấm ảnh, thường có đuôi .jpg .png .webp"
+    );
   };
 
   // Render ra body để không bị thanh đầu trang (có backdrop-blur) làm lệch vị trí
@@ -126,6 +127,9 @@ export default function AppearanceModal({ open, onClose }) {
             Lưu
           </button>
         </div>
+        <p className="mt-2 text-xs text-slate-400">
+          Dùng link ảnh trực tiếp (thường đuôi .jpg, .png, .webp), không phải link trang web chứa ảnh.
+        </p>
         {st.bg_url && (
           <button
             type="button"
