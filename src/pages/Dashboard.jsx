@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CheckSquare,
@@ -27,6 +27,7 @@ import useLevelProgress from "../hooks/useLevelProgress.js";
 import useHomeData from "../hooks/useHomeData.js";
 import useHomeStats from "../hooks/useHomeStats.js";
 import useHomeBg from "../hooks/useHomeBg.js";
+import { useAppTheme } from "../lib/appTheme.js";
 import BottomNav from "../components/BottomNav.jsx";
 import TopHeader from "../components/TopHeader.jsx";
 import Footer from "../components/Footer.jsx";
@@ -41,6 +42,7 @@ import EnablePushCard from "../components/home/EnablePushCard.jsx";
 import HomeBgSheet from "../components/home/HomeBgSheet.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
 import { useI18n } from "../i18n/index.js";
+import "../styles/homeTheme.css";
 
 const MILESTONES = [
   { m: 1, reward: 50 },
@@ -85,7 +87,7 @@ function Tile({ icon: Icon, title, sub, tone = "sky", onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="dcard flex items-center gap-2.5 rounded-2xl border border-white/10 bg-[#0c1219] p-3 text-left transition active:scale-[0.98]"
+      className="dcard flex items-center gap-2.5 rounded-2xl border p-3 text-left transition active:scale-[0.98]"
     >
       <span
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${TONES[tone]}`}
@@ -105,6 +107,8 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { session } = useSession();
   const user = session?.user;
+  // Giao diện trắng / đen theo cài đặt của người dùng (đổi ở trang Hồ sơ)
+  const { dark } = useAppTheme();
 
   const { profile, loading, setProfile } = useProfile();
   const { loading: lvLoading, data: lv } = useLevelProgress(user?.id);
@@ -112,30 +116,6 @@ export default function Dashboard() {
   const stats = useHomeStats(user?.id);
   const { bg, save: saveBg, remove: removeBg } = useHomeBg(user?.id);
   const [bgOpen, setBgOpen] = useState(false);
-
-  // Trang chủ luôn dùng giao diện tối; rời trang thì trả về đúng chế độ đã chọn
-  useEffect(() => {
-    const el = document.documentElement;
-    const force = () => {
-      if (!el.classList.contains("dark")) el.classList.add("dark");
-    };
-    force();
-    const mo = new MutationObserver(force);
-    mo.observe(el, { attributes: true, attributeFilter: ["class"] });
-    return () => {
-      mo.disconnect();
-      let mode = "light";
-      try {
-        mode = localStorage.getItem("theme_mode") || "light";
-      } catch {}
-      const dark =
-        mode === "dark" ||
-        (mode === "system" &&
-          window.matchMedia &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches);
-      el.classList.toggle("dark", dark);
-    };
-  }, []);
 
   const en = lang === "en";
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
@@ -170,25 +150,19 @@ export default function Dashboard() {
   const unitTask = en ? "tasks" : "lượt";
   const lbl7 = en ? "7 days" : "7 ngày";
   const lbl30 = en ? "30 days" : "30 ngày";
+  const veil = dark ? "rgba(0,0,0,.28)" : "rgba(255,255,255,.2)";
 
   return (
     <div
-      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#080c12] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-white"
+      className="duck-home relative isolate min-h-screen overflow-hidden pb-32 font-['Be_Vietnam_Pro',sans-serif]"
       style={{ "--card-a": bg ? bg.opacity / 100 : 1 }}
     >
-      <style>{`
-        .duck-home .dcard, .duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) { background-color: rgb(12 18 25 / var(--card-a, 1)) !important; border-color: rgb(255 255 255 / 0.1) !important; }
-        .duck-home .cv { content-visibility: auto; contain-intrinsic-size: auto 220px; }
-        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-        .skeleton-shimmer { background-image: linear-gradient(90deg, #1a1d24 0%, #262a33 50%, #1a1d24 100%); background-size: 200% 100%; animation: shimmer 1.5s infinite linear; }
-      `}</style>
-
       {bg && (
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 -z-10"
           style={{
-            backgroundImage: `linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),url("${bg.url}")`,
+            backgroundImage: `linear-gradient(${veil},${veil}),url("${bg.url}")`,
             backgroundSize: "cover",
             backgroundPosition: "center",
             transform: "translateZ(0)",
