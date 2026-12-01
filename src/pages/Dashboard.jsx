@@ -352,17 +352,17 @@ export default function Dashboard() {
               labelEvery={4}
             />
 
-            {/* ===== TOP NHIỆM VỤ ===== */}
+            {/* ===== TOP NHIỆM VỤ (toàn hệ thống, tính theo 7 / 30 ngày gần nhất) ===== */}
             <TopCard
               icon={Star}
-              title={en ? "Top tasks this week" : "Top Nhiệm Vụ Tuần Này"}
+              title={en ? "Top tasks – last 7 days" : "Top Nhiệm Vụ 7 Ngày Qua"}
               items={s.top_week || []}
               unit={en ? "done" : "lượt làm"}
               emptyText={stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "..."}
             />
             <TopCard
               icon={TrendingUp}
-              title={en ? "Top tasks this month" : "Top Nhiệm Vụ Tháng Này"}
+              title={en ? "Top tasks – last 30 days" : "Top Nhiệm Vụ 30 Ngày Qua"}
               items={s.top_month || []}
               unit={en ? "done" : "lượt làm"}
               emptyText={stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "..."}
