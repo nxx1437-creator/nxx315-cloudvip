@@ -5,7 +5,7 @@ export function DCard({ className = "", children, ...rest }) {
   return (
     <section
       {...rest}
-      className={`rounded-3xl border border-white/10 bg-[#0c1219] text-white ${className}`}
+      className={`dcard rounded-3xl border border-white/10 bg-[#0c1219] text-white ${className}`}
     >
       {children}
     </section>
@@ -20,7 +20,7 @@ function Head({ icon: Icon, title, badge }) {
       </span>
       <h3 className="min-w-0 flex-1 text-[17px] font-extrabold leading-tight">{title}</h3>
       {badge && (
-        <span className="shrink-0 whitespace-nowrap rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[12.5px] font-semibold text-slate-300">
+        <span className="shrink-0 whitespace-nowrap rounded-lg border border-white/15 bg-black/20 px-2.5 py-1 text-[12.5px] font-semibold text-slate-300">
           {badge}
         </span>
       )}
@@ -36,7 +36,7 @@ export function StatCard({ icon, title, badge, items }) {
         {items.map((it) => (
           <div
             key={it.label}
-            className="rounded-2xl border border-white/10 bg-white/[0.03] px-1 py-3 text-center"
+            className="rounded-2xl border border-white/10 bg-black/20 px-1 py-3 text-center"
           >
             <p className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">
               {it.label}
@@ -84,13 +84,13 @@ export function LineCard({ id, icon, title, badge, data, labelEvery = 1 }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.35" />
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.3" />
             <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#ffffff" strokeOpacity="0.08" />
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#ffffff" strokeOpacity="0.1" />
             <text x={L - 6} y={y(v) + 3} fontSize="9" fill="#94a3b8" textAnchor="end">
               {v}
             </text>
@@ -101,7 +101,7 @@ export function LineCard({ id, icon, title, badge, data, labelEvery = 1 }) {
           <path d={line} fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
         )}
         {pts.map(([px, py], i) => (
-          <circle key={i} cx={px} cy={py} r={i === pts.length - 1 ? 4 : 2.6} fill="#22d3ee" />
+          <circle key={i} cx={px} cy={py} r={i === pts.length - 1 ? 4 : 2.6} fill="#38bdf8" />
         ))}
         {data.map((p, i) =>
           i % labelEvery === 0 ? (
@@ -116,7 +116,7 @@ export function LineCard({ id, icon, title, badge, data, labelEvery = 1 }) {
 }
 
 const RANK = [
-  "bg-gradient-to-br from-sky-400 to-cyan-400 text-slate-950",
+  "bg-sky-400 text-slate-950",
   "bg-slate-300 text-slate-950",
   "bg-teal-600 text-white",
   "bg-white/10 text-slate-300",
@@ -138,7 +138,7 @@ export function TopCard({ icon: Icon, title, items, unit, emptyText }) {
         {items.map((it, i) => (
           <div
             key={it.name}
-            className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5"
+            className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-2.5"
           >
             <span
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-black ${RANK[i] || RANK[4]}`}
@@ -149,7 +149,7 @@ export function TopCard({ icon: Icon, title, items, unit, emptyText }) {
               <p className="truncate text-[15px] font-bold">{it.name}</p>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300"
+                  className="h-full rounded-full bg-sky-400"
                   style={{ width: `${Math.round((it.n / max) * 100)}%` }}
                 />
               </div>

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CheckSquare,
@@ -19,12 +19,14 @@ import {
   TrendingUp,
   BarChart3,
   ChevronRight,
+  ImagePlus,
 } from "lucide-react";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
 import useLevelProgress from "../hooks/useLevelProgress.js";
 import useHomeData from "../hooks/useHomeData.js";
 import useHomeStats from "../hooks/useHomeStats.js";
+import useHomeBg from "../hooks/useHomeBg.js";
 import BottomNav from "../components/BottomNav.jsx";
 import TopHeader from "../components/TopHeader.jsx";
 import Footer from "../components/Footer.jsx";
@@ -36,6 +38,7 @@ import { LevelCard, ReferralCard } from "../components/home/HomeLevelReferral.js
 import { Avatar, Panel, MilestoneRow } from "../components/home/HomeUI.jsx";
 import CheckinCard from "../components/home/CheckinCard.jsx";
 import EnablePushCard from "../components/home/EnablePushCard.jsx";
+import HomeBgSheet from "../components/home/HomeBgSheet.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
 import { useI18n } from "../i18n/index.js";
 
@@ -45,9 +48,17 @@ const MILESTONES = [
   { m: 10, reward: 400 },
 ];
 
+const TONES = {
+  sky: "border-sky-400/40 bg-sky-400/10 text-sky-300",
+  violet: "border-violet-400/40 bg-violet-400/10 text-violet-300",
+  amber: "border-amber-400/40 bg-amber-400/10 text-amber-300",
+  emerald: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
+  rose: "border-rose-400/40 bg-rose-400/10 text-rose-300",
+};
+
 function Chip({ children }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[13px] font-semibold text-slate-200">
+    <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/20 px-2.5 py-1 text-[13px] font-semibold text-slate-200">
       {children}
     </span>
   );
@@ -69,14 +80,16 @@ function InfoRow({ icon: Icon, label, children, onClick }) {
   );
 }
 
-function Tile({ icon: Icon, title, sub, onClick }) {
+function Tile({ icon: Icon, title, sub, tone = "sky", onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-[#0c1219] p-3 text-left transition active:scale-[0.98]"
+      className="dcard flex items-center gap-2.5 rounded-2xl border border-white/10 bg-[#0c1219] p-3 text-left transition active:scale-[0.98]"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-400/10 text-sky-300">
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${TONES[tone]}`}
+      >
         <Icon size={20} />
       </span>
       <span className="min-w-0 flex-1">
@@ -97,6 +110,8 @@ export default function Dashboard() {
   const { loading: lvLoading, data: lv } = useLevelProgress(user?.id);
   const { claimingMilestone, handleClaimMilestone } = useHomeData(user, setProfile, t);
   const stats = useHomeStats(user?.id);
+  const { bg, save: saveBg, remove: removeBg } = useHomeBg(user?.id);
+  const [bgOpen, setBgOpen] = useState(false);
 
   // Trang chủ luôn dùng giao diện tối; rời trang thì trả về đúng chế độ đã chọn
   useEffect(() => {
@@ -155,21 +170,29 @@ export default function Dashboard() {
   const unitTask = en ? "tasks" : "lượt";
 
   return (
-    <div className="duck-home relative min-h-screen overflow-hidden bg-[#080c12] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-white">
+    <div
+      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#080c12] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-white"
+      style={{ "--card-a": bg ? bg.opacity / 100 : 1 }}
+    >
       <style>{`
-        .duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) { background-color: #0c1219 !important; border-color: rgb(255 255 255 / 0.1) !important; }
+        .duck-home .dcard, .duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) { background-color: rgb(12 18 25 / var(--card-a, 1)) !important; border-color: rgb(255 255 255 / 0.1) !important; }
         .duck-home .cv { content-visibility: auto; contain-intrinsic-size: auto 220px; }
         @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
         .skeleton-shimmer { background-image: linear-gradient(90deg, #1a1d24 0%, #262a33 50%, #1a1d24 100%); background-size: 200% 100%; animation: shimmer 1.5s infinite linear; }
       `}</style>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px]"
-        style={{
-          background:
-            "radial-gradient(520px 300px at 85% 0,rgba(56,189,248,.14),transparent 70%),radial-gradient(420px 260px at 0 25%,rgba(20,184,166,.10),transparent 70%)",
-        }}
-      />
+
+      {bg && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10"
+          style={{
+            backgroundImage: `linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),url("${bg.url}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            transform: "translateZ(0)",
+          }}
+        />
+      )}
 
       <TopHeader />
 
@@ -179,8 +202,17 @@ export default function Dashboard() {
         {!loading && (
           <>
             {/* ===== HỒ SƠ ===== */}
-            <DCard className="p-4">
-              <div className="flex items-center gap-3.5">
+            <DCard className="relative p-4">
+              <button
+                type="button"
+                onClick={() => setBgOpen(true)}
+                aria-label={en ? "Change background" : "Đổi hình nền"}
+                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-black/30 text-slate-200 active:scale-95"
+              >
+                <ImagePlus size={18} />
+              </button>
+
+              <div className="flex items-center gap-3.5 pr-10">
                 <Avatar
                   src={avatarUrl}
                   name={displayName}
@@ -225,7 +257,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => navigate("/tasks")}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-300 py-3 text-[16px] font-extrabold text-slate-950 transition active:scale-[0.98]"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-400 py-3 text-[16px] font-extrabold text-slate-950 transition active:scale-[0.98]"
                 >
                   <ListChecks size={19} strokeWidth={2.4} />
                   {en ? "Do tasks" : "Làm nhiệm vụ"}
@@ -251,7 +283,7 @@ export default function Dashboard() {
                       {t("dash.days")})
                     </span>
                   ) : (
-                    <span className="text-sky-300">
+                    <span className="text-amber-300">
                       {en ? "Not claimed – claim now!" : "Chưa nhận – Nhận ngay!"} (
                       {en ? "streak" : "Chuỗi"} {s.checkin_streak} {t("dash.days")})
                     </span>
@@ -269,14 +301,14 @@ export default function Dashboard() {
 
             {/* ===== LỐI TẮT ===== */}
             <div className="grid grid-cols-2 gap-2.5">
-              <Tile icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm Coin"} onClick={() => navigate("/tasks")} />
-              <Tile icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Daily bonus" : "Thưởng ngày"} onClick={() => goto("moc-thuong")} />
-              <Tile icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep streak" : "Giữ chuỗi"} onClick={() => goto("diem-danh")} />
-              <Tile icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
-              <Tile icon={Wallet} title={en ? "Wallet" : "Ví"} sub={en ? "Withdraw" : "Nạp và rút"} onClick={() => navigate("/wallet")} />
-              <Tile icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
-              <Tile icon={Gamepad2} title={en ? "Mini games" : "Mini Game"} sub={t("dash.turns", { n: profile?.game_tickets || 0 })} onClick={() => navigate("/minigames")} />
-              <Tile icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Khi cần giúp"} onClick={() => navigate("/contact")} />
+              <Tile tone="sky" icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm Coin"} onClick={() => navigate("/tasks")} />
+              <Tile tone="violet" icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Daily bonus" : "Thưởng ngày"} onClick={() => goto("moc-thuong")} />
+              <Tile tone="amber" icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep streak" : "Giữ chuỗi"} onClick={() => goto("diem-danh")} />
+              <Tile tone="emerald" icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
+              <Tile tone="sky" icon={Wallet} title={en ? "Wallet" : "Ví"} sub={en ? "Withdraw" : "Nạp và rút"} onClick={() => navigate("/wallet")} />
+              <Tile tone="rose" icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
+              <Tile tone="violet" icon={Gamepad2} title={en ? "Mini games" : "Mini Game"} sub={t("dash.turns", { n: profile?.game_tickets || 0 })} onClick={() => navigate("/minigames")} />
+              <Tile tone="sky" icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Khi cần giúp"} onClick={() => navigate("/contact")} />
             </div>
 
             {/* ===== LƯỢT HOÀN THÀNH ===== */}
@@ -382,6 +414,15 @@ export default function Dashboard() {
 
       {!loading && <Footer />}
       <BottomNav />
+
+      <HomeBgSheet
+        open={bgOpen}
+        onClose={() => setBgOpen(false)}
+        bg={bg}
+        onSave={saveBg}
+        onRemove={removeBg}
+        en={en}
+      />
     </div>
   );
 }
