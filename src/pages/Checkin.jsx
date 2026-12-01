@@ -21,8 +21,6 @@ import "../styles/homeTheme.css";
 
 // Lịch sử từng ngày chỉ được ghi từ ngày này; ngày trước đó không tô đỏ để khỏi báo sai
 const TRACK_START = "2026-12-01";
-// Tỉ giá hiển thị: 1 DC = 25đ
-const DC_RATE = 25;
 const pad = (n) => String(n).padStart(2, "0");
 const vnToday = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -127,7 +125,6 @@ export default function Checkin() {
   const pct = Math.min(100, Math.round((Math.min(tasksToday, required) / required) * 100));
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
   const dayWord = en ? "days" : "ngày";
-  const coins = Number(profile?.coins || 0);
 
   const claim = async () => {
     if (busy || done || !unlocked) return;
@@ -137,7 +134,7 @@ export default function Checkin() {
       const { data, error } = await supabase.rpc("claim_daily_checkin");
       if (error) throw error;
       if (data?.success) {
-        setMsg(`+${fmt(data.reward)} DC`);
+        setMsg(`+${fmt(data.reward)} Coin`);
         setProfile((p) => ({ ...p, coins: (p?.coins || 0) + data.reward }));
         await load();
       } else {
@@ -198,14 +195,14 @@ export default function Checkin() {
         `Complete at least ${required} link tasks today to unlock check-in.`,
         "Check in every day to keep your streak unbroken.",
         "Days are counted in Vietnam standard time.",
-        "The check-in reward is added directly to your Duck Coin balance right after you claim it.",
+        "The check-in reward is added directly to your Coin balance right after you claim it.",
       ]
     : [
         "Mỗi tài khoản chỉ được điểm danh 1 lần duy nhất trong mỗi ngày.",
         `Cần hoàn thành tối thiểu ${required} nhiệm vụ vượt link trong ngày để mở khóa điểm danh.`,
         "Điểm danh liên tục mỗi ngày để duy trì chuỗi ngày điểm danh không bị đứt quãng.",
         "Hệ thống tính ngày theo khung giờ chuẩn Việt Nam.",
-        "Phần thưởng điểm danh sẽ được cộng trực tiếp vào số dư Duck Coin ngay sau khi bấm nhận.",
+        "Phần thưởng điểm danh sẽ được cộng trực tiếp vào số dư Coin ngay sau khi bấm nhận.",
       ];
 
   return (
@@ -235,8 +232,8 @@ export default function Checkin() {
           </h1>
           <p className="mt-1.5 text-[15px] leading-6 text-slate-400">
             {en
-              ? "Check in every day to keep your streak and earn more Duck Coin"
-              : "Thực hiện điểm danh mỗi ngày để giữ chuỗi và tích lũy thêm Duck Coin"}
+              ? "Check in every day to keep your streak and earn more Coin"
+              : "Thực hiện điểm danh mỗi ngày để giữ chuỗi và tích lũy thêm Coin"}
           </p>
         </div>
 
@@ -247,15 +244,15 @@ export default function Checkin() {
           </p>
           <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span className="text-[30px] font-black leading-tight text-yellow-400 tabular-nums">
-              {fmt(coins)}
-              <span className="ml-1.5">DC</span>
+              {fmt(profile?.coins)}
+              <span className="ml-1.5 text-[20px] font-extrabold">Coin</span>
             </span>
             <span className="text-[15px] text-slate-400">
-              (~{fmt(coins * DC_RATE)} {en ? "VND" : "VNĐ"})
+              (~{fmt(profile?.coins)} {en ? "VND" : "VNĐ"})
             </span>
           </p>
           <div className="mt-3 inline-flex rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-[14px] font-bold">
-            {en ? `Rate: 1 DC = ${DC_RATE}đ` : `Tỉ giá: 1 DC = ${DC_RATE}đ`}
+            {en ? "Rate: 1 Coin = 1đ" : "Tỉ giá: 1 Coin = 1đ"}
           </div>
         </Card>
 
@@ -354,8 +351,8 @@ export default function Checkin() {
                     : "Đã điểm danh hôm nay"
                   : unlocked
                   ? en
-                    ? `Check in +${fmt(ov.next_reward)} DC`
-                    : `Điểm danh +${fmt(ov.next_reward)} DC`
+                    ? `Check in +${fmt(ov.next_reward)} Coin`
+                    : `Điểm danh +${fmt(ov.next_reward)} Coin`
                   : en
                   ? `Complete ${required} links (${Math.min(tasksToday, required)}/${required})`
                   : `Cần vượt đủ ${required} link (${Math.min(tasksToday, required)}/${required})`}
