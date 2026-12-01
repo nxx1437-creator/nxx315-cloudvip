@@ -27,6 +27,7 @@ import MaintenanceGate from "./components/MaintenanceGate.jsx";
  * LAZY IMPORTS
  * =======================================================*/
 const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
+const Checkin = lazy(() => import("./pages/Checkin.jsx"));
 const Tasks = lazy(() => import("./pages/Tasks.jsx"));
 const Store = lazy(() => import("./pages/Store.jsx"));
 const ProfilePage = lazy(() => import("./pages/Profile.jsx"));
@@ -139,6 +140,7 @@ export default function App() {
                 <Route path="/level" element={<ProtectedRoute><Level /></ProtectedRoute>} />
                 <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
                 <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/checkin" element={<ProtectedRoute><Checkin /></ProtectedRoute>} />
                 <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
                 <Route path="/store" element={<ProtectedRoute><Store /></ProtectedRoute>} />
                 <Route path="/videos" element={<ProtectedRoute><Videos /></ProtectedRoute>} />
