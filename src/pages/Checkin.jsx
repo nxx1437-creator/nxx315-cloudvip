@@ -21,40 +21,42 @@ import "../styles/homeTheme.css";
 
 // Lịch sử từng ngày chỉ được ghi từ ngày này; ngày trước đó không tô đỏ để khỏi báo sai
 const TRACK_START = "2026-12-01";
+// Tỉ giá hiển thị: 1 DC = 25đ
+const DC_RATE = 25;
 const pad = (n) => String(n).padStart(2, "0");
 const vnToday = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
 
-// Màu theo bảng màu của web (xanh da trời là màu chính)
+// Màu từng thẻ thống kê: cam (chuỗi), vàng (kỷ lục), xanh lá (tháng)
 const TONES = {
-  sky: "border-sky-400/40 bg-sky-400/10 text-sky-300",
-  violet: "border-violet-400/40 bg-violet-400/10 text-violet-300",
-  emerald: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
+  flame: "border-amber-500/50 bg-amber-500/15 text-amber-400",
+  trophy: "border-yellow-500/40 bg-yellow-500/15 text-yellow-400",
+  calendar: "border-emerald-500/40 bg-emerald-500/15 text-emerald-400",
 };
 
-// Thẻ bo góc vừa phải (màu nền/viền lấy từ src/styles/homeTheme.css)
+// Thẻ bo góc (màu nền/viền lấy từ src/styles/homeTheme.css)
 function Card({ className = "", children }) {
   return <section className={`dcard rounded-2xl border ${className}`}>{children}</section>;
 }
 
 function StatRow({ icon: Icon, tone, label, value, sub, highlight }) {
   return (
-    <Card className="relative flex items-center gap-3.5 px-4 py-3">
+    <Card className="relative flex items-center gap-3.5 px-4 py-3.5">
       {highlight && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-2xl border border-sky-400/40 bg-gradient-to-r from-sky-400/15 via-transparent to-transparent"
+          className="pointer-events-none absolute inset-0 rounded-2xl border border-amber-500/60 bg-gradient-to-r from-amber-500/20 via-transparent to-transparent"
         />
       )}
       <span
-        className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${TONES[tone]}`}
+        className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${TONES[tone]}`}
       >
-        <Icon size={22} />
+        <Icon size={24} />
       </span>
       <div className="relative min-w-0">
-        <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <p className="text-[21px] font-extrabold leading-snug tabular-nums">{value}</p>
-        <p className="text-[12.5px] leading-4 text-slate-400">{sub}</p>
+        <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="text-[22px] font-extrabold leading-snug tabular-nums">{value}</p>
+        <p className="text-[13px] leading-4 text-slate-400">{sub}</p>
       </div>
     </Card>
   );
@@ -125,6 +127,7 @@ export default function Checkin() {
   const pct = Math.min(100, Math.round((Math.min(tasksToday, required) / required) * 100));
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
   const dayWord = en ? "days" : "ngày";
+  const coins = Number(profile?.coins || 0);
 
   const claim = async () => {
     if (busy || done || !unlocked) return;
@@ -134,7 +137,7 @@ export default function Checkin() {
       const { data, error } = await supabase.rpc("claim_daily_checkin");
       if (error) throw error;
       if (data?.success) {
-        setMsg(`+${fmt(data.reward)} Coin`);
+        setMsg(`+${fmt(data.reward)} DC`);
         setProfile((p) => ({ ...p, coins: (p?.coins || 0) + data.reward }));
         await load();
       } else {
@@ -157,22 +160,23 @@ export default function Checkin() {
     const future = ds > today;
     const missed = !checked && !isToday && !future && ds >= TRACK_START;
 
-    let cls = "border-white/10 bg-black/20";
-    if (checked) cls = "border-emerald-400/40 bg-emerald-400/10";
-    else if (missed) cls = "border-rose-400/40 bg-rose-400/10";
-    if (isToday) cls = `border-sky-400 ${checked ? "bg-emerald-400/10" : "bg-sky-400/10"}`;
-    if (future) cls += " opacity-60";
+    let cls = "border-white/10 bg-black/30";
+    if (checked) cls = "border-emerald-500/50 bg-emerald-500/10";
+    else if (missed) cls = "border-rose-500/50 bg-rose-500/10";
+    if (isToday) cls = `border-yellow-400 ${checked ? "bg-emerald-500/10" : "bg-yellow-400/10"}`;
 
     cells.push(
       <div
         key={d}
-        className={`flex h-[54px] flex-col items-center justify-between rounded-xl border py-1.5 ${cls}`}
+        className={`flex h-[58px] flex-col items-center justify-between rounded-xl border py-1.5 ${cls} ${
+          isToday ? "border-2" : ""
+        }`}
       >
-        <span className="text-[15px] font-bold leading-none">{d}</span>
+        <span className="text-[16px] font-bold leading-none">{d}</span>
         {checked ? (
           <Check size={14} className="text-emerald-400" strokeWidth={3} />
         ) : isToday ? (
-          <span className="rounded-md bg-sky-400/10 px-1 text-center text-[9.5px] font-bold leading-[13px] text-sky-300">
+          <span className="rounded-lg bg-yellow-400/15 px-1.5 py-0.5 text-center text-[10px] font-bold leading-[12px] text-yellow-400">
             {en ? "Today" : "Hôm nay"}
           </span>
         ) : (
@@ -192,16 +196,16 @@ export default function Checkin() {
     ? [
         "Each account can check in only once per day.",
         `Complete at least ${required} link tasks today to unlock check-in.`,
-        "Check in daily to keep your streak. The reward grows through a 7-day cycle.",
-        "Days are counted in Vietnam time (GMT+7).",
-        "The reward is added to your balance right after you tap Check in.",
+        "Check in every day to keep your streak unbroken.",
+        "Days are counted in Vietnam standard time.",
+        "The check-in reward is added directly to your Duck Coin balance right after you claim it.",
       ]
     : [
         "Mỗi tài khoản chỉ được điểm danh 1 lần duy nhất trong mỗi ngày.",
         `Cần hoàn thành tối thiểu ${required} nhiệm vụ vượt link trong ngày để mở khóa điểm danh.`,
-        "Điểm danh liên tục mỗi ngày để giữ chuỗi. Phần thưởng tăng dần theo chu kỳ 7 ngày.",
-        "Hệ thống tính ngày theo giờ Việt Nam (GMT+7).",
-        "Phần thưởng được cộng thẳng vào số dư Coin ngay sau khi bấm nhận.",
+        "Điểm danh liên tục mỗi ngày để duy trì chuỗi ngày điểm danh không bị đứt quãng.",
+        "Hệ thống tính ngày theo khung giờ chuẩn Việt Nam.",
+        "Phần thưởng điểm danh sẽ được cộng trực tiếp vào số dư Duck Coin ngay sau khi bấm nhận.",
       ];
 
   return (
@@ -224,34 +228,34 @@ export default function Checkin() {
 
       <TopHeader />
 
-      <main className="relative mx-auto max-w-md space-y-2.5 px-2.5 py-3 md:max-w-3xl">
+      <main className="relative mx-auto max-w-md space-y-3 px-2.5 py-3 md:max-w-3xl">
         <div className="px-1.5 pb-0.5 pt-1">
-          <h1 className="text-[24px] font-extrabold leading-tight">
+          <h1 className="text-[28px] font-extrabold leading-tight">
             {en ? "Daily Check-in" : "Điểm Danh Hàng Ngày"}
           </h1>
-          <p className="mt-1 text-[13px] leading-5 text-slate-400">
+          <p className="mt-1.5 text-[15px] leading-6 text-slate-400">
             {en
-              ? "Check in every day to keep your streak and earn more Coin"
-              : "Điểm danh mỗi ngày để giữ chuỗi và nhận thêm Coin"}
+              ? "Check in every day to keep your streak and earn more Duck Coin"
+              : "Thực hiện điểm danh mỗi ngày để giữ chuỗi và tích lũy thêm Duck Coin"}
           </p>
         </div>
 
         {/* Số dư */}
-        <Card className="px-4 py-3.5">
-          <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
+        <Card className="px-4 py-4">
+          <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
             {en ? "Current balance" : "Số dư hiện tại"}
           </p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[26px] font-black leading-tight text-sky-300 tabular-nums">
-              {fmt(profile?.coins)}
-              <span className="ml-1.5 text-[18px] font-extrabold">Coin</span>
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-[30px] font-black leading-tight text-yellow-400 tabular-nums">
+              {fmt(coins)}
+              <span className="ml-1.5">DC</span>
             </span>
-            <span className="text-[13px] text-slate-400">
-              (~{fmt(profile?.coins)} {en ? "VND" : "VNĐ"})
+            <span className="text-[15px] text-slate-400">
+              (~{fmt(coins * DC_RATE)} {en ? "VND" : "VNĐ"})
             </span>
           </p>
-          <div className="mt-2.5 inline-flex rounded-xl border border-white/15 bg-black/20 px-3 py-1.5 text-[13px] font-bold">
-            {en ? "Rate: 1 Coin = 1đ" : "Tỉ giá: 1 Coin = 1đ"}
+          <div className="mt-3 inline-flex rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-[14px] font-bold">
+            {en ? `Rate: 1 DC = ${DC_RATE}đ` : `Tỉ giá: 1 DC = ${DC_RATE}đ`}
           </div>
         </Card>
 
@@ -266,7 +270,7 @@ export default function Checkin() {
             <StatRow
               highlight
               icon={Flame}
-              tone="sky"
+              tone="flame"
               label={en ? "Current streak" : "Chuỗi hiện tại"}
               value={`${ov.streak} ${dayWord}`}
               sub={
@@ -281,47 +285,51 @@ export default function Checkin() {
             />
             <StatRow
               icon={Trophy}
-              tone="violet"
+              tone="trophy"
               label={en ? "Best streak" : "Kỷ lục chuỗi"}
               value={`${ov.best_streak} ${dayWord}`}
               sub={en ? "Your longest streak" : "Chuỗi dài nhất của bạn"}
             />
             <StatRow
               icon={CalendarDays}
-              tone="emerald"
+              tone="calendar"
               label={en ? `Month ${viewM}/${viewY}` : `Tháng ${viewM}/${viewY}`}
               value={`${checkedCount} / ${daysInMonth} ${dayWord}`}
               sub={en ? "Checked in this month" : "Đã điểm danh trong tháng"}
             />
 
             {/* Điều kiện + nút điểm danh */}
-            <Card className="p-3">
-              <div className="rounded-xl border border-white/10 bg-black/20 p-3.5">
-                <p className="text-[14px] font-bold leading-snug">
-                  {en ? "Today's check-in requirement: complete at least " : "Điều kiện điểm danh hôm nay: Vượt tối thiểu "}
-                  <span className="text-sky-300">{required}</span>
+            <Card className="p-3.5">
+              <div className="rounded-xl border border-white/10 bg-black/30 p-4">
+                <p className="text-[16px] font-bold leading-snug">
+                  {en
+                    ? "Today's check-in requirement: complete at least "
+                    : "Điều kiện điểm danh hôm nay: Vượt tối thiểu "}
+                  <span className="text-yellow-400">{required}</span>
                   {en ? " links" : " link"}
                 </p>
-                <p className="mt-2 text-[14px] font-bold text-sky-300">
+                <p className="mt-2.5 text-[16px] font-bold text-amber-400">
                   {Math.min(tasksToday, required)} / {required} link
                 </p>
-                <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-white/10">
+                <div className="mt-2.5 h-[9px] overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="progress-animate h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300"
+                    className="progress-animate h-full rounded-full bg-gradient-to-r from-yellow-400 to-amber-500"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
                 {!unlocked && !done && (
                   <>
-                    <p className="mt-2.5 text-[13px] leading-5 text-slate-400">
+                    <p className="mt-3 text-[15px] leading-6 text-slate-400">
                       {en ? "You need " : "Bạn còn thiếu "}
-                      <span className="font-bold text-sky-300">{required - tasksToday}</span>
-                      {en ? " more links to unlock today's check-in." : " link nữa để mở khóa điểm danh hôm nay."}
+                      <span className="font-bold text-yellow-400">{required - tasksToday}</span>
+                      {en
+                        ? " more links to unlock today's check-in."
+                        : " link nữa để mở khóa điểm danh hôm nay."}
                     </p>
                     <button
                       type="button"
                       onClick={() => navigate("/tasks")}
-                      className="mt-1 text-[13.5px] font-bold text-sky-300"
+                      className="mt-1.5 text-[15px] font-bold text-yellow-400"
                     >
                       {en ? "Go do links now →" : "Đi vượt link ngay →"}
                     </button>
@@ -333,8 +341,10 @@ export default function Checkin() {
                 type="button"
                 onClick={claim}
                 disabled={busy || done || !unlocked}
-                className={`mt-2.5 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-extrabold transition active:scale-[0.99] ${
-                  done || !unlocked ? "bg-white/10 text-slate-400" : "bg-sky-400 text-slate-950"
+                className={`mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[17px] font-extrabold transition active:scale-[0.99] ${
+                  done || !unlocked
+                    ? "bg-white/10 text-slate-400"
+                    : "bg-yellow-400 text-slate-950"
                 }`}
               >
                 {busy && <Loader2 size={16} className="animate-spin" />}
@@ -344,89 +354,91 @@ export default function Checkin() {
                     : "Đã điểm danh hôm nay"
                   : unlocked
                   ? en
-                    ? `Check in +${fmt(ov.next_reward)} Coin`
-                    : `Điểm danh +${fmt(ov.next_reward)} Coin`
+                    ? `Check in +${fmt(ov.next_reward)} DC`
+                    : `Điểm danh +${fmt(ov.next_reward)} DC`
                   : en
                   ? `Complete ${required} links (${Math.min(tasksToday, required)}/${required})`
                   : `Cần vượt đủ ${required} link (${Math.min(tasksToday, required)}/${required})`}
               </button>
-              {msg && <p className="mt-2 text-center text-[13px] font-semibold text-sky-300">{msg}</p>}
+              {msg && (
+                <p className="mt-2 text-center text-[13px] font-semibold text-yellow-400">{msg}</p>
+              )}
             </Card>
 
             {/* Lịch */}
-            <Card className="p-3.5">
+            <Card className="p-4">
               <div className="flex items-start justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-[17px] font-extrabold leading-snug">
-                  <CalendarDays size={18} className="shrink-0 text-sky-300" />
+                <h2 className="flex items-center gap-2.5 text-[21px] font-extrabold leading-snug">
+                  <CalendarDays size={18} className="shrink-0 text-yellow-400" />
                   <span>
                     {en ? "Check-in calendar" : "Lịch Điểm Danh"}
                     <br />
                     {en ? `Month ${viewM}/${viewY}` : `Tháng ${viewM}/${viewY}`}
                   </span>
                 </h2>
-                <span className="shrink-0 rounded-xl border border-sky-400/40 bg-sky-400/10 px-2.5 py-1 text-center text-[12px] font-bold leading-snug text-sky-300">
+                <span className="shrink-0 rounded-2xl border border-yellow-500/40 bg-yellow-500/10 px-3 py-1.5 text-center text-[14px] font-bold leading-snug text-yellow-400">
                   {en ? "Checked in:" : "Đã điểm danh:"}
                   <br />
                   {checkedCount}/{daysInMonth} {dayWord}
                 </span>
               </div>
 
-              <div className="mt-2.5 flex gap-2">
+              <div className="mt-3 flex gap-2.5">
                 <button
                   type="button"
                   onClick={goPrev}
-                  className="flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-black/20 px-3 text-[13px] font-semibold"
+                  className="flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-black/30 px-4 text-[16px] font-semibold"
                 >
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={16} />
                   {en ? "Previous" : "Tháng trước"}
                 </button>
                 <button
                   type="button"
                   onClick={goNext}
                   disabled={isCurrentMonth}
-                  className={`flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-black/20 px-3 text-[13px] font-semibold ${
-                    isCurrentMonth ? "opacity-40" : ""
+                  className={`flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-black/30 px-4 text-[16px] font-semibold ${
+                    isCurrentMonth ? "text-slate-500 opacity-60" : ""
                   }`}
                 >
                   {en ? "Next" : "Tháng sau"}
-                  <ChevronRight size={14} />
+                  <ChevronRight size={16} />
                 </button>
               </div>
 
-              <div className="mt-3 grid grid-cols-7 gap-1.5 text-center text-[12px] font-bold text-slate-400">
+              <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[14px] font-bold text-slate-400">
                 {weekdays.map((w) => (
-                  <div key={w} className="py-0.5">
+                  <div key={w} className="py-1">
                     {w}
                   </div>
                 ))}
               </div>
               <div className="mt-1 grid grid-cols-7 gap-1.5">{cells}</div>
 
-              <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-[12.5px] text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-[4px] border-2 border-emerald-400" />
+              <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-white/10 pt-4 text-[15px] text-slate-300">
+                <span className="flex items-center gap-2">
+                  <span className="h-3.5 w-3.5 rounded-[4px] border-2 border-emerald-500" />
                   {en ? "Checked in" : "Đã điểm danh"}
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-[4px] border-2 border-sky-400" />
+                <span className="flex items-center gap-2">
+                  <span className="h-3.5 w-3.5 rounded-[4px] border-2 border-yellow-400" />
                   {en ? "Today" : "Hôm nay"}
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-[4px] border-2 border-rose-400" />
+                <span className="flex items-center gap-2">
+                  <span className="h-3.5 w-3.5 rounded-[4px] border-2 border-rose-500" />
                   {en ? "Missed" : "Không điểm danh"}
                 </span>
               </div>
             </Card>
 
             {/* Lưu ý */}
-            <Card className="px-4 py-3.5">
-              <h3 className="text-[17px] font-extrabold text-sky-300">
+            <Card className="px-4 py-4">
+              <h3 className="text-[21px] font-extrabold text-yellow-400">
                 {en ? "Check-in notes" : "Lưu ý khi điểm danh"}
               </h3>
-              <ul className="mt-2 space-y-1.5 text-[13.5px] leading-[22px] text-slate-300">
+              <ul className="mt-3 space-y-2 text-[16px] leading-[24px] text-slate-300">
                 {notes.map((line) => (
-                  <li key={line} className="flex gap-2.5">
-                    <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+                  <li key={line} className="flex gap-3">
+                    <span className="mt-[10px] h-2 w-2 shrink-0 rounded-full bg-yellow-400" />
                     <span>{line}</span>
                   </li>
                 ))}
