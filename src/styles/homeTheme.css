@@ -1,0 +1,136 @@
+/* =====================================================================
+ * Giao diện TRẮNG / ĐEN cho trang chủ (Dashboard).
+ * Theo cài đặt chung của web: <html> có class "dark" là giao diện đen,
+ * không có là giao diện trắng (xem src/lib/appTheme.js).
+ * Mặc định ở đây là TRẮNG; phần html.dark bên dưới giữ nguyên giao diện đen cũ.
+ * =====================================================================*/
+
+.duck-home {
+  background-color: #f3f6fa;
+  color: #0f172a;
+}
+html.dark .duck-home {
+  background-color: #080c12;
+  color: #ffffff;
+}
+
+.duck-home .cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+
+/* ---------- Thẻ ---------- */
+.duck-home .dcard {
+  background-color: rgb(255 255 255 / var(--card-a, 1)) !important;
+  border-color: rgb(15 23 42 / 0.1);
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 14px rgb(15 23 42 / 0.04);
+}
+.duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) {
+  background-color: rgb(255 255 255 / var(--card-a, 1)) !important;
+}
+html.dark .duck-home .dcard,
+html.dark .duck-home .bg-white:not(.fixed):not(.shadow-xl):not(.shadow-2xl) {
+  background-color: rgb(12 18 25 / var(--card-a, 1)) !important;
+  border-color: rgb(255 255 255 / 0.1) !important;
+}
+html.dark .duck-home .dcard {
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* ---------- Màu chữ / nền phụ trong thẻ (chỉ khi giao diện TRẮNG) ---------- */
+html:not(.dark) .duck-home .dcard .text-slate-200,
+html:not(.dark) .duck-home .dcard .text-slate-300 {
+  color: #334155;
+}
+html:not(.dark) .duck-home .dcard .text-slate-400,
+html:not(.dark) .duck-home .dcard .text-slate-500 {
+  color: #64748b;
+}
+html:not(.dark) .duck-home .dcard .text-sky-300 {
+  color: #0284c7;
+}
+html:not(.dark) .duck-home .dcard .text-amber-300 {
+  color: #b45309;
+}
+html:not(.dark) .duck-home .dcard .text-emerald-400 {
+  color: #059669;
+}
+html:not(.dark) .duck-home .dcard .text-violet-300 {
+  color: #7c3aed;
+}
+html:not(.dark) .duck-home .dcard .text-rose-300 {
+  color: #e11d48;
+}
+html:not(.dark) .duck-home .dcard .bg-black\/20,
+html:not(.dark) .duck-home .dcard .bg-black\/30 {
+  background-color: rgb(15 23 42 / 0.045);
+}
+html:not(.dark) .duck-home .dcard .bg-white\/10 {
+  background-color: rgb(15 23 42 / 0.08);
+}
+html:not(.dark) .duck-home .dcard .border-white\/10 {
+  border-color: rgb(15 23 42 / 0.1);
+}
+html:not(.dark) .duck-home .dcard .border-white\/15 {
+  border-color: rgb(15 23 42 / 0.14);
+}
+html:not(.dark) .duck-home .dcard .bg-sky-400\/10 {
+  background-color: rgb(2 132 199 / 0.1);
+}
+html:not(.dark) .duck-home .dcard .border-sky-400\/40 {
+  border-color: rgb(2 132 199 / 0.35);
+}
+html:not(.dark) .duck-home .dcard .bg-amber-400\/10 {
+  background-color: rgb(217 119 6 / 0.1);
+}
+html:not(.dark) .duck-home .dcard .border-amber-400\/40 {
+  border-color: rgb(217 119 6 / 0.35);
+}
+html:not(.dark) .duck-home .dcard .bg-violet-400\/10 {
+  background-color: rgb(124 58 237 / 0.1);
+}
+html:not(.dark) .duck-home .dcard .border-violet-400\/40 {
+  border-color: rgb(124 58 237 / 0.35);
+}
+html:not(.dark) .duck-home .dcard .bg-emerald-400\/10 {
+  background-color: rgb(5 150 105 / 0.1);
+}
+html:not(.dark) .duck-home .dcard .border-emerald-400\/40 {
+  border-color: rgb(5 150 105 / 0.35);
+}
+html:not(.dark) .duck-home .dcard .bg-rose-400\/10 {
+  background-color: rgb(225 29 72 / 0.1);
+}
+html:not(.dark) .duck-home .dcard .border-rose-400\/40 {
+  border-color: rgb(225 29 72 / 0.35);
+}
+
+/* Đường kẻ lưới của biểu đồ */
+.duck-home .dh-grid {
+  stroke: #0f172a;
+  stroke-opacity: 0.1;
+}
+html.dark .duck-home .dh-grid {
+  stroke: #ffffff;
+  stroke-opacity: 0.1;
+}
+
+/* ---------- Khung chờ tải ---------- */
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.skeleton-shimmer {
+  background-image: linear-gradient(90deg, #e6ebf2 0%, #f4f7fb 50%, #e6ebf2 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+html.dark .skeleton-shimmer {
+  background-image: linear-gradient(90deg, #1a1d24 0%, #262a33 50%, #1a1d24 100%);
+}
