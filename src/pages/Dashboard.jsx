@@ -168,6 +168,8 @@ export default function Dashboard() {
   };
 
   const unitTask = en ? "tasks" : "lượt";
+  const lbl7 = en ? "7 days" : "7 ngày";
+  const lbl30 = en ? "30 days" : "30 ngày";
 
   return (
     <div
@@ -311,27 +313,27 @@ export default function Dashboard() {
               <Tile tone="sky" icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Khi cần giúp"} onClick={() => navigate("/contact")} />
             </div>
 
-            {/* ===== LƯỢT HOÀN THÀNH ===== */}
+            {/* ===== LƯỢT HOÀN THÀNH (hôm nay / 7 ngày / 30 ngày gần nhất) ===== */}
             <StatCard
               icon={CheckCircle2}
               title={en ? "Completed" : "Lượt Hoàn Thành"}
-              badge={`${en ? "Month" : "Tháng"}: ${num(s.count_month)}`}
+              badge={`${lbl30}: ${num(s.count_month)}`}
               items={[
                 { label: en ? "Today" : "Hôm nay", value: num(s.count_today), sub: unitTask },
-                { label: en ? "This week" : "Tuần này", value: num(s.count_week), sub: unitTask },
-                { label: en ? "This month" : "Tháng này", value: num(s.count_month), sub: unitTask },
+                { label: lbl7, value: num(s.count_week), sub: unitTask },
+                { label: lbl30, value: num(s.count_month), sub: unitTask },
               ]}
             />
 
-            {/* ===== COIN TÍCH LŨY ===== */}
+            {/* ===== COIN TÍCH LŨY (hôm nay / 7 ngày / 30 ngày gần nhất) ===== */}
             <StatCard
               icon={Coins}
               title={en ? "Coins earned" : "Coin Tích Lũy"}
               badge={`${en ? "Total" : "Tổng"}: ${num(s.coins_total)}`}
               items={[
                 { label: en ? "Today" : "Hôm nay", value: plus(s.coins_today), sub: vnd(s.coins_today) },
-                { label: en ? "This week" : "Tuần này", value: plus(s.coins_week), sub: vnd(s.coins_week) },
-                { label: en ? "This month" : "Tháng này", value: plus(s.coins_month), sub: vnd(s.coins_month) },
+                { label: lbl7, value: plus(s.coins_week), sub: vnd(s.coins_week) },
+                { label: lbl30, value: plus(s.coins_month), sub: vnd(s.coins_month) },
               ]}
             />
 
