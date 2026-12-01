@@ -18,9 +18,8 @@ export default function CheckinCard({ userId, onClaimed }) {
   const { lang } = useI18n();
   const en = lang === "en";
 
-  // 1. Khai báo State cho rewards (LỖI CŨ CỦA BẠN LÀ THIẾU DÒNG NÀY)
   const [rewards, setRewards] = useState(DEFAULT_REWARDS);
-  
+
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -60,8 +59,6 @@ export default function CheckinCard({ userId, onClaimed }) {
   const streak = alive ? info.streak || 0 : 0;
   // Đủ 7 ngày mà chưa điểm danh hôm nay -> bắt đầu chuỗi mới
   const filled = !doneToday && streak >= 7 ? 0 : streak;
-  
-  // 2. SỬ DỤNG BIẾN rewards (viết thường), KHÔNG PHẢI REWARDS (viết hoa)
   const nextReward = rewards[filled % 7];
 
   const claim = async () => {
@@ -78,10 +75,11 @@ export default function CheckinCard({ userId, onClaimed }) {
         if (onClaimed) onClaimed(data.reward);
       } else if (data?.need_task) {
         setNeedTask(true);
+        // Lấy thông báo từ máy chủ (hiện yêu cầu tối thiểu 2 nhiệm vụ/ngày)
         setMsg(
           en
-            ? "Complete at least 1 task today to check in."
-            : "Hoàn thành ít nhất 1 nhiệm vụ hôm nay để điểm danh."
+            ? `Complete at least ${data.required || 2} tasks today to check in (${data.tasks || 0}/${data.required || 2}).`
+            : data.message || "Cần hoàn thành tối thiểu 2 nhiệm vụ hôm nay để điểm danh."
         );
       } else {
         setMsg(data?.message || (en ? "Could not check in" : "Chưa điểm danh được"));
@@ -99,8 +97,7 @@ export default function CheckinCard({ userId, onClaimed }) {
       right={<span className="text-xs tabular-nums text-[#6F6F6F]">{filled}/7</span>}
     >
       <div className="grid grid-cols-7 gap-1.5">
-        {/* 3. Dùng rewards.map thay vì REWARDS.map */}
-        {rewards.map((r, i) => { 
+        {rewards.map((r, i) => {
           const done = i < filled;
           return (
             <div
@@ -161,4 +158,4 @@ export default function CheckinCard({ userId, onClaimed }) {
       )}
     </Panel>
   );
-              }
+}
