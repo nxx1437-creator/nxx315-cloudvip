@@ -81,28 +81,27 @@ function Value({ mode, v, className = "" }) {
   );
 }
 
-/* ---------- Thẻ top 1-2-3 (gọn) ----------
- * Thẻ nền trung tính (trắng / tối) hợp với web. Có ảnh bìa: ảnh phủ đầu thẻ rồi mờ dần xuống nền thẻ.
- * Chưa có ảnh bìa: dùng màu nhấn (accent) của web làm nền phần đầu thẻ. */
+/* ---------- Thẻ top 1-2-3 (gọn, vuông vức, nền đen) ----------
+ * Luôn nền đen (cả chế độ sáng). Có ảnh bìa: ảnh phủ đầu thẻ rồi mờ dần xuống đen.
+ * Chưa có ảnh bìa: nền xám đen pha nhẹ màu nhấn (accent) của web. */
 const PODIUM = {
   1: { border: "border-amber-400", badge: "from-amber-300 to-orange-500", ring: "ring-amber-300" },
-  2: { border: "border-slate-300 dark:border-slate-400/70", badge: "from-slate-200 to-slate-400", ring: "ring-slate-300" },
-  3: { border: "border-orange-400/80", badge: "from-orange-300 to-orange-600", ring: "ring-orange-400" },
+  2: { border: "border-slate-400/80", badge: "from-slate-200 to-slate-400", ring: "ring-slate-300" },
+  3: { border: "border-orange-500/80", badge: "from-orange-300 to-orange-600", ring: "ring-orange-400" },
 };
 
 function PodiumCard({ user, rank, mode, onOpen }) {
+  const [coverOk, setCoverOk] = useState(true);
   if (!user) return null;
   const s = PODIUM[rank];
   const name = nameOf(user);
-  const hasCover = Boolean(user.cover_url);
-  const [coverOk, setCoverOk] = useState(true);
-  const showCover = hasCover && coverOk;
+  const showCover = Boolean(user.cover_url) && coverOk;
 
   return (
-    <div className={`overflow-hidden rounded-3xl border-2 ${s.border} bg-white dark:bg-[#0d1117]`}>
+    <div className={`overflow-hidden rounded-xl border ${s.border} bg-black`}>
       <div
-        className={`relative h-[100px] ${
-          showCover ? "" : "bg-gradient-to-br from-accent-400 via-accent-500 to-accent-600"
+        className={`relative h-[84px] ${
+          showCover ? "bg-black" : "bg-gradient-to-br from-accent-600/50 via-zinc-900 to-black"
         }`}
       >
         {showCover && (
@@ -115,11 +114,11 @@ function PodiumCard({ user, rank, mode, onOpen }) {
             className="h-full w-full object-cover"
           />
         )}
-        {/* Mờ dần xuống màu nền thẻ cho liền mạch */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-white dark:to-[#0d1117]" />
+        {/* Mờ dần xuống đen cho liền mạch */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black" />
 
         {/* Avatar nhỏ nằm giữa ảnh bìa */}
-        <div className="absolute inset-x-0 top-7 flex justify-center">
+        <div className="absolute inset-x-0 top-6 flex justify-center">
           <button
             onClick={() => onOpen(user)}
             aria-label={`Xem trang cá nhân ${name}`}
@@ -127,21 +126,21 @@ function PodiumCard({ user, rank, mode, onOpen }) {
           >
             {rank === 1 && (
               <Crown
-                size={28}
-                className="absolute -top-7 left-1/2 -translate-x-1/2 fill-amber-400 text-amber-500 drop-shadow"
+                size={24}
+                className="absolute -top-6 left-1/2 -translate-x-1/2 fill-amber-400 text-amber-500 drop-shadow"
               />
             )}
             <LbAvatar
               src={user.avatar_url}
               name={name}
-              size="h-[56px] w-[56px]"
-              text="text-xl"
+              size="h-[48px] w-[48px]"
+              text="text-lg"
               ring={`ring-2 ${s.ring}`}
               userId={user.id}
               frameW={3}
             />
             <span
-              className={`absolute -bottom-2 left-1/2 flex h-5 min-w-[26px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[11px] font-black text-slate-900 shadow ring-2 ring-white dark:ring-[#0d1117] ${s.badge}`}
+              className={`absolute -bottom-2 left-1/2 flex h-[18px] min-w-[24px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[10.5px] font-black text-slate-900 shadow ring-2 ring-black ${s.badge}`}
             >
               #{rank}
             </span>
@@ -151,18 +150,14 @@ function PodiumCard({ user, rank, mode, onOpen }) {
 
       <button
         onClick={() => onOpen(user)}
-        className="mx-2.5 mb-2.5 block w-[calc(100%-1.25rem)] rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-center transition active:scale-[0.99] dark:border-white/10 dark:bg-white/5"
+        className="mx-2 mb-2 mt-1 block w-[calc(100%-1rem)] rounded-lg border border-white/10 bg-zinc-950 px-3 py-1.5 text-center transition active:scale-[0.99]"
       >
-        <span className="flex items-center justify-center gap-1.5 text-[16px] font-extrabold text-slate-900 dark:text-white">
+        <span className="flex items-center justify-center gap-1.5 text-[15px] font-extrabold text-white">
           <span className="truncate">{name}</span>
-          {user.is_verified === true && <VerifiedBadge size={15} />}
+          {user.is_verified === true && <VerifiedBadge size={14} />}
         </span>
-        <Value
-          mode={mode}
-          v={user.value}
-          className="block text-[20px] font-black leading-tight text-amber-600 dark:text-yellow-300"
-        />
-        <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <Value mode={mode} v={user.value} className="block text-[18px] font-black leading-tight text-yellow-300" />
+        <span className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
           {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
         </span>
       </button>
@@ -350,10 +345,10 @@ export default function Leaderboard() {
         </Card>
 
         {loading ? (
-          <div className="space-y-3">
-            <div className="h-36 animate-pulse rounded-3xl bg-white dark:bg-[#0d1117]" />
-            <div className="h-36 animate-pulse rounded-3xl bg-white dark:bg-[#0d1117]" />
-            <div className="h-36 animate-pulse rounded-3xl bg-white dark:bg-[#0d1117]" />
+          <div className="space-y-2.5">
+            <div className="h-32 animate-pulse rounded-xl bg-black/80" />
+            <div className="h-32 animate-pulse rounded-xl bg-black/80" />
+            <div className="h-32 animate-pulse rounded-xl bg-black/80" />
           </div>
         ) : items.length === 0 ? (
           <Card className="p-8 text-center text-[15px] text-slate-500 dark:text-slate-400">
@@ -362,7 +357,7 @@ export default function Leaderboard() {
         ) : (
           <>
             {/* Top 3 */}
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <PodiumCard key={items[0]?.id} user={items[0]} rank={1} mode={mode} onOpen={openUser} />
               <PodiumCard key={items[1]?.id} user={items[1]} rank={2} mode={mode} onOpen={openUser} />
               <PodiumCard key={items[2]?.id} user={items[2]} rank={3} mode={mode} onOpen={openUser} />
