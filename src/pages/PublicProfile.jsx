@@ -3,6 +3,7 @@
 // Chỉ số hoạt động → Phân bổ thu nhập → Bộ sưu tập huy hiệu.
 // Nền có 2 chế độ TRẮNG / ĐEN theo chế độ giao diện của web (useTheme); có nút mặt trời/mặt trăng ngay trên trang để đổi nhanh.
 // ID của người dùng = @username (vd @DucPhuc), không phải UUID. Tìm kiếm hiện danh sách thả xuống ngay dưới ô tìm.
+// Nút "Tìm" luôn giữ nguyên chữ "Tìm" (không đổi thành "…" khi đang tìm), giống web mẫu.
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: chỉ hiện TỔNG coin đã kiếm (không trừ), không hiện số dư hiện tại và lịch sử rút tiền.
 // Danh sách theo dõi vẫn mở bằng /u/:userId?list=followers | following.
@@ -21,7 +22,6 @@ import {
   Link2,
   Moon,
   Share2,
-  Star,
   Sun,
   Users,
 } from "lucide-react";
@@ -301,11 +301,7 @@ export default function PublicProfile() {
   /* ---------- Tiêu đề + thanh tìm kiếm ---------- */
   const searchBlock = (
     <div className="px-4 pt-4">
-      <h1 className={`flex items-center gap-2 text-[24px] font-bold leading-tight tracking-tight ${INK}`}>
-        {/* ngôi sao chỉ có viền, không tô màu bên trong */}
-        <Star size={24} strokeWidth={2} className="shrink-0 text-yellow-400" fill="none" />
-        Hồ Sơ Thành Tích
-      </h1>
+      <h1 className={`text-[24px] font-bold leading-tight tracking-tight ${INK}`}>Hồ Sơ Thành Tích</h1>
       <p className={`mt-1 text-[13.5px] leading-snug ${MUTED}`}>
         Khám phá chỉ số cày link và thành tích trên Nxx315 Studio.
       </p>
@@ -350,12 +346,12 @@ export default function PublicProfile() {
             autoCapitalize="none"
             className={`min-w-0 flex-1 bg-transparent py-1 text-[14px] outline-none placeholder:text-slate-400 dark:placeholder:text-zinc-500 ${INK}`}
           />
+          {/* chữ luôn là "Tìm", không đổi khi đang tìm; gõ chưa đủ 2 ký tự thì bấm không làm gì */}
           <button
             type="submit"
-            disabled={searching || q.trim().replace(/^@+/, "").length < 2}
-            className="shrink-0 rounded-full bg-yellow-300 px-4 py-1.5 text-[13.5px] font-bold text-black active:scale-95 disabled:opacity-60"
+            className="shrink-0 rounded-full bg-yellow-300 px-4 py-1.5 text-[13.5px] font-bold text-black active:scale-95"
           >
-            {searching ? "…" : "Tìm"}
+            Tìm
           </button>
         </form>
 
