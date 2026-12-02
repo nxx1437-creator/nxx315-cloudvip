@@ -160,7 +160,8 @@ function FallingFx({ kinds }) {
 /* Tiếng bấm = tiếng mèo kêu "meo~".
  * 1) Ưu tiên file thật: public/sounds/meow.mp3 (tiếng mèo ghi âm thật). Có file này thì dùng, mỗi lần bấm
  *    chỉnh tốc độ phát lệch nhẹ ngẫu nhiên cho tự nhiên và chỉ phát tối đa ~1,2 giây.
- * 2) Chưa có file → dùng bản tổng hợp WebAudio (sóng răng cưa trượt cao độ qua bộ lọc formant "mee"→"ow"). */
+ * 2) Chưa có file → dùng bản tổng hợp WebAudio, bản MỀM: sóng tam giác (không rè như sóng răng cưa),
+ *    ngắn ~0,28 giây, qua bộ lọc nguyên âm nhẹ rồi lọc bớt âm chói, âm lượng nhỏ. */
 let audioCtx = null;
 let meowBuf = null;
 let meowTry = 0; // 0 chưa thử, 1 đang tải, 2 có file thật, 3 không có file → dùng bản tổng hợp
@@ -213,43 +214,54 @@ function tick() {
     }
 
     const now = audioCtx.currentTime;
-    const k = 0.92 + Math.random() * 0.2; // lệch cao độ ngẫu nhiên ±10%
+    const k = 0.96 + Math.random() * 0.1; // lệch cao độ nhẹ ±5%
+    const dur = 0.28;
 
+    // sóng tam giác: êm hơn nhiều so với sóng răng cưa
     const osc = audioCtx.createOscillator();
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(480 * k, now);
-    osc.frequency.exponentialRampToValueAtTime(900 * k, now + 0.11); // "me" vút lên
-    osc.frequency.exponentialRampToValueAtTime(560 * k, now + 0.36); // "ow" hạ xuống
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(540 * k, now);
+    osc.frequency.linearRampToValueAtTime(780 * k, now + 0.09); // "me" nhích lên
+    osc.frequency.linearRampToValueAtTime(610 * k, now + dur); // "ow" hạ xuống
 
-    // rung nhẹ cho giống giọng thật
+    // rung rất nhẹ
     const lfo = audioCtx.createOscillator();
     const lfoGain = audioCtx.createGain();
-    lfo.frequency.value = 18;
-    lfoGain.gain.value = 14;
+    lfo.frequency.value = 7;
+    lfoGain.gain.value = 6;
     lfo.connect(lfoGain);
     lfoGain.connect(osc.frequency);
 
+    // nguyên âm mềm (Q thấp để không chói)
     const formant = audioCtx.createBiquadFilter();
     formant.type = "bandpass";
-    formant.Q.value = 4;
-    formant.frequency.setValueAtTime(1000, now);
-    formant.frequency.exponentialRampToValueAtTime(2600, now + 0.11);
-    formant.frequency.exponentialRampToValueAtTime(900, now + 0.36);
+    formant.Q.value = 1.2;
+    formant.frequency.setValueAtTime(900, now);
+    formant.frequency.linearRampToValueAtTime(1700, now + 0.09);
+    formant.frequency.linearRampToValueAtTime(1000, now + dur);
 
+    // cắt bớt âm cao gây khó chịu
+    const soft = audioCtx.createBiquadFilter();
+    soft.type = "lowpass";
+    soft.frequency.value = 2400;
+    soft.Q.value = 0.5;
+
+    // vào ra từ từ, âm lượng nhỏ
     const gain = audioCtx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.04);
-    gain.gain.setValueAtTime(0.16, now + 0.2);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+    gain.gain.linearRampToValueAtTime(0.1, now + 0.05);
+    gain.gain.setValueAtTime(0.1, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.04);
 
     osc.connect(formant);
-    formant.connect(gain);
+    formant.connect(soft);
+    soft.connect(gain);
     gain.connect(audioCtx.destination);
 
     osc.start(now);
     lfo.start(now);
-    osc.stop(now + 0.42);
-    lfo.stop(now + 0.42);
+    osc.stop(now + dur + 0.06);
+    lfo.stop(now + dur + 0.06);
   } catch {}
 }
 
