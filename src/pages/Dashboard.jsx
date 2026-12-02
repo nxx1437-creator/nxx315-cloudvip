@@ -31,14 +31,10 @@ import useHomeBg from "../hooks/useHomeBg.js";
 import { useAppTheme } from "../lib/appTheme.js";
 import BottomNav from "../components/BottomNav.jsx";
 import TopHeader from "../components/TopHeader.jsx";
-import Footer from "../components/Footer.jsx";
 import LeaderboardCard from "../components/LeaderboardCard.jsx";
-import HomeTutorial from "../components/HomeTutorial.jsx";
 import { DashboardSkeleton } from "../components/DashboardParts.jsx";
-import { AnnouncementsCard, ActivityCard } from "../components/home/HomeSections.jsx";
-import { LevelCard, ReferralCard } from "../components/home/HomeLevelReferral.jsx";
+import { AnnouncementsCard } from "../components/home/HomeSections.jsx";
 import { CosmeticAvatar } from "../components/cosmetics/Cosmetics.jsx";
-import CheckinCard from "../components/home/CheckinCard.jsx";
 import EnablePushCard from "../components/home/EnablePushCard.jsx";
 import HomeBgSheet from "../components/home/HomeBgSheet.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
@@ -100,7 +96,7 @@ export default function Dashboard() {
   const user = session?.user;
 
   const { profile, loading, setProfile } = useProfile();
-  const { loading: lvLoading, data: lv } = useLevelProgress(user?.id);
+  const { data: lv } = useLevelProgress(user?.id);
   useHomeData(user, setProfile, t);
   const stats = useHomeStats(user?.id);
   const { bg, save: saveBg, remove: removeBg } = useHomeBg(user?.id);
@@ -375,27 +371,15 @@ export default function Dashboard() {
               />
             )}
 
-            {/* ===== ĐIỂM DANH ===== */}
-            <div id="diem-danh" className="cv scroll-mt-24">
-              <CheckinCard
-                userId={user?.id}
-                onClaimed={(r) => setProfile((p) => ({ ...p, coins: (p?.coins || 0) + r }))}
-              />
-            </div>
-
             <EnablePushCard userId={user?.id} />
             <AnnouncementsCard />
-            <HomeTutorial />
 
-            <LevelCard state={{ loading: lvLoading, data: lv }} />
+            {/* Vinh danh tuần này (Top 2) */}
             <LeaderboardCard />
-            <ActivityCard userId={user?.id} />
-            <ReferralCard profile={profile} />
           </>
         )}
       </main>
 
-      {!loading && <Footer />}
       <BottomNav />
 
       <HomeBgSheet
