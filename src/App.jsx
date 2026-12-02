@@ -36,6 +36,7 @@ const Invite = lazy(() => import("./pages/Invite.jsx"));
 const Level = lazy(() => import("./pages/Level.jsx"));
 const Wallet = lazy(() => import("./pages/Wallet.jsx"));
 const Withdraw = lazy(() => import("./pages/Withdraw.jsx"));
+const WithdrawBank = lazy(() => import("./pages/WithdrawBank.jsx"));
 const WithdrawHistory = lazy(() => import("./pages/WithdrawHistory.jsx"));
 const HistoryPage = lazy(() => import("./pages/History.jsx"));
 const HistoryDetail = lazy(() => import("./pages/HistoryDetail.jsx"));
@@ -214,6 +215,7 @@ export default function App() {
                 {/* ===================== WALLET ===================== */}
                 <Route path="/wallet" element={<ProtectedRoute><Wallet /></ProtectedRoute>} />
                 <Route path="/withdraw" element={<ProtectedRoute><Withdraw /></ProtectedRoute>} />
+                <Route path="/withdraw/bank" element={<ProtectedRoute><WithdrawBank /></ProtectedRoute>} />
                 <Route path="/cards" element={<CardExchange />} />
                 <Route path="/withdraw/history" element={<ProtectedRoute><WithdrawHistory /></ProtectedRoute>} />
 
