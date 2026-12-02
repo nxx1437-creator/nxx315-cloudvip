@@ -39,7 +39,16 @@ const VALORANT_BANNER = `${SUPABASE_STORAGE}/valorant-banner.png`;
 const VALORANT_LOGO = `${SUPABASE_STORAGE}/valorant.png`;
 
 // Gói có id nằm trong danh sách này thì còn hàng, còn lại hiển thị "Hết hàng"
-const AVAILABLE_PACKAGE_IDS = [];
+const AVAILABLE_PACKAGE_IDS = [
+  "vp-52",
+  "vp-110",
+  "vp-275",
+  "vp-610",
+  "vp-1220",
+  "vp-3040",
+  "vp-6550",
+  "vp-13250",
+];
 
 // Gói VP — giá VNĐ, số VP
 const PACKAGES = [
