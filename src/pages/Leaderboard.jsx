@@ -5,7 +5,7 @@
 // - LbAvatar vẫn được export cho PublicProfile.jsx dùng (thêm userId => hiện khung avatar đã mua)
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown, Crown, Info, Trophy } from "lucide-react";
+import { ChevronDown, Crown, Info } from "lucide-react";
 
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -296,26 +296,24 @@ export default function Leaderboard() {
       <TopHeader />
 
       <main className="mx-auto max-w-md space-y-3 px-4 py-4 md:max-w-3xl">
-        {/* Tiêu đề + bộ lọc */}
-        <Card className="p-4">
-          <div className="flex items-center gap-4">
-            <span className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-slate-900 shadow-lg shadow-amber-500/20">
-              <Trophy size={28} strokeWidth={2.4} />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-[30px] font-extrabold leading-tight">Bảng xếp hạng</h1>
-              <p className="text-[16px] leading-snug text-slate-500 dark:text-slate-400">{subtitle}</p>
-            </div>
-          </div>
+        {/* Tiêu đề + bộ lọc (gọn, không icon) */}
+        <Card className="p-5">
+          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">Bảng xếp hạng</h1>
+          <p className="mt-1.5 text-[14.5px] leading-snug text-slate-500 dark:text-slate-400">{subtitle}</p>
 
-          <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1.5 dark:border-white/10 dark:bg-black">
+          <div
+            role="tablist"
+            className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/5"
+          >
             {MODES.map((m) => (
               <button
                 key={m.key}
+                role="tab"
+                aria-selected={mode === m.key}
                 onClick={() => setMode(m.key)}
-                className={`rounded-xl py-3 text-[16px] font-bold transition ${
+                className={`rounded-xl py-2.5 text-[15px] font-bold transition ${
                   mode === m.key
-                    ? "bg-yellow-300 text-slate-900 shadow"
+                    ? "bg-yellow-300 text-slate-900 shadow-sm"
                     : "text-slate-500 dark:text-slate-300"
                 }`}
               >
@@ -324,12 +322,12 @@ export default function Leaderboard() {
             ))}
           </div>
 
-          <div className="relative mt-3">
+          <div className="relative mt-2.5">
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
               aria-label="Khung thời gian"
-              className="w-full appearance-none rounded-2xl border border-slate-200 bg-white px-4 py-3.5 pr-11 text-[17px] font-bold text-slate-900 outline-none dark:border-white/10 dark:bg-black dark:text-white"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 pr-11 text-[15px] font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 dark:border-white/10 dark:bg-black dark:text-white"
             >
               {PERIODS.map((x) => (
                 <option key={x.key} value={x.key}>
@@ -338,7 +336,7 @@ export default function Leaderboard() {
               ))}
             </select>
             <ChevronDown
-              size={20}
+              size={18}
               className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-300"
             />
           </div>
