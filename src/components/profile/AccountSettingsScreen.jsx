@@ -1,6 +1,6 @@
 // src/components/profile/AccountSettingsScreen.jsx — trang "Cài đặt tài khoản" (kiểu MoMo)
 import React, { useEffect } from "react";
-import { ArrowLeft, Bell, KeyRound, Mail, Monitor, Moon, ShieldCheck, Sun, User, Users } from "lucide-react";
+import { ArrowLeft, Bell, KeyRound, Mail, Monitor, Moon, ShieldCheck, Sun, User, Users, Wallet } from "lucide-react";
 import { IconLogoutAll, IconSpinner2, IconCheck } from "./ProfileIcons.jsx";
 import { Badge, Group, PillButton, Row, Switch } from "./SettingsParts.jsx";
 
@@ -129,6 +129,18 @@ export default function AccountSettingsScreen({
                 label="Hiện người mình đang theo dõi"
                 checked={profile.show_following !== false}
                 onChange={(v) => updateNotifPref("show_following", v)}
+              />
+            }
+          />
+          <Row
+            icon={Wallet}
+            title="Hiện số dư hiện tại"
+            sub="Tắt đi thì người khác xem hồ sơ sẽ không thấy số dư Coin của bạn"
+            right={
+              <Switch
+                label="Hiện số dư hiện tại"
+                checked={profile.show_balance !== false}
+                onChange={(v) => updateNotifPref("show_balance", v)}
               />
             }
           />
