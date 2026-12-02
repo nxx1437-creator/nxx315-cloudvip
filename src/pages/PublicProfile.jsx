@@ -6,7 +6,8 @@
 // Nút "Tìm" luôn giữ nguyên chữ "Tìm" (không đổi thành "…" khi đang tìm) và dùng màu chủ đạo của web (accent).
 // Thông báo "Đã copy ID" / "Đã copy liên kết" là thẻ nổi ở trên đầu (icon tick xanh + nội dung + nút X), giống web mẫu.
 // Đầu trang dùng TopHeader bản mặc định (thanh xanh mint), không dùng bản "gh".
-// Tên người dùng nằm hẳn dưới avatar (avatar đè ảnh bìa, tên + @username xếp dưới, căn trái) nên không bị ảnh bìa che và không lệch với avatar.
+// Thẻ hồ sơ giống web mẫu: avatar to đè lên ảnh bìa, BÊN CẠNH avatar là tên + @username cùng một hàng, nhãn vai trò (Thành viên) ngay dưới tên.
+// Ảnh bìa mờ dần về đúng màu nền thẻ ở mép dưới nên tên không bị ảnh bìa che.
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: hiện "Số dư hiện tại" (balance) trừ khi người dùng tắt ở Cài đặt → Quyền riêng tư (profiles.show_balance,
 // server trả balance = null + balance_hidden = true); KHÔNG hiện lịch sử rút tiền.
@@ -424,35 +425,37 @@ export default function PublicProfile() {
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white dark:to-[#101216]" />
+          {/* lớp mờ thêm ở mép dưới: về đúng màu thẻ để tên đứng cạnh avatar luôn dễ đọc */}
+          <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent dark:from-[#101216]" />
         </div>
 
         <div className="px-4 pb-4">
-          {/* avatar đè lên ảnh bìa; tên + @username xếp ngay dưới avatar, căn trái (relative z-10 để không bị ảnh bìa che) */}
-          <div className="relative z-10 -mt-10">
+          {/* giống web mẫu: avatar đè lên ảnh bìa, BÊN CẠNH là tên + @username cùng hàng, nhãn vai trò ngay dưới (relative z-10 để nổi trên ảnh bìa) */}
+          <div className="relative z-10 -mt-10 flex items-start gap-3.5">
             <LbAvatar
               src={d.avatar_url}
               name={d.name}
-              size="h-[76px] w-[76px]"
+              size="h-[80px] w-[80px]"
               text="text-2xl"
               ring="ring-[3px] ring-white dark:ring-[#101216]"
               userId={userId}
               frameW={4}
             />
-            <div className="mt-2.5 min-w-0">
-              <h2 className={`flex items-center gap-1.5 text-[21px] font-bold leading-tight ${INK}`}>
-                <span className="truncate">{d.name}</span>
-                {d.is_verified === true && <BadgeCheck size={18} className="shrink-0 text-sky-500" />}
-              </h2>
-              {handle && <p className={`truncate text-[13.5px] ${MUTED}`}>{handle}</p>}
+            <div className="min-w-0 flex-1 pt-[30px]">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0">
+                <h2 className={`flex min-w-0 max-w-full items-center gap-1.5 text-[21px] font-bold leading-tight ${INK}`}>
+                  <span className="truncate">{d.name}</span>
+                  {d.is_verified === true && <BadgeCheck size={18} className="shrink-0 text-sky-500" />}
+                </h2>
+                {handle && <span className={`min-w-0 max-w-full truncate text-[13px] ${MONO} ${MUTED}`}>{handle}</span>}
+              </div>
+              <span className="mt-1.5 inline-block rounded-full border border-sky-300 bg-sky-50 px-3 py-0.5 text-[12.5px] font-semibold text-sky-700 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300">
+                {roleLabel(d)}
+              </span>
             </div>
           </div>
 
-          <div className="mt-2.5">
-            <span className="inline-block rounded-full border border-sky-300 bg-sky-50 px-3 py-0.5 text-[12.5px] font-semibold text-sky-700 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300">
-              {roleLabel(d)}
-            </span>
-            {d.headline && <p className="mt-2 text-[13.5px] text-slate-600 dark:text-zinc-300">{d.headline}</p>}
-          </div>
+          {d.headline && <p className="mt-2.5 text-[13.5px] text-slate-600 dark:text-zinc-300">{d.headline}</p>}
 
           <div className="mt-3.5 grid grid-cols-2 gap-2">
             <button
