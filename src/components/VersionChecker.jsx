@@ -44,7 +44,12 @@ export default function VersionChecker() {
   };
 
   useEffect(() => {
-    const off = onUpdateReady(() => { pendingRef.current = true; });
+    // Có bản mới -> áp dụng NGAY nếu đang ở lúc an toàn (không gõ chữ, không ở trang thanh toán/rút tiền...).
+    // Lúc chưa an toàn thì giữ lại, sẽ áp dụng khi đổi trang / ẩn app / quay lại app.
+    const off = onUpdateReady(() => {
+      pendingRef.current = true;
+      tryApply();
+    });
 
     // Dự phòng khi không có SW (trình duyệt trong app, iOS...)
     const check = async () => {
@@ -52,15 +57,23 @@ export default function VersionChecker() {
       try {
         const r = await fetch(`/version.json?_=${Date.now()}`, { cache: "no-store" });
         const { version } = await r.json();
-        if (version && version !== __BUILD_ID__) pendingRef.current = true;
+        if (version && version !== __BUILD_ID__) {
+          pendingRef.current = true;
+          tryApply();
+        }
       } catch {}
     };
     check();
+    // bản mới đã sẵn sàng từ trước khi component này gắn vào
+    if (pendingRef.current) tryApply();
     const t = setInterval(check, CHECK_MS);
 
     const onVis = () => {
       if (document.hidden) tryApply();
-      else check(); // quay lại app -> kiểm tra bản mới ngay
+      else {
+        check(); // quay lại app -> kiểm tra bản mới ngay
+        tryApply();
+      }
     };
     document.addEventListener("visibilitychange", onVis);
 
