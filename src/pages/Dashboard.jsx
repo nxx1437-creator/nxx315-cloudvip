@@ -27,6 +27,7 @@ import useLevelProgress from "../hooks/useLevelProgress.js";
 import useHomeData from "../hooks/useHomeData.js";
 import useHomeStats from "../hooks/useHomeStats.js";
 import useHomeBg from "../hooks/useHomeBg.js";
+import { useAppTheme } from "../lib/appTheme.js";
 import BottomNav from "../components/BottomNav.jsx";
 import TopHeader from "../components/TopHeader.jsx";
 import Footer from "../components/Footer.jsx";
@@ -103,6 +104,7 @@ function Tile({ icon: Icon, title, sub, tone = "accent", onClick }) {
 export default function Dashboard() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
+  const { dark } = useAppTheme();
   const { session } = useSession();
   const user = session?.user;
 
@@ -138,8 +140,9 @@ export default function Dashboard() {
     : "";
 
   const unitTask = en ? "tasks" : "lượt";
-  // Lớp phủ đen luôn tối ảnh nền đi một chút (cả chế độ sáng lẫn tối), giống ảnh mẫu
-  const veil = "rgba(0,0,0,.5)";
+  // Lớp phủ đen luôn làm tối ảnh nền (không bao giờ làm sáng). Chế độ tối phủ đậm như ảnh mẫu,
+  // chế độ sáng chỉ phủ nhẹ để ảnh không bị xám đục.
+  const veil = dark ? "rgba(0,0,0,.5)" : "rgba(0,0,0,.14)";
 
   return (
     <div
