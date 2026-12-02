@@ -1,10 +1,11 @@
 // src/pages/PublicProfile.jsx — hồ sơ của người khác: /u/:userId
-// Giao diện "Hồ sơ thành tích": tiêu đề + thanh tìm người dùng → thẻ hồ sơ → Chỉ số hoạt động →
-// Phân bổ thu nhập → Bộ sưu tập huy hiệu.
+// Giao diện "Hồ sơ thành tích" (bản mỏng, luôn nền đen): tiêu đề + tìm người dùng → thẻ hồ sơ →
+// Chỉ số hoạt động → Phân bổ thu nhập → Bộ sưu tập huy hiệu.
 // ID của người dùng = @username (vd @DucPhuc), không phải UUID. Tìm kiếm hiện danh sách thả xuống ngay dưới ô tìm.
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: chỉ hiện TỔNG coin đã kiếm (không trừ), không hiện số dư hiện tại và lịch sử rút tiền.
 // Danh sách theo dõi vẫn mở bằng /u/:userId?list=followers | following.
+// Bọc trong class "dark" để các component con (FollowCounts, FollowList, GhTabs...) luôn dùng màu tối.
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -39,15 +40,19 @@ const compact = (n) => {
   return fmt(v);
 };
 
-const CARD = "rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#0d1117]";
-const MUTED = "text-slate-500 dark:text-slate-400";
-const GOLD = "text-amber-600 dark:text-yellow-300";
+// Bảng màu lấy theo ảnh mẫu: thẻ gần đen, viền trắng 10%, chữ phụ xám, vàng #fde047, xanh #38bdf8, xanh lá #34d399
+const CARD = "rounded-2xl border border-white/10 bg-[#101216]";
+const MUTED = "text-zinc-400";
+const GOLD = "text-yellow-300";
+const MONO = "font-mono tabular-nums";
+const ICON_BOX =
+  "flex shrink-0 items-center justify-center rounded-xl border border-yellow-400/30 bg-yellow-400/[0.06] text-yellow-300";
 
 const INCOME = [
   { key: "tasks", label: "Vượt link", color: "bg-yellow-400" },
+  { key: "bonus", label: "Thưởng mốc & sự kiện", color: "bg-sky-400" },
   { key: "checkin", label: "Điểm danh", color: "bg-emerald-500" },
   { key: "minigame", label: "Mini game", color: "bg-violet-400" },
-  { key: "bonus", label: "Thưởng mốc & sự kiện", color: "bg-sky-400" },
   { key: "other", label: "Khác", color: "bg-orange-500" },
 ];
 
@@ -60,42 +65,42 @@ function roleLabel(d) {
 
 function InfoRow({ label, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
-      <span className={`text-[14.5px] ${MUTED}`}>{label}</span>
-      <span className="min-w-0 truncate text-right text-[15px] font-bold text-slate-900 dark:text-white">{children}</span>
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
+      <span className={`text-[13.5px] ${MUTED}`}>{label}</span>
+      <span className="min-w-0 truncate text-right text-[14px] font-semibold text-white">{children}</span>
     </div>
   );
 }
 
 function SectionTitle({ icon: Icon, children, hint }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-2 px-1">
-      <h2 className="flex items-center gap-2 text-[20px] font-extrabold text-slate-900 dark:text-white">
-        <Icon size={21} className="text-amber-500 dark:text-yellow-300" />
+    <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
+      <h2 className="flex items-center gap-2 text-[18px] font-bold text-white">
+        <Icon size={18} className="text-yellow-300" />
         {children}
       </h2>
-      {hint && <span className={`text-[12.5px] ${MUTED}`}>{hint}</span>}
+      {hint && <span className={`text-[12px] ${MUTED}`}>{hint}</span>}
     </div>
   );
 }
 
 function StatCard({ title, value, unit, icon: Icon, children }) {
   return (
-    <div className={`${CARD} relative p-4`}>
-      <span className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-50 text-amber-600 dark:bg-amber-400/10 dark:text-yellow-300">
-        <Icon size={20} />
+    <div className={`${CARD} relative px-4 py-3.5`}>
+      <span className={`${ICON_BOX} absolute right-3.5 top-3.5 h-10 w-10`}>
+        <Icon size={18} />
       </span>
-      <p className={`text-[14.5px] ${MUTED}`}>{title}</p>
-      <p className="mt-2 flex items-baseline gap-2 text-slate-900 dark:text-white">
-        <span className="text-[34px] font-black leading-none tabular-nums">{value}</span>
-        <span className={`text-[14px] font-semibold ${MUTED}`}>{unit}</span>
+      <p className={`text-[13px] ${MUTED}`}>{title}</p>
+      <p className="mt-1.5 flex items-baseline gap-1.5 text-white">
+        <span className={`text-[28px] font-semibold leading-none ${MONO}`}>{value}</span>
+        <span className={`text-[12.5px] ${MONO} ${MUTED}`}>{unit}</span>
       </p>
-      <p className={`mt-2.5 text-[13.5px] ${MUTED}`}>{children}</p>
+      <p className={`mt-2 text-[12.5px] ${MUTED}`}>{children}</p>
     </div>
   );
 }
 
-const B = ({ children }) => <b className="font-bold text-slate-900 dark:text-white">{children}</b>;
+const B = ({ children }) => <b className="font-semibold text-white">{children}</b>;
 
 export default function PublicProfile() {
   const { userId } = useParams();
@@ -282,31 +287,35 @@ export default function PublicProfile() {
   /* ---------- Tiêu đề + thanh tìm kiếm ---------- */
   const searchBlock = (
     <div className="px-4 pt-4">
-      <h1 className="flex items-center gap-2 text-[26px] font-black leading-tight tracking-tight text-slate-900 dark:text-white">
-        {/* ngôi sao chỉ có viền, không tô màu bên trong */}
-        <Star size={26} strokeWidth={2} className="shrink-0 text-yellow-400" fill="none" />
-        Hồ Sơ Thành Tích
-      </h1>
-      <p className={`mt-1 text-[14px] leading-snug ${MUTED}`}>
-        Khám phá chỉ số cày link và thành tích trên Nxx315 Studio.
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2 text-[24px] font-bold leading-tight tracking-tight text-white">
+            {/* ngôi sao chỉ có viền, không tô màu bên trong */}
+            <Star size={24} strokeWidth={2} className="shrink-0 text-yellow-400" fill="none" />
+            Hồ Sơ Thành Tích
+          </h1>
+          <p className={`mt-1 text-[13.5px] leading-snug ${MUTED}`}>
+            Khám phá chỉ số cày link và thành tích trên Nxx315 Studio.
+          </p>
+        </div>
+      </div>
 
       <div className="mt-3 flex justify-end">
         <button
           type="button"
           onClick={() => navigate("/profile", { state: { screen: "profile" } })}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[14px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-[#0d1117] dark:text-white"
+          className="rounded-xl border border-white/10 bg-[#101216] px-3.5 py-1.5 text-[13.5px] font-semibold text-white active:scale-[0.98]"
         >
           Hồ sơ của tôi
         </button>
       </div>
 
-      {/* thanh tìm kiếm mỏng + danh sách thả xuống đè lên nội dung bên dưới (giống mẫu) */}
-      <div ref={searchRef} className="relative z-30 mt-3">
+      {/* thanh tìm kiếm mỏng + danh sách thả xuống đè lên nội dung bên dưới */}
+      <div ref={searchRef} className="relative z-30 mt-2.5">
         <form
           onSubmit={submitSearch}
-          className={`flex items-center gap-2 rounded-full border bg-white p-1 pl-4 dark:bg-[#0d1117] ${
-            dropVisible || q ? "border-yellow-400" : "border-slate-200 dark:border-white/10"
+          className={`flex items-center gap-2 rounded-full border bg-[#101216] p-1 pl-4 ${
+            dropVisible || q ? "border-yellow-400/70" : "border-white/10"
           }`}
         >
           <input
@@ -320,39 +329,39 @@ export default function PublicProfile() {
             aria-label="Tìm người dùng"
             autoComplete="off"
             autoCapitalize="none"
-            className="min-w-0 flex-1 bg-transparent py-1.5 text-[14.5px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+            className="min-w-0 flex-1 bg-transparent py-1 text-[14px] text-white outline-none placeholder:text-zinc-500"
           />
           <button
             type="submit"
             disabled={searching || q.trim().replace(/^@+/, "").length < 2}
-            className="shrink-0 rounded-full bg-yellow-300 px-5 py-1.5 text-[14.5px] font-extrabold text-slate-900 active:scale-95 disabled:opacity-60"
+            className="shrink-0 rounded-full bg-yellow-300 px-4 py-1.5 text-[13.5px] font-bold text-black active:scale-95 disabled:opacity-60"
           >
             {searching ? "…" : "Tìm"}
           </button>
         </form>
 
         {dropVisible && (
-          <div className="absolute left-0 right-0 top-full mt-2 max-h-[26rem] overflow-y-auto rounded-2xl border border-yellow-400 bg-white dark:bg-[#0d1117]">
+          <div className="absolute left-0 right-0 top-full mt-2 max-h-[26rem] overflow-y-auto rounded-2xl border border-yellow-400/40 bg-[#101216]">
             {results.length === 0 ? (
-              !searching && <p className={`px-4 py-4 text-[14px] ${MUTED}`}>Không tìm thấy người dùng phù hợp.</p>
+              !searching && <p className={`px-4 py-4 text-[13.5px] ${MUTED}`}>Không tìm thấy người dùng phù hợp.</p>
             ) : (
               results.map((u) => (
                 <button
                   key={u.id}
                   type="button"
                   onClick={() => goUser(u.id)}
-                  className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-b-0 active:bg-slate-50 dark:border-white/10 dark:active:bg-white/5"
+                  className="flex w-full items-center gap-3 border-b border-white/10 px-4 py-2.5 text-left last:border-b-0 active:bg-white/5"
                 >
-                  <LbAvatar src={u.avatar_url} name={u.name} size="h-12 w-12" />
+                  <LbAvatar src={u.avatar_url} name={u.name} size="h-10 w-10" />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-[16.5px] font-bold leading-tight text-slate-900 dark:text-white">
+                    <span className="flex items-center gap-1.5 text-[15px] font-semibold leading-tight text-white">
                       <span className="truncate">{u.name}</span>
-                      {u.is_verified && <BadgeCheck size={15} className="shrink-0 text-sky-500" />}
+                      {u.is_verified && <BadgeCheck size={14} className="shrink-0 text-sky-400" />}
                     </span>
-                    <span className={`block truncate font-mono text-[13px] ${MUTED}`}>ID: @{u.username}</span>
+                    <span className={`block truncate text-[12.5px] ${MONO} ${MUTED}`}>@{u.username}</span>
                   </span>
-                  <span className={`shrink-0 font-mono text-[14.5px] font-bold ${GOLD}`}>
-                    {compact(u.lifetime_coins)} Coin
+                  <span className={`shrink-0 text-[13px] font-semibold ${MONO} ${GOLD}`}>
+                    {compact(u.lifetime_coins)}
                   </span>
                 </button>
               ))
@@ -364,11 +373,11 @@ export default function PublicProfile() {
   );
 
   const overview = data && (
-    <div className="space-y-6 px-4 pt-4">
+    <div className="space-y-5 px-4 pt-4">
       {/* ===== Thẻ hồ sơ ===== */}
       <section className={`${CARD} overflow-hidden`}>
         {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng */}
-        <div className="relative h-36 bg-slate-200 dark:bg-slate-800">
+        <div className="relative h-28 bg-zinc-800">
           {d.cover_url && (
             <img
               src={d.cover_url}
@@ -382,58 +391,58 @@ export default function PublicProfile() {
               className="h-full w-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white dark:to-[#0d1117]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#101216]" />
         </div>
 
         <div className="px-4 pb-4">
           {/* avatar đè lên ảnh bìa, tên nằm bên phải avatar */}
-          <div className="-mt-12 flex items-end gap-3">
-            <span className="shrink-0 rounded-full bg-gradient-to-br from-amber-300 via-pink-400 to-sky-400 p-[3px]">
+          <div className="-mt-10 flex items-end gap-3">
+            <span className="shrink-0 rounded-full bg-gradient-to-br from-white/90 to-violet-300/70 p-[2px]">
               <LbAvatar
                 src={d.avatar_url}
                 name={d.name}
-                size="h-[88px] w-[88px]"
-                text="text-3xl"
-                ring="ring-[3px] ring-white dark:ring-[#0d1117]"
+                size="h-[76px] w-[76px]"
+                text="text-2xl"
+                ring="ring-2 ring-[#101216]"
                 userId={userId}
                 frameW={4}
               />
             </span>
-            <div className="min-w-0 flex-1 pb-1">
-              <h2 className="flex items-center gap-1.5 text-[23px] font-black leading-tight text-slate-900 dark:text-white">
+            <div className="min-w-0 flex-1 pb-0.5">
+              <h2 className="flex items-center gap-1.5 text-[21px] font-bold leading-tight text-white">
                 <span className="truncate">{d.name}</span>
-                {d.is_verified === true && <BadgeCheck size={20} className="shrink-0 text-sky-500" />}
+                {d.is_verified === true && <BadgeCheck size={18} className="shrink-0 text-sky-400" />}
               </h2>
-              {handle && <p className={`truncate text-[14.5px] ${MUTED}`}>{handle}</p>}
+              {handle && <p className={`truncate text-[13.5px] ${MUTED}`}>{handle}</p>}
             </div>
           </div>
 
-          <div className="mt-3">
-            <span className="inline-block rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-[13.5px] font-bold text-sky-700 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300">
+          <div className="mt-2.5">
+            <span className="inline-block rounded-full border border-sky-400/40 bg-sky-400/10 px-3 py-0.5 text-[12.5px] font-semibold text-sky-300">
               {roleLabel(d)}
             </span>
-            {d.headline && <p className="mt-2 text-[14.5px] text-slate-600 dark:text-slate-300">{d.headline}</p>}
+            {d.headline && <p className="mt-2 text-[13.5px] text-zinc-300">{d.headline}</p>}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="mt-3.5 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => copyText(handle || userId, "Đã copy ID")}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.03] dark:text-white"
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-2.5 text-[14px] font-semibold text-white active:scale-[0.98]"
             >
-              <Copy size={17} /> Copy ID
+              <Copy size={16} /> Copy ID
             </button>
             <button
               type="button"
               onClick={share}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.03] dark:text-white"
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-2.5 text-[14px] font-semibold text-white active:scale-[0.98]"
             >
-              <Share2 size={17} /> Chia sẻ
+              <Share2 size={16} /> Chia sẻ
             </button>
           </div>
           {note && (
-            <p className="mt-2 flex items-center justify-center gap-1.5 text-[13.5px] font-semibold text-emerald-600 dark:text-emerald-400">
-              <Check size={15} /> {note}
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-emerald-400">
+              <Check size={14} /> {note}
             </p>
           )}
 
@@ -451,21 +460,20 @@ export default function PublicProfile() {
             </div>
           )}
 
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-3.5 space-y-2">
             <InfoRow label="Tổng coin đã kiếm">
-              <span className={GOLD}>{fmt(lifetime)} Coin</span>
+              <span className={`${MONO} ${GOLD}`}>{fmt(lifetime)} Coin</span>
             </InfoRow>
-            {handle && <InfoRow label="ID">{handle}</InfoRow>}
             <InfoRow label="Tham gia">
-              {d.joined_at ? new Date(d.joined_at).toLocaleDateString("vi-VN") : "—"} ({fmt(joinedDays)} ngày)
+              <span className={MONO}>
+                {d.joined_at ? new Date(d.joined_at).toLocaleDateString("vi-VN") : "—"} ({fmt(joinedDays)} ngày)
+              </span>
             </InfoRow>
             <InfoRow label="Top Kiếm Coin">
               <span className={GOLD}>{d.rank_coins ? `#${fmt(d.rank_coins)} toàn server` : "—"}</span>
             </InfoRow>
             <InfoRow label="Top Vượt Link">
-              <span className="text-sky-600 dark:text-sky-400">
-                {d.rank_tasks ? `#${fmt(d.rank_tasks)} toàn server` : "—"}
-              </span>
+              <span className="text-sky-400">{d.rank_tasks ? `#${fmt(d.rank_tasks)} toàn server` : "—"}</span>
             </InfoRow>
           </div>
         </div>
@@ -476,22 +484,22 @@ export default function PublicProfile() {
         <SectionTitle icon={BarChart3} hint="1 Coin ≈ 1đ">
           Chỉ số hoạt động
         </SectionTitle>
-        <div className="space-y-3">
-          <div className="relative overflow-hidden rounded-2xl border border-amber-400/50 bg-amber-50 p-4 dark:bg-[#17140a]">
-            <span className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/50 bg-white text-amber-600 dark:bg-amber-400/10 dark:text-yellow-300">
-              <Coins size={20} />
+        <div className="space-y-2.5">
+          <div className="relative overflow-hidden rounded-2xl border border-yellow-400/30 bg-yellow-400/[0.05] px-4 py-3.5">
+            <span className={`${ICON_BOX} absolute right-3.5 top-3.5 h-10 w-10`}>
+              <Coins size={18} />
             </span>
-            <p className={`text-[14.5px] ${MUTED}`}>Tổng Coin tích lũy</p>
-            <p className="mt-2 flex items-baseline gap-2">
-              <span className={`text-[42px] font-black leading-none tabular-nums ${GOLD}`}>{compact(lifetime)}</span>
-              <span className={`text-[16px] font-extrabold ${GOLD}`}>Coin</span>
+            <p className={`text-[13px] ${MUTED}`}>Tổng Coin tích lũy</p>
+            <p className="mt-1.5 flex items-baseline gap-1.5">
+              <span className={`text-[34px] font-semibold leading-none ${MONO} ${GOLD}`}>{compact(lifetime)}</span>
+              <span className={`text-[14px] font-semibold ${MONO} ${GOLD}`}>Coin</span>
             </p>
-            <p className={`mt-2.5 text-[13.5px] ${MUTED}`}>
+            <p className={`mt-2 text-[12.5px] ${MUTED}`}>
               ≈ {fmt(lifetime)}đ • {fmt(d.tasks_done)} lượt hoàn thành
             </p>
           </div>
 
-          <StatCard title="Nhiệm vụ vượt link" value={fmt(d.tasks_done)} unit="lượt" icon={Link2}>
+          <StatCard title="Nhiệm vụ vượt link" value={fmt(d.tasks_done)} unit="link" icon={Link2}>
             Hôm nay: <B>{fmt(d.tasks_today)}</B> • Tuần: <B>{fmt(d.tasks_week)}</B> • Tháng: <B>{fmt(d.tasks_month)}</B>
           </StatCard>
 
@@ -506,16 +514,16 @@ export default function PublicProfile() {
       </section>
 
       {/* ===== Phân bổ nguồn thu nhập ===== */}
-      <section className={`${CARD} p-4`}>
+      <section className={`${CARD} px-4 py-3.5`}>
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-[18px] font-extrabold text-slate-900 dark:text-white">Phân bổ nguồn thu nhập</h2>
-          <span className={`text-[13px] ${MUTED}`}>
-            Tổng: <b className={GOLD}>{fmt(incomeTotal)} Coin</b>
+          <h2 className="text-[16px] font-bold text-white">Phân bổ nguồn thu nhập</h2>
+          <span className={`text-[12px] ${MUTED}`}>
+            Tổng: <b className={`font-semibold ${MONO} ${GOLD}`}>{fmt(incomeTotal)}</b>
           </span>
         </div>
         {incomeTotal > 0 ? (
           <>
-            <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-white/10">
               {INCOME.map((x) => {
                 const v = Number(income[x.key] || 0);
                 return v > 0 ? (
@@ -523,38 +531,38 @@ export default function PublicProfile() {
                 ) : null;
               })}
             </div>
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-3 space-y-2">
               {INCOME.filter((x) => Number(income[x.key] || 0) > 0).map((x) => {
                 const v = Number(income[x.key] || 0);
                 return (
-                  <li key={x.key} className="flex items-center gap-2.5 text-[14.5px]">
-                    <span className={`h-3 w-3 shrink-0 rounded-full ${x.color}`} />
+                  <li key={x.key} className="flex flex-wrap items-center gap-x-2 text-[13.5px]">
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${x.color}`} />
                     <span className={MUTED}>{x.label}:</span>
-                    <b className="text-slate-900 dark:text-white">{compact(v)} Coin</b>
-                    <span className={MUTED}>({((v / incomeTotal) * 100).toFixed(1)}%)</span>
+                    <b className={`font-semibold text-white ${MONO}`}>{compact(v)}</b>
+                    <span className={`text-[12.5px] ${MUTED}`}>({((v / incomeTotal) * 100).toFixed(1)}%)</span>
                   </li>
                 );
               })}
             </ul>
           </>
         ) : (
-          <p className={`mt-3 text-[14px] ${MUTED}`}>Chưa có dữ liệu thu nhập.</p>
+          <p className={`mt-3 text-[13.5px] ${MUTED}`}>Chưa có dữ liệu thu nhập.</p>
         )}
       </section>
 
       {/* ===== Bộ sưu tập huy hiệu ===== */}
       <section>
         <SectionTitle icon={Award}>Bộ sưu tập huy hiệu</SectionTitle>
-        <div className="mb-3 flex flex-wrap gap-2">
+        <div className="mb-2.5 flex flex-wrap gap-2">
           {filters.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => setBadgeFilter(f.id)}
-              className={`rounded-full border px-3.5 py-1.5 text-[14px] font-bold ${
+              className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${
                 badgeFilter === f.id
-                  ? "border-yellow-400 bg-yellow-300 text-slate-900"
-                  : "border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                  ? "border-yellow-400 bg-yellow-400/10 text-yellow-300"
+                  : "border-white/10 bg-[#101216] text-zinc-300"
               }`}
             >
               {f.label}
@@ -562,31 +570,38 @@ export default function PublicProfile() {
           ))}
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {shownBadges.map((b) => {
             const pct = Math.min(100, Math.round((Math.min(b.cur, b.goal) / b.goal) * 100));
             return (
-              <div key={b.id} className={`${CARD} flex gap-3 p-4 ${b.earned ? "!border-amber-400/50" : ""}`}>
+              <div
+                key={b.id}
+                className={`flex gap-3 rounded-2xl border px-3.5 py-3 ${
+                  b.earned ? "border-yellow-400/30 bg-yellow-400/[0.04]" : "border-white/10 bg-[#101216]"
+                }`}
+              >
                 <span
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${
-                    b.earned ? b.grad : "from-slate-300 to-slate-400 opacity-70 dark:from-slate-600 dark:to-slate-700"
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                    b.earned
+                      ? "border-yellow-400/30 bg-yellow-400/[0.06] text-yellow-300"
+                      : "border-white/10 bg-white/[0.04] text-zinc-500"
                   }`}
                 >
-                  <b.Icon size={22} />
+                  <b.Icon size={20} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[16.5px] font-extrabold text-slate-900 dark:text-white">{b.name}</p>
-                  <p className={`text-[13.5px] ${MUTED}`}>{b.desc}</p>
+                  <p className="text-[15.5px] font-semibold leading-snug text-white">{b.name}</p>
+                  <p className={`text-[12.5px] ${MUTED}`}>{b.desc}</p>
                   {b.earned ? (
-                    <p className="mt-2 flex items-center gap-1.5 text-[14px] font-bold text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 size={16} /> Đã mở khóa
+                    <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-emerald-400">
+                      <CheckCircle2 size={15} /> Đã mở khóa
                     </p>
                   ) : (
                     <div className="mt-2">
-                      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                      <div className="h-1 overflow-hidden rounded-full bg-white/10">
                         <div className="h-full rounded-full bg-yellow-400" style={{ width: `${pct}%` }} />
                       </div>
-                      <p className={`mt-1 text-[12.5px] ${MUTED}`}>
+                      <p className={`mt-1 text-[12px] ${MONO} ${MUTED}`}>
                         {fmt(Math.min(b.cur, b.goal))}/{fmt(b.goal)}
                       </p>
                     </div>
@@ -601,36 +616,38 @@ export default function PublicProfile() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f6f8fa] pb-12 dark:bg-[#080c12]">
+    <div className="dark min-h-screen bg-[#08090c] pb-12">
       <TopHeader variant="gh" />
 
-      {/* thanh trên cùng luôn hiện (kể cả lúc đang tải / không tìm thấy) nên nút quay lại không bao giờ mất */}
-      <div className="sticky top-[64px] z-20 bg-[#f6f8fa] dark:bg-[#080c12]">
-        <GhTabs
-          tabs={inList && data ? listTabs : []}
-          value={inList ? list : ""}
-          onChange={inList ? (id) => setSearchParams({ list: id }, { replace: true }) : () => {}}
-          leading={
-            <button
-              onClick={back}
-              aria-label="Quay lại"
-              className={`flex w-12 shrink-0 items-center justify-center py-3 ${GH_INK}`}
-            >
-              <ArrowLeft size={20} />
-            </button>
-          }
-        />
-      </div>
+      {/* thanh quay lại chỉ có ở trang danh sách theo dõi; trang hồ sơ thường không thêm gì (đã có nút Back của máy) */}
+      {inList && (
+        <div className="sticky top-[64px] z-20 bg-[#08090c]">
+          <GhTabs
+            tabs={data ? listTabs : []}
+            value={list}
+            onChange={(id) => setSearchParams({ list: id }, { replace: true })}
+            leading={
+              <button
+                onClick={back}
+                aria-label="Quay lại"
+                className={`flex w-12 shrink-0 items-center justify-center py-3 ${GH_INK}`}
+              >
+                <ArrowLeft size={20} />
+              </button>
+            }
+          />
+        </div>
+      )}
 
       <main className="mx-auto max-w-md md:max-w-3xl">
         {!inList && searchBlock}
 
-        {data === undefined && <div className="m-4 h-80 animate-pulse rounded-2xl bg-slate-200 dark:bg-white/5" />}
+        {data === undefined && <div className="m-4 h-80 animate-pulse rounded-2xl bg-white/5" />}
 
         {data === null && (
           <div className="px-6 py-16 text-center">
-            <p className={`text-[18px] font-semibold ${GH_INK}`}>Không tìm thấy người dùng</p>
-            <p className="mt-1 text-[14px] text-slate-500">Tài khoản này không tồn tại hoặc không còn hiển thị.</p>
+            <p className={`text-[17px] font-semibold ${GH_INK}`}>Không tìm thấy người dùng</p>
+            <p className="mt-1 text-[13.5px] text-zinc-500">Tài khoản này không tồn tại hoặc không còn hiển thị.</p>
             <button onClick={back} className="mt-5 rounded-md bg-accent-500 px-6 py-2.5 text-[14px] font-semibold text-white">
               Quay lại
             </button>
