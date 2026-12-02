@@ -21,8 +21,18 @@ const BASE_PACKAGES = [
   { id: "ff-11500", amount: 2000000, diamond: 11500, image: IMG },
 ];
 
-// Chỉ còn gói này, các gói khác hiển thị "Hết hàng"
-export const AVAILABLE_PACKAGE_IDS = ["ff-25"];
+// Gói có id nằm trong danh sách này thì còn hàng, còn lại hiển thị "Hết hàng"
+export const AVAILABLE_PACKAGE_IDS = [
+  "ff-25",
+  "ff-51",
+  "ff-113",
+  "ff-283",
+  "ff-566",
+  "ff-1132",
+  "ff-2830",
+  "ff-5750",
+  "ff-11500",
+];
 
 // `amount` = giá hiển thị đã trừ giảm giá hôm nay (giá thật do create-freefire-order quyết định)
 export const PACKAGES = BASE_PACKAGES.map((p) => ({
