@@ -1,11 +1,11 @@
 // src/pages/PublicProfile.jsx — hồ sơ của người khác: /u/:userId
-// Giao diện "Hồ sơ thành tích" (bản mỏng, luôn nền đen): tiêu đề + tìm người dùng → thẻ hồ sơ →
+// Giao diện "Hồ sơ thành tích" (bản mỏng): tiêu đề + tìm người dùng → thẻ hồ sơ →
 // Chỉ số hoạt động → Phân bổ thu nhập → Bộ sưu tập huy hiệu.
+// Nền có 2 chế độ TRẮNG / ĐEN theo chế độ giao diện của web (useTheme); có nút mặt trời/mặt trăng ngay trên trang để đổi nhanh.
 // ID của người dùng = @username (vd @DucPhuc), không phải UUID. Tìm kiếm hiện danh sách thả xuống ngay dưới ô tìm.
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: chỉ hiện TỔNG coin đã kiếm (không trừ), không hiện số dư hiện tại và lịch sử rút tiền.
 // Danh sách theo dõi vẫn mở bằng /u/:userId?list=followers | following.
-// Bọc trong class "dark" để các component con (FollowCounts, FollowList, GhTabs...) luôn dùng màu tối.
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -19,12 +19,15 @@ import {
   Coins,
   Copy,
   Link2,
+  Moon,
   Share2,
   Star,
+  Sun,
   Users,
 } from "lucide-react";
 
 import useSession from "../hooks/useSession.js";
+import useTheme from "../hooks/useTheme.js";
 import { supabase } from "../lib/supabaseClient.js";
 import { getBadges } from "../lib/profileBadges.js";
 import TopHeader from "../components/TopHeader.jsx";
@@ -40,13 +43,16 @@ const compact = (n) => {
   return fmt(v);
 };
 
-// Bảng màu lấy theo ảnh mẫu: thẻ gần đen, viền trắng 10%, chữ phụ xám, vàng #fde047, xanh #38bdf8, xanh lá #34d399
-const CARD = "rounded-2xl border border-white/10 bg-[#101216]";
-const MUTED = "text-zinc-400";
-const GOLD = "text-yellow-300";
+// Bảng màu: tối = theo ảnh mẫu (thẻ gần đen, viền trắng 10%, vàng #fde047); sáng = thẻ trắng, viền xám nhạt, vàng đậm hơn cho dễ đọc
+const CARD = "rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#101216]";
+const MUTED = "text-slate-500 dark:text-zinc-400";
+const INK = "text-slate-900 dark:text-white";
+const GOLD = "text-amber-600 dark:text-yellow-300";
 const MONO = "font-mono tabular-nums";
 const ICON_BOX =
-  "flex shrink-0 items-center justify-center rounded-xl border border-yellow-400/30 bg-yellow-400/[0.06] text-yellow-300";
+  "flex shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-50 text-amber-600 dark:border-yellow-400/30 dark:bg-yellow-400/[0.06] dark:text-yellow-300";
+const OUTLINE_BTN =
+  "border border-slate-200 bg-slate-50 text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-white";
 
 const INCOME = [
   { key: "tasks", label: "Vượt link", color: "bg-yellow-400" },
@@ -65,9 +71,9 @@ function roleLabel(d) {
 
 function InfoRow({ label, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
       <span className={`text-[13.5px] ${MUTED}`}>{label}</span>
-      <span className="min-w-0 truncate text-right text-[14px] font-semibold text-white">{children}</span>
+      <span className={`min-w-0 truncate text-right text-[14px] font-semibold ${INK}`}>{children}</span>
     </div>
   );
 }
@@ -75,8 +81,8 @@ function InfoRow({ label, children }) {
 function SectionTitle({ icon: Icon, children, hint }) {
   return (
     <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
-      <h2 className="flex items-center gap-2 text-[18px] font-bold text-white">
-        <Icon size={18} className="text-yellow-300" />
+      <h2 className={`flex items-center gap-2 text-[18px] font-bold ${INK}`}>
+        <Icon size={18} className="text-amber-500 dark:text-yellow-300" />
         {children}
       </h2>
       {hint && <span className={`text-[12px] ${MUTED}`}>{hint}</span>}
@@ -91,7 +97,7 @@ function StatCard({ title, value, unit, icon: Icon, children }) {
         <Icon size={18} />
       </span>
       <p className={`text-[13px] ${MUTED}`}>{title}</p>
-      <p className="mt-1.5 flex items-baseline gap-1.5 text-white">
+      <p className={`mt-1.5 flex items-baseline gap-1.5 ${INK}`}>
         <span className={`text-[28px] font-semibold leading-none ${MONO}`}>{value}</span>
         <span className={`text-[12.5px] ${MONO} ${MUTED}`}>{unit}</span>
       </p>
@@ -100,18 +106,26 @@ function StatCard({ title, value, unit, icon: Icon, children }) {
   );
 }
 
-const B = ({ children }) => <b className="font-semibold text-white">{children}</b>;
+const B = ({ children }) => <b className={`font-semibold ${INK}`}>{children}</b>;
 
 export default function PublicProfile() {
   const { userId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { session } = useSession();
+  const { themeMode, setThemeMode } = useTheme();
   const rawList = searchParams.get("list");
   const list = rawList === "followers" || rawList === "following" ? rawList : null;
   const inList = !!list;
   const listRef = useRef(null);
   const searchRef = useRef(null);
+
+  // đang ở nền đen hay trắng (chế độ "theo hệ thống" thì hỏi trình duyệt)
+  const isDark =
+    themeMode === "dark" ||
+    (themeMode === "system" &&
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
 
   const [data, setData] = useState(undefined); // undefined = đang tải, null = không có
   // null = chưa tải được / server chưa hỗ trợ theo dõi (khi đó ẩn nút, không làm hỏng trang)
@@ -287,24 +301,29 @@ export default function PublicProfile() {
   /* ---------- Tiêu đề + thanh tìm kiếm ---------- */
   const searchBlock = (
     <div className="px-4 pt-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-[24px] font-bold leading-tight tracking-tight text-white">
-            {/* ngôi sao chỉ có viền, không tô màu bên trong */}
-            <Star size={24} strokeWidth={2} className="shrink-0 text-yellow-400" fill="none" />
-            Hồ Sơ Thành Tích
-          </h1>
-          <p className={`mt-1 text-[13.5px] leading-snug ${MUTED}`}>
-            Khám phá chỉ số cày link và thành tích trên Nxx315 Studio.
-          </p>
-        </div>
-      </div>
+      <h1 className={`flex items-center gap-2 text-[24px] font-bold leading-tight tracking-tight ${INK}`}>
+        {/* ngôi sao chỉ có viền, không tô màu bên trong */}
+        <Star size={24} strokeWidth={2} className="shrink-0 text-yellow-400" fill="none" />
+        Hồ Sơ Thành Tích
+      </h1>
+      <p className={`mt-1 text-[13.5px] leading-snug ${MUTED}`}>
+        Khám phá chỉ số cày link và thành tích trên Nxx315 Studio.
+      </p>
 
-      <div className="mt-3 flex justify-end">
+      <div className="mt-3 flex items-center justify-end gap-2">
+        {/* đổi nhanh nền trắng / đen (lưu vào tài khoản như ở phần Giao diện) */}
+        <button
+          type="button"
+          onClick={() => setThemeMode(isDark ? "light" : "dark")}
+          aria-label={isDark ? "Chuyển sang nền trắng" : "Chuyển sang nền đen"}
+          className={`flex h-9 w-9 items-center justify-center rounded-xl active:scale-95 ${OUTLINE_BTN}`}
+        >
+          {isDark ? <Sun size={16} /> : <Moon size={16} />}
+        </button>
         <button
           type="button"
           onClick={() => navigate("/profile", { state: { screen: "profile" } })}
-          className="rounded-xl border border-white/10 bg-[#101216] px-3.5 py-1.5 text-[13.5px] font-semibold text-white active:scale-[0.98]"
+          className={`rounded-xl px-3.5 py-1.5 text-[13.5px] font-semibold active:scale-[0.98] ${OUTLINE_BTN}`}
         >
           Hồ sơ của tôi
         </button>
@@ -314,8 +333,8 @@ export default function PublicProfile() {
       <div ref={searchRef} className="relative z-30 mt-2.5">
         <form
           onSubmit={submitSearch}
-          className={`flex items-center gap-2 rounded-full border bg-[#101216] p-1 pl-4 ${
-            dropVisible || q ? "border-yellow-400/70" : "border-white/10"
+          className={`flex items-center gap-2 rounded-full border bg-white p-1 pl-4 dark:bg-[#101216] ${
+            dropVisible || q ? "border-yellow-400/80" : "border-slate-200 dark:border-white/10"
           }`}
         >
           <input
@@ -329,7 +348,7 @@ export default function PublicProfile() {
             aria-label="Tìm người dùng"
             autoComplete="off"
             autoCapitalize="none"
-            className="min-w-0 flex-1 bg-transparent py-1 text-[14px] text-white outline-none placeholder:text-zinc-500"
+            className={`min-w-0 flex-1 bg-transparent py-1 text-[14px] outline-none placeholder:text-slate-400 dark:placeholder:text-zinc-500 ${INK}`}
           />
           <button
             type="submit"
@@ -341,7 +360,7 @@ export default function PublicProfile() {
         </form>
 
         {dropVisible && (
-          <div className="absolute left-0 right-0 top-full mt-2 max-h-[26rem] overflow-y-auto rounded-2xl border border-yellow-400/40 bg-[#101216]">
+          <div className="absolute left-0 right-0 top-full mt-2 max-h-[26rem] overflow-y-auto rounded-2xl border border-yellow-400/50 bg-white dark:bg-[#101216]">
             {results.length === 0 ? (
               !searching && <p className={`px-4 py-4 text-[13.5px] ${MUTED}`}>Không tìm thấy người dùng phù hợp.</p>
             ) : (
@@ -350,13 +369,13 @@ export default function PublicProfile() {
                   key={u.id}
                   type="button"
                   onClick={() => goUser(u.id)}
-                  className="flex w-full items-center gap-3 border-b border-white/10 px-4 py-2.5 text-left last:border-b-0 active:bg-white/5"
+                  className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-2.5 text-left last:border-b-0 active:bg-slate-50 dark:border-white/10 dark:active:bg-white/5"
                 >
                   <LbAvatar src={u.avatar_url} name={u.name} size="h-10 w-10" />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-[15px] font-semibold leading-tight text-white">
+                    <span className={`flex items-center gap-1.5 text-[15px] font-semibold leading-tight ${INK}`}>
                       <span className="truncate">{u.name}</span>
-                      {u.is_verified && <BadgeCheck size={14} className="shrink-0 text-sky-400" />}
+                      {u.is_verified && <BadgeCheck size={14} className="shrink-0 text-sky-500" />}
                     </span>
                     <span className={`block truncate text-[12.5px] ${MONO} ${MUTED}`}>@{u.username}</span>
                   </span>
@@ -377,7 +396,7 @@ export default function PublicProfile() {
       {/* ===== Thẻ hồ sơ ===== */}
       <section className={`${CARD} overflow-hidden`}>
         {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng */}
-        <div className="relative h-28 bg-zinc-800">
+        <div className="relative h-28 bg-slate-200 dark:bg-zinc-800">
           {d.cover_url && (
             <img
               src={d.cover_url}
@@ -391,57 +410,57 @@ export default function PublicProfile() {
               className="h-full w-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#101216]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white dark:to-[#101216]" />
         </div>
 
         <div className="px-4 pb-4">
           {/* avatar đè lên ảnh bìa, tên nằm bên phải avatar */}
           <div className="-mt-10 flex items-end gap-3">
-            <span className="shrink-0 rounded-full bg-gradient-to-br from-white/90 to-violet-300/70 p-[2px]">
+            <span className="shrink-0 rounded-full bg-gradient-to-br from-slate-300 to-violet-300 p-[2px] dark:from-white/90 dark:to-violet-300/70">
               <LbAvatar
                 src={d.avatar_url}
                 name={d.name}
                 size="h-[76px] w-[76px]"
                 text="text-2xl"
-                ring="ring-2 ring-[#101216]"
+                ring="ring-2 ring-white dark:ring-[#101216]"
                 userId={userId}
                 frameW={4}
               />
             </span>
             <div className="min-w-0 flex-1 pb-0.5">
-              <h2 className="flex items-center gap-1.5 text-[21px] font-bold leading-tight text-white">
+              <h2 className={`flex items-center gap-1.5 text-[21px] font-bold leading-tight ${INK}`}>
                 <span className="truncate">{d.name}</span>
-                {d.is_verified === true && <BadgeCheck size={18} className="shrink-0 text-sky-400" />}
+                {d.is_verified === true && <BadgeCheck size={18} className="shrink-0 text-sky-500" />}
               </h2>
               {handle && <p className={`truncate text-[13.5px] ${MUTED}`}>{handle}</p>}
             </div>
           </div>
 
           <div className="mt-2.5">
-            <span className="inline-block rounded-full border border-sky-400/40 bg-sky-400/10 px-3 py-0.5 text-[12.5px] font-semibold text-sky-300">
+            <span className="inline-block rounded-full border border-sky-300 bg-sky-50 px-3 py-0.5 text-[12.5px] font-semibold text-sky-700 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300">
               {roleLabel(d)}
             </span>
-            {d.headline && <p className="mt-2 text-[13.5px] text-zinc-300">{d.headline}</p>}
+            {d.headline && <p className="mt-2 text-[13.5px] text-slate-600 dark:text-zinc-300">{d.headline}</p>}
           </div>
 
           <div className="mt-3.5 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => copyText(handle || userId, "Đã copy ID")}
-              className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-2.5 text-[14px] font-semibold text-white active:scale-[0.98]"
+              className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-semibold active:scale-[0.98] ${OUTLINE_BTN}`}
             >
               <Copy size={16} /> Copy ID
             </button>
             <button
               type="button"
               onClick={share}
-              className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-2.5 text-[14px] font-semibold text-white active:scale-[0.98]"
+              className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-semibold active:scale-[0.98] ${OUTLINE_BTN}`}
             >
               <Share2 size={16} /> Chia sẻ
             </button>
           </div>
           {note && (
-            <p className="mt-2 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-emerald-400">
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">
               <Check size={14} /> {note}
             </p>
           )}
@@ -473,7 +492,9 @@ export default function PublicProfile() {
               <span className={GOLD}>{d.rank_coins ? `#${fmt(d.rank_coins)} toàn server` : "—"}</span>
             </InfoRow>
             <InfoRow label="Top Vượt Link">
-              <span className="text-sky-400">{d.rank_tasks ? `#${fmt(d.rank_tasks)} toàn server` : "—"}</span>
+              <span className="text-sky-600 dark:text-sky-400">
+                {d.rank_tasks ? `#${fmt(d.rank_tasks)} toàn server` : "—"}
+              </span>
             </InfoRow>
           </div>
         </div>
@@ -485,8 +506,8 @@ export default function PublicProfile() {
           Chỉ số hoạt động
         </SectionTitle>
         <div className="space-y-2.5">
-          <div className="relative overflow-hidden rounded-2xl border border-yellow-400/30 bg-yellow-400/[0.05] px-4 py-3.5">
-            <span className={`${ICON_BOX} absolute right-3.5 top-3.5 h-10 w-10`}>
+          <div className="relative overflow-hidden rounded-2xl border border-amber-400/50 bg-amber-50 px-4 py-3.5 dark:border-yellow-400/30 dark:bg-yellow-400/[0.05]">
+            <span className={`${ICON_BOX} absolute right-3.5 top-3.5 h-10 w-10 !bg-white dark:!bg-yellow-400/[0.06]`}>
               <Coins size={18} />
             </span>
             <p className={`text-[13px] ${MUTED}`}>Tổng Coin tích lũy</p>
@@ -516,14 +537,14 @@ export default function PublicProfile() {
       {/* ===== Phân bổ nguồn thu nhập ===== */}
       <section className={`${CARD} px-4 py-3.5`}>
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-[16px] font-bold text-white">Phân bổ nguồn thu nhập</h2>
+          <h2 className={`text-[16px] font-bold ${INK}`}>Phân bổ nguồn thu nhập</h2>
           <span className={`text-[12px] ${MUTED}`}>
             Tổng: <b className={`font-semibold ${MONO} ${GOLD}`}>{fmt(incomeTotal)}</b>
           </span>
         </div>
         {incomeTotal > 0 ? (
           <>
-            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
               {INCOME.map((x) => {
                 const v = Number(income[x.key] || 0);
                 return v > 0 ? (
@@ -538,7 +559,7 @@ export default function PublicProfile() {
                   <li key={x.key} className="flex flex-wrap items-center gap-x-2 text-[13.5px]">
                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${x.color}`} />
                     <span className={MUTED}>{x.label}:</span>
-                    <b className={`font-semibold text-white ${MONO}`}>{compact(v)}</b>
+                    <b className={`font-semibold ${INK} ${MONO}`}>{compact(v)}</b>
                     <span className={`text-[12.5px] ${MUTED}`}>({((v / incomeTotal) * 100).toFixed(1)}%)</span>
                   </li>
                 );
@@ -561,8 +582,8 @@ export default function PublicProfile() {
               onClick={() => setBadgeFilter(f.id)}
               className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${
                 badgeFilter === f.id
-                  ? "border-yellow-400 bg-yellow-400/10 text-yellow-300"
-                  : "border-white/10 bg-[#101216] text-zinc-300"
+                  ? "border-yellow-400 bg-yellow-400/10 text-amber-700 dark:text-yellow-300"
+                  : "border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-[#101216] dark:text-zinc-300"
               }`}
             >
               {f.label}
@@ -577,28 +598,30 @@ export default function PublicProfile() {
               <div
                 key={b.id}
                 className={`flex gap-3 rounded-2xl border px-3.5 py-3 ${
-                  b.earned ? "border-yellow-400/30 bg-yellow-400/[0.04]" : "border-white/10 bg-[#101216]"
+                  b.earned
+                    ? "border-amber-400/50 bg-amber-50/60 dark:border-yellow-400/30 dark:bg-yellow-400/[0.04]"
+                    : "border-slate-200 bg-white dark:border-white/10 dark:bg-[#101216]"
                 }`}
               >
                 <span
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
                     b.earned
-                      ? "border-yellow-400/30 bg-yellow-400/[0.06] text-yellow-300"
-                      : "border-white/10 bg-white/[0.04] text-zinc-500"
+                      ? "border-amber-400/40 bg-white text-amber-600 dark:border-yellow-400/30 dark:bg-yellow-400/[0.06] dark:text-yellow-300"
+                      : "border-slate-200 bg-slate-50 text-slate-400 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-500"
                   }`}
                 >
                   <b.Icon size={20} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[15.5px] font-semibold leading-snug text-white">{b.name}</p>
+                  <p className={`text-[15.5px] font-semibold leading-snug ${INK}`}>{b.name}</p>
                   <p className={`text-[12.5px] ${MUTED}`}>{b.desc}</p>
                   {b.earned ? (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-emerald-400">
+                    <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">
                       <CheckCircle2 size={15} /> Đã mở khóa
                     </p>
                   ) : (
                     <div className="mt-2">
-                      <div className="h-1 overflow-hidden rounded-full bg-white/10">
+                      <div className="h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
                         <div className="h-full rounded-full bg-yellow-400" style={{ width: `${pct}%` }} />
                       </div>
                       <p className={`mt-1 text-[12px] ${MONO} ${MUTED}`}>
@@ -616,12 +639,12 @@ export default function PublicProfile() {
   );
 
   return (
-    <div className="dark min-h-screen bg-[#08090c] pb-12">
+    <div className="min-h-screen bg-[#f6f8fa] pb-12 dark:bg-[#08090c]">
       <TopHeader variant="gh" />
 
       {/* thanh quay lại chỉ có ở trang danh sách theo dõi; trang hồ sơ thường không thêm gì (đã có nút Back của máy) */}
       {inList && (
-        <div className="sticky top-[64px] z-20 bg-[#08090c]">
+        <div className="sticky top-[64px] z-20 bg-[#f6f8fa] dark:bg-[#08090c]">
           <GhTabs
             tabs={data ? listTabs : []}
             value={list}
@@ -642,12 +665,12 @@ export default function PublicProfile() {
       <main className="mx-auto max-w-md md:max-w-3xl">
         {!inList && searchBlock}
 
-        {data === undefined && <div className="m-4 h-80 animate-pulse rounded-2xl bg-white/5" />}
+        {data === undefined && <div className="m-4 h-80 animate-pulse rounded-2xl bg-slate-200 dark:bg-white/5" />}
 
         {data === null && (
           <div className="px-6 py-16 text-center">
             <p className={`text-[17px] font-semibold ${GH_INK}`}>Không tìm thấy người dùng</p>
-            <p className="mt-1 text-[13.5px] text-zinc-500">Tài khoản này không tồn tại hoặc không còn hiển thị.</p>
+            <p className="mt-1 text-[13.5px] text-slate-500">Tài khoản này không tồn tại hoặc không còn hiển thị.</p>
             <button onClick={back} className="mt-5 rounded-md bg-accent-500 px-6 py-2.5 text-[14px] font-semibold text-white">
               Quay lại
             </button>
