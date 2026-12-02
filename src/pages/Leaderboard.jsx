@@ -1,70 +1,33 @@
-// src/pages/Leaderboard.jsx — bảng xếp hạng trực tiếp (bấm avatar/tên để xem trang cá nhân)
-// - Giao diện theo trang Xếp hạng của web creator: hero chữ gradient, thẻ bo lớn, nhãn mono
-// - Tự cập nhật mỗi 8 giây; ai kiếm thêm Coin sẽ có hiệu ứng xu nhảy lên + số đếm tăng dần
+// src/pages/Leaderboard.jsx — bảng xếp hạng (bấm avatar/tên để xem trang cá nhân)
+// - Giao diện mới: 2 chế độ (Làm nhiệm vụ / Tổng Coin) + bộ lọc thời gian, 3 thẻ top, thẻ "Top hiện tại của bạn",
+//   bảng Top 10 và phần hướng dẫn thu gọn. Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
 // - LbAvatar vẫn được export cho PublicProfile.jsx dùng (thêm userId => hiện khung avatar đã mua)
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, Coins, Crown, Flame } from "lucide-react";
+import { ChevronDown, Crown, Info, Trophy } from "lucide-react";
 
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import useSession from "../hooks/useSession.js";
 import { supabase } from "../lib/supabaseClient.js";
 import VerifiedBadge from "../components/VerifiedBadge.jsx"; // ✓
-import { CosmeticEffect, CosmeticFrame } from "../components/cosmetics/Cosmetics.jsx";
+import { CosmeticFrame } from "../components/cosmetics/Cosmetics.jsx";
 
-const TABS = [
-  { key: "week", label: "Tuần này", note: "7 ngày gần nhất" },
-  { key: "month", label: "Tháng này", note: "30 ngày gần nhất" },
+const MODES = [
+  { key: "tasks", label: "Làm nhiệm vụ" },
+  { key: "coins", label: "Tổng Coin" },
 ];
-const POLL_MS = 8000;
-const BURST_MS = 2200;
+const PERIODS = [
+  { key: "week", label: "Tuần này", text: "tuần này" },
+  { key: "last_week", label: "Tuần trước", text: "tuần trước" },
+  { key: "month", label: "Tháng này", text: "tháng này" },
+  { key: "last_month", label: "Tháng trước", text: "tháng trước" },
+  { key: "all", label: "Tất cả thời gian", text: "mọi thời gian" },
+];
+const POLL_MS = 10000;
+const TOP_N = 10;
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
-const nameOf = (u) => u.display_name || u.username || "Người dùng";
-
-/* ---------- Keyframes cho hiệu ứng ---------- */
-const CSS = `
-@keyframes lbCoin {
-  0%   { transform: translate(0,0) scale(.5); opacity: 0; }
-  15%  { opacity: 1; }
-  45%  { transform: translate(var(--x), -58px) scale(1) rotate(180deg); }
-  70%  { transform: translate(var(--x), -22px) scale(1) rotate(300deg); opacity: 1; }
-  85%  { transform: translate(var(--x), -34px) scale(1) rotate(340deg); opacity: 1; }
-  100% { transform: translate(var(--x), -30px) scale(.8) rotate(360deg); opacity: 0; }
-}
-@keyframes lbPop {
-  0%   { transform: translateY(8px) scale(.6); opacity: 0; }
-  20%  { transform: translateY(-4px) scale(1.15); opacity: 1; }
-  75%  { transform: translateY(-14px) scale(1); opacity: 1; }
-  100% { transform: translateY(-26px) scale(.9); opacity: 0; }
-}
-@keyframes lbBump {
-  0%, 100% { transform: scale(1); }
-  30% { transform: scale(1.28); }
-  60% { transform: scale(.96); }
-}
-@keyframes lbFlash {
-  0% { box-shadow: 0 0 0 0 rgba(251,191,36,.55); }
-  100% { box-shadow: 0 0 0 14px rgba(251,191,36,0); }
-}
-@keyframes lbFloat {
-  0%, 100% { transform: translateY(0) scale(1); opacity: .9; }
-  50% { transform: translateY(-6px) scale(1.15); opacity: .4; }
-}
-@keyframes lbLive {
-  0% { box-shadow: 0 0 0 0 rgba(16,185,129,.6); }
-  100% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
-}
-.lb-coin  { animation: lbCoin 1.5s cubic-bezier(.3,.7,.4,1) both; }
-.lb-pop   { animation: lbPop 1.8s ease-out both; }
-.lb-bump  { display: inline-block; animation: lbBump .6s ease-out; }
-.lb-flash { animation: lbFlash 1.1s ease-out; }
-.lb-float { animation: lbFloat 3.2s ease-in-out infinite; }
-.lb-live  { animation: lbLive 1.6s ease-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .lb-coin, .lb-pop, .lb-bump, .lb-flash, .lb-float, .lb-live { animation: none !important; }
-}
-`;
+const nameOf = (u) => u?.display_name || u?.username || "Người dùng";
 
 /* ---------- Avatar có chữ cái dự phòng (+ khung đã mua nếu có userId) ---------- */
 export function LbAvatar({ src, name, size = "h-12 w-12", text = "text-base", ring = "", userId, frameW = 3 }) {
@@ -96,234 +59,154 @@ export function LbAvatar({ src, name, size = "h-12 w-12", text = "text-base", ri
   );
 }
 
-/* ---------- Thẻ trắng bo lớn + vạch xanh dưới đáy (như web creator) ---------- */
 function Card({ className = "", children }) {
   return (
     <section
-      className={`relative overflow-hidden rounded-[32px] bg-white shadow-[0_8px_30px_rgba(15,70,90,.06)] dark:bg-slate-900 ${className}`}
+      className={`rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#0d1117]/95 dark:shadow-none ${className}`}
     >
       {children}
-      <span className="pointer-events-none absolute inset-x-10 bottom-0 h-[3px] rounded-full bg-gradient-to-r from-transparent via-cyan-300 to-transparent" />
     </section>
   );
 }
 
-function Pill({ tone = "gray", children }) {
-  const tones = {
-    green:
-      "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300",
-    gray: "border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400",
-  };
-  return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[11.5px] font-bold uppercase tracking-[0.12em] ${tones[tone]}`}
-    >
-      {children}
+/* Giá trị hiển thị theo chế độ */
+function Value({ mode, v, className = "" }) {
+  return mode === "tasks" ? (
+    <span className={className}>{fmt(v)}</span>
+  ) : (
+    <span className={className}>
+      {fmt(v)} Coin <span className="text-[0.78em] font-semibold opacity-70">(≈ {fmt(v)}đ)</span>
     </span>
   );
 }
 
-/* ---------- Số đếm tăng dần ---------- */
-function CountUp({ value }) {
-  const target = Number(value || 0);
-  const [shown, setShown] = useState(target);
-  const cur = useRef(target);
-
-  useEffect(() => {
-    const start = cur.current;
-    if (start === target) return undefined;
-    const t0 = performance.now();
-    const dur = 900;
-    let raf;
-    const tick = (now) => {
-      const p = Math.min(1, (now - t0) / dur);
-      const e = 1 - Math.pow(1 - p, 3);
-      const v = Math.round(start + (target - start) * e);
-      cur.current = v;
-      setShown(v);
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target]);
-
-  return <>{fmt(shown)}</>;
-}
-
-/* ---------- Xu nhảy lên + chữ +N ---------- */
-const COIN_FX = [
-  { x: "-26px", delay: "0s" },
-  { x: "0px", delay: ".12s" },
-  { x: "26px", delay: ".24s" },
-  { x: "-12px", delay: ".36s" },
-  { x: "14px", delay: ".46s" },
-];
-
-function Burst({ delta, className = "" }) {
-  return (
-    <span className={`pointer-events-none absolute z-30 flex items-end justify-center ${className}`} aria-hidden="true">
-      <span className="lb-pop absolute -top-5 whitespace-nowrap rounded-full bg-amber-400 px-2.5 py-0.5 text-[12px] font-black text-white shadow-lg">
-        +{fmt(delta)}
-      </span>
-      {COIN_FX.map((c, i) => (
-        <span
-          key={i}
-          className="lb-coin absolute flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-white shadow ring-1 ring-amber-600/40"
-          style={{ "--x": c.x, animationDelay: c.delay }}
-        >
-          <Coins size={11} strokeWidth={3} />
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/* ---------- Bục top 1-2-3 ---------- */
-const STYLE = {
+/* ---------- Thẻ top 1-2-3 (xếp dọc) ---------- */
+const PODIUM = {
   1: {
-    avatar: "h-[84px] w-[84px]",
-    text: "text-3xl",
-    frame: "p-[5px] from-amber-300 via-amber-400 to-orange-500 shadow-[0_0_40px_rgba(251,191,36,.55)]",
-    badge: "h-8 w-8 text-[15px] from-amber-300 to-orange-500",
-    base: "h-20 border-amber-400 from-amber-100 to-white dark:from-amber-400/20 dark:to-transparent",
-    num: "text-[40px] text-amber-300/80",
-    label: "text-amber-600",
+    border: "border-amber-400",
+    bg: "bg-indigo-500 dark:bg-indigo-500",
+    badge: "from-amber-300 to-orange-500 text-slate-900",
+    ring: "ring-amber-300",
   },
   2: {
-    avatar: "h-[58px] w-[58px]",
-    text: "text-xl",
-    frame: "p-[3px] from-slate-200 via-slate-300 to-slate-400 shadow-[0_0_22px_rgba(148,163,184,.5)]",
-    badge: "h-6 w-6 text-[12px] from-slate-300 to-slate-500",
-    base: "h-14 border-slate-300 from-slate-100 to-white dark:from-slate-400/15 dark:to-transparent",
-    num: "text-[32px] text-slate-300",
-    label: "text-slate-500",
+    border: "border-indigo-400",
+    bg: "bg-gradient-to-b from-indigo-500 to-indigo-950",
+    badge: "from-slate-200 to-slate-400 text-slate-900",
+    ring: "ring-slate-300",
   },
   3: {
-    avatar: "h-[58px] w-[58px]",
-    text: "text-xl",
-    frame: "p-[3px] from-orange-300 via-orange-400 to-orange-600 shadow-[0_0_22px_rgba(251,146,60,.5)]",
-    badge: "h-6 w-6 text-[12px] from-orange-300 to-orange-600",
-    base: "h-10 border-orange-400 from-orange-100 to-white dark:from-orange-400/15 dark:to-transparent",
-    num: "text-[28px] text-orange-300/80",
-    label: "text-orange-600",
+    border: "border-amber-700/70",
+    bg: "bg-gradient-to-b from-indigo-500 to-indigo-950",
+    badge: "from-orange-300 to-orange-600 text-slate-900",
+    ring: "ring-orange-400",
   },
 };
 
-function Spot({ user, rank, burst, onOpen }) {
-  const s = STYLE[rank];
-  if (!user) return <div />;
+function PodiumCard({ user, rank, mode, onOpen }) {
+  if (!user) return null;
+  const s = PODIUM[rank];
   const name = nameOf(user);
-
   return (
-    <div className="flex min-w-0 flex-col items-center">
-      <div className="relative flex flex-col items-center">
-        {rank === 1 && <Crown size={30} className="mb-1 fill-amber-400 text-amber-500 drop-shadow" />}
-        <button
-          onClick={() => onOpen(user)}
-          aria-label={`Xem trang cá nhân ${name}`}
-          className="relative transition active:scale-95"
-        >
-          <span className={`block rounded-full bg-gradient-to-b ${s.frame} ${burst ? "lb-flash" : ""}`}>
+    <div className={rank === 1 ? "pt-7" : ""}>
+      <div className={`relative overflow-visible rounded-3xl border-2 ${s.border} ${s.bg} px-3 pb-3 pt-9`}>
+        <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2">
+          {rank === 1 && (
+            <Crown
+              size={34}
+              className="absolute -top-8 left-1/2 -translate-x-1/2 fill-amber-400 text-amber-500 drop-shadow"
+            />
+          )}
+          <button
+            onClick={() => onOpen(user)}
+            aria-label={`Xem trang cá nhân ${name}`}
+            className="relative block transition active:scale-95"
+          >
             <LbAvatar
               src={user.avatar_url}
               name={name}
-              size={s.avatar}
-              text={s.text}
-              ring="ring-2 ring-white dark:ring-slate-900"
+              size="h-[72px] w-[72px]"
+              text="text-2xl"
+              ring={`ring-[3px] ${s.ring}`}
               userId={user.id}
-              frameW={rank === 1 ? 5 : 4}
+              frameW={4}
             />
+            <span
+              className={`absolute -top-3 left-1/2 flex h-6 min-w-[28px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[12px] font-black shadow ring-2 ring-slate-900 ${s.badge}`}
+              style={rank === 1 ? { display: "none" } : undefined}
+            >
+              #{rank}
+            </span>
+          </button>
+          {rank === 1 && (
+            <span
+              className={`absolute -bottom-2 left-1/2 flex h-6 min-w-[28px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[12px] font-black shadow ring-2 ring-slate-900 ${s.badge}`}
+            >
+              #1
+            </span>
+          )}
+        </div>
+
+        <button
+          onClick={() => onOpen(user)}
+          className="mt-8 block w-full rounded-2xl border border-white/10 bg-black/70 px-3 py-3 text-center transition active:scale-[0.99]"
+        >
+          <span className="flex items-center justify-center gap-1.5 text-[17px] font-extrabold text-white">
+            <span className="truncate">{name}</span>
+            {user.is_verified === true && <VerifiedBadge size={16} />}
           </span>
-          <span
-            className={`absolute -bottom-1 -right-1 flex items-center justify-center rounded-full bg-gradient-to-b font-black text-slate-900 shadow ring-2 ring-white dark:ring-slate-900 ${s.badge}`}
-          >
-            {rank}
+          <Value mode={mode} v={user.value} className="mt-0.5 block text-[22px] font-black text-yellow-300" />
+          <span className="mt-1 block text-[12px] font-semibold uppercase tracking-wider text-slate-300">
+            {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
           </span>
         </button>
-        {burst && <Burst key={burst.key} delta={burst.delta} className="left-1/2 top-6 h-0 w-0" />}
-      </div>
-
-      <span className={`mt-2.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.2em] ${s.label}`}>Top {rank}</span>
-      <button onClick={() => onOpen(user)} className="w-full min-w-0 px-1 transition active:scale-95">
-        {/* ✓ tên + tích xanh */}
-        <span className="flex min-w-0 items-center justify-center gap-1 text-[13.5px] font-extrabold text-slate-900 dark:text-white">
-          <span className="truncate">{name}</span>
-          {user.is_verified === true && <VerifiedBadge size={14} />}
-        </span>
-      </button>
-
-      <span className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-mono text-[12px] font-bold text-amber-600 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
-        <Coins size={12} strokeWidth={2.6} className="shrink-0" />
-        <span className={`truncate ${burst ? "lb-bump" : ""}`}>
-          <CountUp value={user.coins} />
-        </span>
-      </span>
-
-      <div className={`mt-2.5 flex w-full items-start justify-center rounded-t-[22px] border-t-4 bg-gradient-to-b pt-0.5 ${s.base}`}>
-        <span className={`font-black leading-none ${s.num}`}>{rank}</span>
       </div>
     </div>
   );
 }
 
-function Podium({ top, bursts, onOpen }) {
-  return (
-    <Card className="px-3 pb-0 pt-6">
-      <div
-        className="pointer-events-none absolute left-1/2 top-12 h-64 w-64 -translate-x-1/2 rounded-full"
-        style={{ background: "radial-gradient(circle, rgba(251,191,36,.32) 0%, rgba(251,191,36,0) 70%)" }}
-      />
-      <svg className="lb-float pointer-events-none absolute left-[10%] top-20 text-amber-400" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 1c.6 5.4 3.6 9.4 11 11-7.4 1.6-10.4 5.6-11 11-.6-5.4-3.6-9.4-11-11 7.4-1.6 10.4-5.6 11-11z" />
-      </svg>
-      <svg className="lb-float pointer-events-none absolute right-[10%] top-14 text-amber-300" style={{ animationDelay: "1s" }} width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 1c.6 5.4 3.6 9.4 11 11-7.4 1.6-10.4 5.6-11 11-.6-5.4-3.6-9.4-11-11 7.4-1.6 10.4-5.6 11-11z" />
-      </svg>
-
-      <p className="relative mb-5 text-center font-mono text-[12px] font-bold uppercase tracking-[0.3em] text-slate-500">
-        Bảng vàng
-      </p>
-      <div className="relative grid grid-cols-[1fr_1.25fr_1fr] items-end gap-1.5">
-        <Spot user={top[1]} rank={2} burst={top[1] && bursts[top[1].id]} onOpen={onOpen} />
-        <Spot user={top[0]} rank={1} burst={top[0] && bursts[top[0].id]} onOpen={onOpen} />
-        <Spot user={top[2]} rank={3} burst={top[2] && bursts[top[2].id]} onOpen={onOpen} />
-      </div>
-    </Card>
-  );
-}
-
-/* ---------- Dòng xếp hạng từ hạng 4 ---------- */
-function RankRow({ user, rank, mine, burst, onOpen }) {
+/* ---------- Dòng trong bảng Top 10 ---------- */
+function Row({ user, mode, mine, onOpen }) {
   const name = nameOf(user);
+  const rankColor =
+    user.rank === 1
+      ? "text-amber-400"
+      : user.rank === 2
+      ? "text-slate-300"
+      : user.rank === 3
+      ? "text-orange-500"
+      : "text-slate-500 dark:text-slate-300";
   return (
     <button
       onClick={() => onOpen(user)}
-      className={`relative flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left transition active:scale-[0.99] ${
-        mine ? "bg-emerald-50 dark:bg-emerald-400/10" : ""
-      } ${burst ? "lb-flash" : ""}`}
+      className={`grid w-full grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-2 border-t border-slate-100 px-4 py-3 text-left transition active:bg-slate-50 dark:border-white/10 dark:active:bg-white/5 ${
+        user.rank === 1 ? "bg-amber-50 dark:bg-amber-400/5" : ""
+      } ${mine ? "bg-emerald-50 dark:bg-emerald-400/10" : ""}`}
     >
-      <span className="w-7 shrink-0 text-center font-mono text-[15px] font-bold text-slate-400">{rank}</span>
-      <LbAvatar src={user.avatar_url} name={name} size="h-11 w-11" userId={user.id} />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate text-[15px] font-bold text-slate-900 dark:text-white">{name}</span>
-          {user.is_verified === true && <VerifiedBadge size={16} />}{/* ✓ */}
-          {mine && (
-            <span className="shrink-0 rounded-md bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-white">Bạn</span>
+      <span className={`text-[17px] font-black ${rankColor}`}>#{user.rank}</span>
+      <span className="flex min-w-0 items-center gap-3">
+        <LbAvatar src={user.avatar_url} name={name} size="h-11 w-11" userId={user.id} />
+        <span className="min-w-0">
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-[16px] font-bold text-slate-900 dark:text-white">{name}</span>
+            {user.is_verified === true && <VerifiedBadge size={15} />}
+          </span>
+          {user.username && (
+            <span className="block truncate text-[13.5px] text-slate-500 dark:text-slate-400">@{user.username}</span>
           )}
         </span>
-        <span className="block font-mono text-[11.5px] uppercase tracking-wider text-slate-400">Lv.{user.level || 1}</span>
       </span>
-      <span className="relative shrink-0">
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-amber-600 dark:bg-amber-400/10 dark:text-amber-300">
-          <Coins size={14} strokeWidth={2.6} />
-          <span className={`font-mono text-[14px] font-bold ${burst ? "lb-bump" : ""}`}>
-            <CountUp value={user.coins} />
-          </span>
-        </span>
-        {burst && <Burst key={burst.key} delta={burst.delta} className="left-1/2 top-3 h-0 w-0" />}
+      <span className="text-right">
+        {mode === "tasks" ? (
+          <span className="text-[17px] font-extrabold text-slate-900 dark:text-white">{fmt(user.value)}</span>
+        ) : (
+          <>
+            <span className="block text-[16px] font-extrabold text-yellow-600 dark:text-yellow-300">
+              {fmt(user.value)} Coin
+            </span>
+            <span className="block text-[12.5px] text-slate-500 dark:text-slate-400">(≈ {fmt(user.value)}đ)</span>
+          </>
+        )}
       </span>
-      <ChevronRight size={16} className="shrink-0 text-slate-300" />
     </button>
   );
 }
@@ -333,68 +216,37 @@ export default function Leaderboard() {
   const { session } = useSession();
   const myId = session?.user?.id;
 
-  const [tab, setTab] = useState("week");
+  const [mode, setMode] = useState("tasks");
+  const [period, setPeriod] = useState("week");
   const [loading, setLoading] = useState(true);
-  const [users, setUsers] = useState([]);
-  const [bursts, setBursts] = useState({}); // { [userId]: { delta, key } }
-
-  const prevCoins = useRef(new Map()); // coin lần tải trước, để biết ai vừa kiếm thêm
-  const timers = useRef(new Map());
+  const [data, setData] = useState({ items: [], me: null, total: 0 });
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const load = useCallback(
     async (silent, isAlive) => {
       if (!silent) setLoading(true);
       try {
-        const { data, error } = await supabase.rpc("get_leaderboard", { period: tab, limit_count: 50 });
+        const { data: res, error } = await supabase.rpc("get_leaderboard_v2", {
+          p_mode: mode,
+          p_period: period,
+          p_limit: TOP_N,
+        });
         if (error) throw error;
         if (!isAlive()) return;
-        const list = data || [];
-
-        const fresh = {};
-        const next = new Map();
-        list.forEach((u) => {
-          const coins = Number(u.coins || 0);
-          const before = prevCoins.current.get(u.id);
-          if (silent && before !== undefined && coins > before) {
-            fresh[u.id] = { delta: coins - before, key: `${u.id}-${Date.now()}` };
-          }
-          next.set(u.id, coins);
-        });
-        prevCoins.current = next;
-        setUsers(list);
-
-        const ids = Object.keys(fresh);
-        if (ids.length) {
-          setBursts((b) => ({ ...b, ...fresh }));
-          ids.forEach((id) => {
-            clearTimeout(timers.current.get(id));
-            timers.current.set(
-              id,
-              setTimeout(() => {
-                setBursts((b) => {
-                  if (b[id]?.key !== fresh[id].key) return b;
-                  const { [id]: _drop, ...rest } = b;
-                  return rest;
-                });
-              }, BURST_MS)
-            );
-          });
-        }
+        setData({ items: res?.items || [], me: res?.me || null, total: res?.total || 0 });
       } catch (err) {
         console.error("Load leaderboard error:", err);
-        if (!silent && isAlive()) setUsers([]);
+        if (!silent && isAlive()) setData({ items: [], me: null, total: 0 });
       } finally {
         if (!silent && isAlive()) setLoading(false);
       }
     },
-    [tab]
+    [mode, period]
   );
 
   useEffect(() => {
     let alive = true;
     const isAlive = () => alive;
-    prevCoins.current = new Map();
-    setBursts({});
     load(false, isAlive);
 
     const id = setInterval(() => {
@@ -412,11 +264,6 @@ export default function Leaderboard() {
     };
   }, [load]);
 
-  useEffect(() => {
-    const t = timers.current;
-    return () => t.forEach((h) => clearTimeout(h));
-  }, []);
-
   // Bấm vào chính mình -> trang cá nhân của mình; người khác -> /u/:id
   const openUser = (u) => {
     if (!u?.id) return;
@@ -424,153 +271,233 @@ export default function Leaderboard() {
     else navigate(`/u/${u.id}`);
   };
 
-  const myIndex = myId ? users.findIndex((u) => u.id === myId) : -1;
-  const me = myIndex >= 0 ? users[myIndex] : null;
-  const rest = users.slice(3);
-  const note = TABS.find((t) => t.key === tab)?.note;
+  const { items, me } = data;
+  const p = PERIODS.find((x) => x.key === period) || PERIODS[0];
+  const subtitle =
+    mode === "tasks"
+      ? `Những người vượt link xuất sắc nhất ${p.text}.`
+      : `Những người kiếm được nhiều Coin nhất ${p.text}.`;
+  const unit = mode === "tasks" ? "lượt" : "Coin";
+  const verb = mode === "tasks" ? "hoàn thành thêm" : "kiếm thêm";
 
   const meta = session?.user?.user_metadata || {};
-  const myName = me ? nameOf(me) : meta.full_name || meta.name || session?.user?.email?.split("@")[0] || "Bạn";
+  const myName = me
+    ? nameOf(me)
+    : meta.full_name || meta.name || session?.user?.email?.split("@")[0] || "Bạn";
   const myAvatar = me?.avatar_url || meta.avatar_url || meta.picture;
-  const myBurst = me ? bursts[me.id] : null;
+  const myUsername = me?.username || meta.username || "";
+
+  const tenth = items.length >= TOP_N ? Number(items[TOP_N - 1]?.value || 0) : 0;
+  const need = me && me.rank > TOP_N ? Math.max(1, tenth - Number(me.value || 0) + 1) : 0;
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#effbf7_0%,#e6f5fb_100%)] pb-32 dark:bg-slate-950 dark:bg-none">
-      <style>{CSS}</style>
+    <div className="min-h-screen bg-[#f6f8fa] pb-32 text-slate-900 dark:bg-[#080c12] dark:text-white">
       <TopHeader />
 
-      <main className="mx-auto max-w-md space-y-4 px-4 py-5 md:max-w-3xl">
-        {/* Hero */}
-        <Card className="px-6 pb-6 pt-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <Pill tone="green">
-              <span className="lb-live h-2 w-2 rounded-full bg-emerald-500" />
-              Trực tiếp
-            </Pill>
-            <Pill>
-              <Flame size={14} className="text-orange-500" />
-              {users.length} người kiếm coin
-            </Pill>
+      <main className="mx-auto max-w-md space-y-3 px-4 py-4 md:max-w-3xl">
+        {/* Tiêu đề + bộ lọc */}
+        <Card className="p-4">
+          <div className="flex items-center gap-4">
+            <span className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-slate-900 shadow-lg shadow-amber-500/20">
+              <Trophy size={28} strokeWidth={2.4} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-[30px] font-extrabold leading-tight">Bảng xếp hạng</h1>
+              <p className="text-[16px] leading-snug text-slate-500 dark:text-slate-400">{subtitle}</p>
+            </div>
           </div>
-          <h1 className="mt-4 bg-gradient-to-r from-emerald-500 to-cyan-500 bg-clip-text text-[38px] font-black leading-[1.1] tracking-tight text-transparent">
-            Bảng xếp hạng
-          </h1>
-          <p className="mt-2 text-[15.5px] leading-6 text-slate-500">
-            Xếp hạng theo Coin kiếm được trong {note}. Tự cập nhật liên tục.
-          </p>
-          <div className="mt-5 flex gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
-            {TABS.map((t) => (
+
+          <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1.5 dark:border-white/10 dark:bg-black">
+            {MODES.map((m) => (
               <button
-                key={t.key}
-                onClick={() => setTab(t.key)}
-                className={`rounded-full border px-4 py-1.5 font-mono text-[12px] font-bold uppercase tracking-[0.1em] transition ${
-                  tab === t.key
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-300"
-                    : "border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900"
+                key={m.key}
+                onClick={() => setMode(m.key)}
+                className={`rounded-xl py-3 text-[16px] font-bold transition ${
+                  mode === m.key
+                    ? "bg-yellow-300 text-slate-900 shadow"
+                    : "text-slate-500 dark:text-slate-300"
                 }`}
               >
-                {t.label}
+                {m.label}
               </button>
             ))}
           </div>
+
+          <div className="relative mt-3">
+            <select
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              aria-label="Khung thời gian"
+              className="w-full appearance-none rounded-2xl border border-slate-200 bg-white px-4 py-3.5 pr-11 text-[17px] font-bold text-slate-900 outline-none dark:border-white/10 dark:bg-black dark:text-white"
+            >
+              {PERIODS.map((x) => (
+                <option key={x.key} value={x.key}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={20}
+              className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-300"
+            />
+          </div>
         </Card>
 
-        {/* Hạng của bạn */}
-        {!loading && myId && users.length > 0 && (
-          <Card className="px-6 pb-6 pt-6 text-center">
-            <CosmeticEffect userId={myId} />
-            <div className="relative mx-auto w-fit">
-              <LbAvatar
-                src={myAvatar}
-                name={myName}
-                size="h-[76px] w-[76px]"
-                text="text-3xl"
-                ring="ring-4 ring-emerald-100 dark:ring-emerald-400/20"
-                userId={myId}
-                frameW={5}
-              />
-              <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-700 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white">
-                Lv.{me?.level || 1}
-              </span>
-            </div>
-            <p className="mt-5 font-mono text-[12.5px] font-bold uppercase tracking-[0.18em] text-emerald-600">
-              ▸ Hạng của bạn
-            </p>
-            <p className="mt-1 text-[44px] font-black leading-tight text-slate-800 dark:text-white">
-              {me ? `#${myIndex + 1}` : "—"}
-            </p>
-                  {/* ✓ tên + tích xanh */}
-            <p className="flex items-center justify-center gap-1.5 text-[17px] font-bold text-slate-800 dark:text-white">
-              <span className="truncate">{myName}</span>
-              {me?.is_verified === true && <VerifiedBadge size={18} />}
-            </p>
-
-            {me ? (
-              <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <p className="font-mono text-[11.5px] font-bold uppercase tracking-[0.15em] text-slate-500">
-                  Coin kiếm được
-                </p>
-                <p className="relative mt-1 inline-flex items-center gap-2 text-[34px] font-black leading-none text-cyan-500">
-                  <Coins size={26} strokeWidth={2.6} className="text-amber-500" />
-                  <span className={myBurst ? "lb-bump" : ""}>
-                    <CountUp value={me.coins} />
-                  </span>
-                  {myBurst && <Burst key={myBurst.key} delta={myBurst.delta} className="left-1/2 top-3 h-0 w-0" />}
-                </p>
-              </div>
-            ) : (
-              <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <p className="text-[14.5px] leading-6 text-slate-500">
-                  Chưa vào top 50. Làm nhiệm vụ để kiếm Coin và lên bảng!
-                </p>
-                <button
-                  onClick={() => navigate("/tasks")}
-                  className="mt-3 rounded-full bg-emerald-500 px-6 py-2.5 text-[14px] font-bold text-white"
-                >
-                  Làm nhiệm vụ
-                </button>
-              </div>
-            )}
-          </Card>
-        )}
-
         {loading ? (
-          <div className="space-y-4">
-            <div className="h-80 animate-pulse rounded-[32px] bg-white dark:bg-slate-900" />
-            <div className="h-64 animate-pulse rounded-[32px] bg-white dark:bg-slate-900" />
+          <div className="space-y-3">
+            <div className="h-52 animate-pulse rounded-[28px] bg-white dark:bg-[#0d1117]" />
+            <div className="h-52 animate-pulse rounded-[28px] bg-white dark:bg-[#0d1117]" />
           </div>
-        ) : users.length === 0 ? (
-          <Card className="p-8 text-center text-[15px] text-slate-500">Chưa có ai trên bảng xếp hạng lúc này.</Card>
+        ) : items.length === 0 ? (
+          <Card className="p-8 text-center text-[15px] text-slate-500 dark:text-slate-400">
+            Chưa có ai trên bảng xếp hạng trong khoảng thời gian này.
+          </Card>
         ) : (
           <>
-            <Podium top={users} bursts={bursts} onOpen={openUser} />
+            {/* Top 3 */}
+            <div className="space-y-3">
+              <PodiumCard user={items[0]} rank={1} mode={mode} onOpen={openUser} />
+              <PodiumCard user={items[1]} rank={2} mode={mode} onOpen={openUser} />
+              <PodiumCard user={items[2]} rank={3} mode={mode} onOpen={openUser} />
+            </div>
 
-            {rest.length > 0 && (
-              <Card className="px-4 pb-5 pt-5">
-                <div className="px-2">
-                  <p className="font-mono text-[12.5px] font-bold uppercase tracking-[0.16em] text-slate-700 dark:text-slate-200">
-                    Bảng xếp hạng trực tiếp
-                  </p>
-                  <p className="mt-1 font-mono text-[11.5px] uppercase tracking-[0.12em] text-slate-400">
-                    Từ hạng 4 · {note}
-                  </p>
+            {/* Top hiện tại của bạn */}
+            {myId && (
+              <Card className="border-amber-400/40 p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="text-[22px] font-extrabold">Top hiện tại của bạn</h2>
+                  <span className="shrink-0 text-[13px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {p.text}
+                  </span>
                 </div>
-                <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
-                  {rest.map((u, i) => (
-                    <RankRow
-                      key={u.id || i}
-                      user={u}
-                      rank={i + 4}
-                      mine={u.id === myId}
-                      burst={bursts[u.id]}
-                      onOpen={openUser}
-                    />
-                  ))}
+
+                <div className="mt-3 flex items-center gap-3">
+                  <LbAvatar src={myAvatar} name={myName} size="h-14 w-14" text="text-xl" userId={myId} frameW={3} />
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-[20px] font-extrabold">
+                      <span className="truncate">{myName}</span>
+                      <span className="shrink-0 text-[14px] font-bold text-amber-500 dark:text-amber-400">(Bạn)</span>
+                    </p>
+                    {myUsername && (
+                      <p className="truncate text-[15px] text-slate-500 dark:text-slate-400">@{myUsername}</p>
+                    )}
+                  </div>
                 </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2.5">
+                  <div className="rounded-2xl border border-amber-400/60 bg-amber-50 py-3 text-center dark:bg-amber-400/10">
+                    <p className="text-[28px] font-black leading-tight text-amber-600 dark:text-yellow-300">
+                      {me ? `#${me.rank}` : "—"}
+                    </p>
+                    <p className="text-[13px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Thứ hạng
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 py-3 text-center dark:border-white/10 dark:bg-black">
+                    <p className="text-[24px] font-black leading-tight">
+                      {me ? fmt(me.value) : 0}
+                      <span className="ml-1 text-[14px] font-bold text-slate-500 dark:text-slate-400">{unit}</span>
+                    </p>
+                    <p className="text-[13px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {mode === "tasks" ? "Hoàn thành" : "Kiếm được"} {p.text}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mt-3 text-[15.5px] leading-6 text-slate-600 dark:text-slate-300">
+                  {!me
+                    ? "Bạn chưa có thành tích trong khoảng thời gian này. Làm nhiệm vụ để lên bảng xếp hạng!"
+                    : me.rank <= TOP_N
+                    ? `Bạn đang ở vị trí #${me.rank} — trong Top ${TOP_N}. Giữ vững phong độ nhé!`
+                    : `Bạn đang ở vị trí #${me.rank}. Cần ${verb} ${fmt(need)} ${unit} nữa để chen chân vào Top ${TOP_N}.`}
+                </p>
+                {!me && (
+                  <button
+                    onClick={() => navigate("/tasks")}
+                    className="mt-3 w-full rounded-2xl bg-yellow-300 py-3 text-[16px] font-extrabold text-slate-900 active:scale-[0.98]"
+                  >
+                    Làm nhiệm vụ
+                  </button>
+                )}
               </Card>
             )}
+
+            {/* Bảng Top 10 */}
+            <Card className="overflow-hidden">
+              <div className="p-4 pb-3">
+                <h2 className="text-[20px] font-extrabold leading-snug">
+                  Xếp hạng Top {TOP_N} {mode === "tasks" ? "làm nhiệm vụ" : "Coin kiếm được"} ({p.text})
+                </h2>
+                <span className="mt-2 inline-block rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 text-[15px] font-semibold dark:border-white/15 dark:bg-black">
+                  {items.length} người chơi
+                </span>
+              </div>
+              <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 text-[13px] font-extrabold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
+                <span>Hạng</span>
+                <span>Người chơi</span>
+                <span className="text-right">{mode === "tasks" ? "Lượt hoàn thành" : "Coin kiếm được"}</span>
+              </div>
+              {items.map((u) => (
+                <Row key={u.id} user={u} mode={mode} mine={u.id === myId} onOpen={openUser} />
+              ))}
+            </Card>
           </>
         )}
+
+        {/* Hướng dẫn (thu gọn) */}
+        <Card>
+          <button
+            onClick={() => setGuideOpen((v) => !v)}
+            aria-expanded={guideOpen}
+            className="flex w-full items-center gap-3 px-4 py-4 text-left"
+          >
+            <Info size={20} className="shrink-0 text-amber-500 dark:text-yellow-300" />
+            <span
+              className={`flex-1 text-[17px] font-extrabold leading-snug ${
+                guideOpen ? "text-amber-600 dark:text-yellow-300" : ""
+              }`}
+            >
+              Hướng dẫn bảng xếp hạng
+            </span>
+            <ChevronDown
+              size={20}
+              className={`shrink-0 text-slate-500 transition-transform dark:text-slate-300 ${
+                guideOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+          {guideOpen && (
+            <div className="space-y-2.5 px-4 pb-4">
+              {[
+                [
+                  "Phân loại xếp hạng:",
+                  ' Hệ thống chia làm 2 bảng: "Làm nhiệm vụ" (tính số lượt nhiệm vụ hoàn thành) và "Tổng Coin" (tính toàn bộ Coin kiếm được từ nhiệm vụ, điểm danh, mốc thưởng, mini game...).',
+                ],
+                [
+                  "Khung thời gian lọc:",
+                  " Bạn có thể xem thành tích theo Tuần này, Tuần trước, Tháng này, Tháng trước hoặc Tất cả thời gian. Tuần tính theo 7 ngày gần nhất, tháng tính theo 30 ngày gần nhất.",
+                ],
+                [
+                  "Xem trang cá nhân:",
+                  " Bấm vào một người chơi bất kỳ để xem trang cá nhân của họ. Bảng tự làm mới sau mỗi vài giây.",
+                ],
+              ].map(([b, t], i) => (
+                <div
+                  key={i}
+                  className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-black/40"
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-[14px] font-extrabold text-amber-700 dark:bg-yellow-300/15 dark:text-yellow-300">
+                    {i + 1}
+                  </span>
+                  <p className="text-[15.5px] leading-6 text-slate-600 dark:text-slate-300">
+                    <b className="text-slate-900 dark:text-white">{b}</b>
+                    {t}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
       </main>
 
       <BottomNav />
