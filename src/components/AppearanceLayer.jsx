@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { getAppearance, subscribe, checkImage } from "../lib/appearance.js";
-import { bgMusic } from "../lib/bgMusic.js";
 import { startPrefsSync } from "../lib/userPrefs.js";
 import { applyRootBg, clearRootBg } from "../lib/rootBg.js";
 import useSession from "../hooks/useSession.js";
 
-/* Lớp hiển thị (không có nút): hình nền, hiệu ứng rơi, tiếng bấm, đồng bộ cài đặt theo tài khoản.
- * Cài đặt nằm trong menu avatar / bảng Cài đặt trên thanh đầu trang (AppearanceModal). */
+/* Lớp hiển thị (không có nút): hình nền, hiệu ứng rơi, đồng bộ cài đặt theo tài khoản.
+ * Cài đặt nằm trong menu avatar / bảng Cài đặt trên thanh đầu trang (AppearanceModal).
+ * (Đã bỏ tiếng bấm.) */
 
 const OFF_EXACT = new Set([
   "/",
@@ -157,116 +157,8 @@ function FallingFx({ kinds }) {
   );
 }
 
-/* Tiếng bấm = tiếng mèo kêu "meo~".
- * 1) Ưu tiên file thật: public/sounds/meow.mp3 (tiếng mèo ghi âm thật). Có file này thì dùng, mỗi lần bấm
- *    chỉnh tốc độ phát lệch nhẹ ngẫu nhiên cho tự nhiên và chỉ phát tối đa ~1,2 giây.
- * 2) Chưa có file → dùng bản tổng hợp WebAudio, bản MỀM: sóng tam giác (không rè như sóng răng cưa),
- *    ngắn ~0,28 giây, qua bộ lọc nguyên âm nhẹ rồi lọc bớt âm chói, âm lượng nhỏ. */
-let audioCtx = null;
-let meowBuf = null;
-let meowTry = 0; // 0 chưa thử, 1 đang tải, 2 có file thật, 3 không có file → dùng bản tổng hợp
-
-function loadMeowFile(ac) {
-  if (meowTry !== 0) return;
-  meowTry = 1;
-  fetch("/sounds/meow.mp3", { cache: "force-cache" })
-    .then((r) => {
-      const type = r.headers.get("content-type") || "";
-      if (!r.ok || !/audio|octet-stream|mpeg|ogg|wav/i.test(type)) throw new Error("no meow file");
-      return r.arrayBuffer();
-    })
-    .then((ab) => new Promise((res, rej) => ac.decodeAudioData(ab, res, rej)))
-    .then((buf) => {
-      meowBuf = buf;
-      meowTry = 2;
-    })
-    .catch(() => {
-      meowTry = 3;
-    });
-}
-
-function playMeowFile(ac) {
-  const now = ac.currentTime;
-  const src = ac.createBufferSource();
-  src.buffer = meowBuf;
-  src.playbackRate.value = 0.94 + Math.random() * 0.14;
-  const g = ac.createGain();
-  g.gain.setValueAtTime(0.9, now);
-  g.gain.setValueAtTime(0.9, now + 0.9);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
-  src.connect(g);
-  g.connect(ac.destination);
-  src.start(now);
-  src.stop(now + 1.25);
-}
-
-function tick() {
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    audioCtx = audioCtx || new AC();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-
-    loadMeowFile(audioCtx);
-    if (meowBuf) {
-      playMeowFile(audioCtx);
-      return;
-    }
-
-    const now = audioCtx.currentTime;
-    const k = 0.96 + Math.random() * 0.1; // lệch cao độ nhẹ ±5%
-    const dur = 0.28;
-
-    // sóng tam giác: êm hơn nhiều so với sóng răng cưa
-    const osc = audioCtx.createOscillator();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(540 * k, now);
-    osc.frequency.linearRampToValueAtTime(780 * k, now + 0.09); // "me" nhích lên
-    osc.frequency.linearRampToValueAtTime(610 * k, now + dur); // "ow" hạ xuống
-
-    // rung rất nhẹ
-    const lfo = audioCtx.createOscillator();
-    const lfoGain = audioCtx.createGain();
-    lfo.frequency.value = 7;
-    lfoGain.gain.value = 6;
-    lfo.connect(lfoGain);
-    lfoGain.connect(osc.frequency);
-
-    // nguyên âm mềm (Q thấp để không chói)
-    const formant = audioCtx.createBiquadFilter();
-    formant.type = "bandpass";
-    formant.Q.value = 1.2;
-    formant.frequency.setValueAtTime(900, now);
-    formant.frequency.linearRampToValueAtTime(1700, now + 0.09);
-    formant.frequency.linearRampToValueAtTime(1000, now + dur);
-
-    // cắt bớt âm cao gây khó chịu
-    const soft = audioCtx.createBiquadFilter();
-    soft.type = "lowpass";
-    soft.frequency.value = 2400;
-    soft.Q.value = 0.5;
-
-    // vào ra từ từ, âm lượng nhỏ
-    const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.1, now + 0.05);
-    gain.gain.setValueAtTime(0.1, now + 0.14);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.04);
-
-    osc.connect(formant);
-    formant.connect(soft);
-    soft.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    osc.start(now);
-    lfo.start(now);
-    osc.stop(now + dur + 0.06);
-    lfo.stop(now + dur + 0.06);
-  } catch {}
-}
-
 /* Khi có ảnh nền: dùng giao diện ĐEN sẵn có (darkMode.css) rồi làm các mặt nền trong suốt.
- * Tối ưu cho máy yếu: TẪT backdrop-filter (làm mờ kính rất nặng khi cuộn trên ảnh), chỉ dùng selector theo
+ * Tối ưu cho máy yếu: TẮT backdrop-filter (làm mờ kính rất nặng khi cuộn trên ảnh), chỉ dùng selector theo
  * từng class cụ thể (không dùng [class*=...] quét mọi phần tử).
  * Bảng nổi/modal (fixed hoặc shadow-xl/2xl) dùng nền tối đặc cho dễ đọc. */
 const GLASS_CSS = `
@@ -369,20 +261,6 @@ export default function AppearanceLayer() {
     applyRootBg("appearance", st.bg_url, "rgba(5,8,15,0.52)");
     return () => clearRootBg("appearance");
   }, [hasBg, st.bg_url]);
-
-  // Tiếng bấm (meo): tạm bỏ qua khi đang bật nhạc nền
-  useEffect(() => {
-    if (off || !st.click_sound) return undefined;
-    const onDown = (e) => {
-      const el =
-        e.target && e.target.closest
-          ? e.target.closest("button,a,[role='button'],[role='switch']")
-          : null;
-      if (el && !bgMusic.getState().enabled) tick();
-    };
-    document.addEventListener("pointerdown", onDown, true);
-    return () => document.removeEventListener("pointerdown", onDown, true);
-  }, [off, st.click_sound]);
 
   return (
     <>

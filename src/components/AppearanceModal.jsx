@@ -156,13 +156,6 @@ export default function AppearanceModal({ open, onClose }) {
             onChange={(v) => setAppearance({ fx: { [f.key]: v } })}
           />
         ))}
-
-        <div className="my-3 border-t border-slate-100" />
-        <Toggle
-          label="Tiếng khi bấm"
-          on={st.click_sound}
-          onChange={(v) => setAppearance({ click_sound: v })}
-        />
       </div>
     </div>,
     document.body
