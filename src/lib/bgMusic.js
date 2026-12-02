@@ -4,11 +4,16 @@ import { useEffect, useState } from "react";
 // Trình phát sống ở ngoài React (module này) nên chuyển trang vẫn phát liên tục,
 // kể cả khi bạn đang làm nhiệm vụ. Danh sách bài lưu ở localStorage và được đồng bộ theo tài khoản
 // (bảng user_prefs trên Supabase, xem lib/userPrefs.js) nên đổi trình duyệt/thiết bị vẫn còn.
+//
+// - Tải lại trang: phát tiếp ĐÚNG bài đang nghe, từ đoạn đã nghe tới (lưu vị trí mỗi 2 giây), không phát lại từ đầu.
+// - Chuyển tab / sang app khác: dùng 1 âm thanh im lặng lặp vô hạn + Media Session để trình duyệt coi trang là
+//   "đang phát nhạc" (không bị đóng băng/tắt tiếng), và tự phát lại khi quay về trang.
 
 const LIST_KEY = "bgm_list";
 const ENABLED_KEY = "bgm_enabled";
 const CURRENT_KEY = "bgm_current";
 const VOLUME_KEY = "bgm_volume";
+const POS_KEY = "bgm_pos"; // "<id>|<giây>"
 const MAX_SONGS = 30;
 
 function readStr(key, fallback) {
@@ -61,6 +66,98 @@ let lastResume = 0;
 function set(patch) {
   state = { ...state, ...patch };
   listeners.forEach((l) => l(state));
+}
+
+/* ---------- Lưu / đọc vị trí đang nghe ---------- */
+function readPos() {
+  const [id, t] = readStr(POS_KEY, "").split("|");
+  return { id: id || null, t: Number(t) || 0 };
+}
+
+function savePos() {
+  try {
+    if (player && player.getCurrentTime && state.enabled && state.currentId) {
+      const t = player.getCurrentTime();
+      if (t > 0) write(POS_KEY, `${state.currentId}|${Math.floor(t)}`);
+    }
+  } catch {
+    /* bỏ qua */
+  }
+}
+
+/* ---------- Âm thanh im lặng + Media Session (giữ trang "đang phát nhạc") ---------- */
+let keep = null;
+let keepUrl = "";
+
+function silentUrl() {
+  if (keepUrl) return keepUrl;
+  const n = 8000; // 1 giây, 8 kHz, 8-bit mono, toàn im lặng
+  const buf = new ArrayBuffer(44 + n);
+  const v = new DataView(buf);
+  const w = (o, s) => {
+    for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+  };
+  w(0, "RIFF");
+  v.setUint32(4, 36 + n, true);
+  w(8, "WAVE");
+  w(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  w(36, "data");
+  v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  keepUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  return keepUrl;
+}
+
+function setupSession() {
+  if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+  try {
+    const cur = state.list.find((s) => s.id === state.currentId);
+    if (typeof MediaMetadata !== "undefined") {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: (cur && cur.title) || "Nhạc nền",
+        artist: "Nxx315 Studio",
+        artwork: cur && cur.thumb ? [{ src: cur.thumb, sizes: "120x90", type: "image/jpeg" }] : [],
+      });
+    }
+    navigator.mediaSession.playbackState = "playing";
+    navigator.mediaSession.setActionHandler("play", () => resume());
+    navigator.mediaSession.setActionHandler("pause", () => stop());
+    navigator.mediaSession.setActionHandler("nexttrack", () => playNext());
+  } catch {
+    /* bỏ qua */
+  }
+}
+
+function startKeep() {
+  try {
+    if (!keep) {
+      keep = new Audio(silentUrl());
+      keep.loop = true;
+    }
+    const p = keep.play();
+    if (p && p.catch) p.catch(() => {});
+    setupSession();
+  } catch {
+    /* bỏ qua */
+  }
+}
+
+function stopKeep() {
+  try {
+    if (keep) keep.pause();
+    if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+      navigator.mediaSession.playbackState = "none";
+    }
+  } catch {
+    /* bỏ qua */
+  }
 }
 
 /* ---------- Đọc link / ID YouTube ---------- */
@@ -161,8 +258,8 @@ function ensurePlayer() {
   return playerPromise;
 }
 
-// Nhạc bị hệ thống/trình duyệt tạm dừng (ví dụ giành âm thanh) trong khi người dùng vẫn đang bật nhạc
-// → tự phát lại (giới hạn 1 lần/4 giây để không bị lặp).
+// Nhạc bị hệ thống/trình duyệt tạm dừng (ví dụ giành âm thanh, chuyển tab) trong khi người dùng vẫn đang bật nhạc
+// → tự phát lại (giới hạn 1 lần/4 giây để không bị lặp). Vẫn thử cả khi trang đang ẩn.
 function maybeResume() {
   if (!state.enabled) return;
   const now = Date.now();
@@ -170,13 +267,7 @@ function maybeResume() {
   lastResume = now;
   setTimeout(() => {
     try {
-      if (
-        state.enabled &&
-        player &&
-        player.getPlayerState &&
-        player.getPlayerState() === 2 &&
-        !document.hidden
-      ) {
+      if (state.enabled && player && player.getPlayerState && player.getPlayerState() === 2) {
         player.playVideo();
       }
     } catch {
@@ -190,6 +281,7 @@ function onStateChange(e) {
   if (s === 1) {
     errorStreak = 0;
     if (!state.playing) set({ playing: true, error: "" });
+    startKeep();
   } else if (s === 0) {
     set({ playing: false });
     if (state.enabled) playNext();
@@ -215,14 +307,16 @@ function pickRandom(excludeId) {
   return src[Math.floor(Math.random() * src.length)].id;
 }
 
-async function playId(id) {
+async function playId(id, start = 0) {
   if (!id) return;
   set({ currentId: id, error: "" });
   write(CURRENT_KEY, id);
+  write(POS_KEY, `${id}|${start}`);
+  startKeep();
   try {
     const p = await ensurePlayer();
     p.setVolume(state.volume);
-    p.loadVideoById(id);
+    p.loadVideoById({ videoId: id, startSeconds: start });
   } catch {
     set({ error: "Không tải được trình phát YouTube. Kiểm tra mạng rồi thử lại." });
   }
@@ -234,6 +328,21 @@ function playNext() {
   else stop();
 }
 
+// Phát tiếp bài đang nghe dở từ đúng đoạn đã lưu; chưa có bài thì chọn ngẫu nhiên.
+function resume() {
+  const cur =
+    state.currentId && state.list.some((s) => s.id === state.currentId) ? state.currentId : null;
+  if (!cur) {
+    playRandom();
+    return;
+  }
+  const pos = readPos();
+  const start = pos.id === cur ? Math.max(0, pos.t - 1) : 0;
+  set({ enabled: true });
+  write(ENABLED_KEY, "1");
+  playId(cur, start);
+}
+
 // Trình duyệt chặn tự phát tiếng khi chưa chạm vào trang → phát ngay ở lần chạm đầu tiên.
 function armGesture() {
   if (armed || typeof document === "undefined") return;
@@ -242,12 +351,15 @@ function armGesture() {
     armed = false;
     document.removeEventListener("pointerdown", h, true);
     document.removeEventListener("keydown", h, true);
-    if (state.enabled && !state.playing) {
-      try {
-        if (player && state.currentId && player.playVideo) player.playVideo();
-        else playRandom();
-      } catch {
-        /* bỏ qua */
+    if (state.enabled) {
+      startKeep();
+      if (!state.playing) {
+        try {
+          if (player && state.currentId && player.playVideo) player.playVideo();
+          else resume();
+        } catch {
+          /* bỏ qua */
+        }
       }
     }
   };
@@ -276,6 +388,7 @@ function play(id) {
 function stop() {
   set({ enabled: false, playing: false });
   write(ENABLED_KEY, "0");
+  stopKeep();
   try {
     if (player && player.stopVideo) player.stopVideo();
   } catch {
@@ -371,16 +484,41 @@ function replaceList(list, opts = {}) {
   set({ list: clean });
   if (opts.enable && clean.length && !state.enabled) {
     armGesture();
-    playRandom();
+    resume();
+  }
+}
+
+// Quay lại trang / mở lại app: nếu đang bật nhạc mà trình phát đang dừng thì phát tiếp (giữ nguyên vị trí).
+function wake() {
+  savePos();
+  if (!state.enabled || document.hidden) return;
+  startKeep();
+  try {
+    if (player && player.getPlayerState) {
+      const s = player.getPlayerState();
+      if (s !== 1 && s !== 3) player.playVideo();
+    }
+  } catch {
+    /* bỏ qua */
   }
 }
 
 function init() {
   if (inited || typeof window === "undefined") return;
   inited = true;
+
+  setInterval(savePos, 2000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) savePos();
+    else wake();
+  });
+  window.addEventListener("pagehide", savePos);
+  window.addEventListener("pageshow", wake);
+  window.addEventListener("focus", wake);
+
   if (state.enabled && state.list.length) {
     armGesture();
-    playRandom();
+    resume();
   } else if (state.enabled) {
     set({ enabled: false });
     write(ENABLED_KEY, "0");
