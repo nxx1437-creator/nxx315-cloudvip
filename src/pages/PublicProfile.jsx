@@ -1,10 +1,26 @@
 // src/pages/PublicProfile.jsx — hồ sơ của người khác: /u/:userId
-// Giao diện mới (một trang cuộn): thẻ hồ sơ → Chỉ số hoạt động → Phân bổ thu nhập → Bộ sưu tập huy hiệu.
+// Giao diện "Hồ sơ thành tích": tiêu đề + thanh tìm người dùng → thẻ hồ sơ → Chỉ số hoạt động →
+// Phân bổ thu nhập → Bộ sưu tập huy hiệu. Nền mờ lấy từ ảnh bìa/avatar của chính người được xem.
 // Riêng tư: chỉ hiện TỔNG coin đã kiếm (không trừ), không hiện số dư hiện tại và lịch sử rút tiền.
-// Danh sách theo dõi vẫn mở bằng /u/:userId?list=followers | following (hồ sơ ở trên, danh sách ở dưới).
+// Danh sách theo dõi vẫn mở bằng /u/:userId?list=followers | following.
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, Check, CheckCircle2, Copy, Share2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Award,
+  BadgeCheck,
+  BarChart3,
+  CalendarCheck,
+  Check,
+  CheckCircle2,
+  Coins,
+  Copy,
+  Link2,
+  Search,
+  Share2,
+  Star,
+  Users,
+} from "lucide-react";
 
 import useSession from "../hooks/useSession.js";
 import { supabase } from "../lib/supabaseClient.js";
@@ -23,8 +39,9 @@ const compact = (n) => {
 };
 
 const CARD =
-  "rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#0d1117]";
+  "rounded-2xl border border-slate-200 bg-white/85 shadow-sm backdrop-blur dark:border-white/10 dark:bg-[#0d1117]/85 dark:shadow-none";
 const MUTED = "text-slate-500 dark:text-slate-400";
+const GOLD = "text-amber-600 dark:text-yellow-300 dark:[text-shadow:0_0_14px_rgba(253,224,71,.35)]";
 
 const INCOME = [
   { key: "tasks", label: "Vượt link", color: "bg-yellow-400" },
@@ -43,31 +60,37 @@ function roleLabel(d) {
 
 function InfoRow({ label, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/60 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
       <span className={`text-[14.5px] ${MUTED}`}>{label}</span>
       <span className="text-right text-[15px] font-bold text-slate-900 dark:text-white">{children}</span>
     </div>
   );
 }
 
-function SectionTitle({ children, hint }) {
+function SectionTitle({ icon: Icon, children, hint }) {
   return (
-    <div className="mb-3 flex items-baseline justify-between gap-2 px-1">
-      <h2 className="text-[20px] font-extrabold text-slate-900 dark:text-white">{children}</h2>
+    <div className="mb-3 flex items-center justify-between gap-2 px-1">
+      <h2 className="flex items-center gap-2 text-[20px] font-extrabold text-slate-900 dark:text-white">
+        <Icon size={21} className="text-amber-500 dark:text-yellow-300" />
+        {children}
+      </h2>
       {hint && <span className={`text-[12.5px] ${MUTED}`}>{hint}</span>}
     </div>
   );
 }
 
-function StatCard({ title, value, unit, children }) {
+function StatCard({ title, value, unit, icon: Icon, children }) {
   return (
-    <div className={`${CARD} p-4`}>
+    <div className={`${CARD} relative p-4`}>
+      <span className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-50 text-amber-600 dark:bg-amber-400/10 dark:text-yellow-300">
+        <Icon size={20} />
+      </span>
       <p className={`text-[14.5px] ${MUTED}`}>{title}</p>
       <p className="mt-2 flex items-baseline gap-2 text-slate-900 dark:text-white">
-        <span className="text-[32px] font-black leading-none tabular-nums">{value}</span>
+        <span className="text-[34px] font-black leading-none tabular-nums">{value}</span>
         <span className={`text-[14px] font-semibold ${MUTED}`}>{unit}</span>
       </p>
-      <p className={`mt-2 text-[13.5px] ${MUTED}`}>{children}</p>
+      <p className={`mt-2.5 text-[13.5px] ${MUTED}`}>{children}</p>
     </div>
   );
 }
@@ -91,6 +114,11 @@ export default function PublicProfile() {
   const [badgeFilter, setBadgeFilter] = useState("all");
   const [note, setNote] = useState("");
 
+  // tìm người dùng
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState(null); // null = chưa tìm
+  const [searching, setSearching] = useState(false);
+
   useEffect(() => {
     if (!userId) return;
     // trang của chính mình thì chuyển sang /profile; riêng danh sách theo dõi của mình thì vẫn mở ở đây
@@ -99,8 +127,11 @@ export default function PublicProfile() {
       return;
     }
     let alive = true;
+    setData(undefined);
     setFollow(null);
     setBadgeFilter("all");
+    setQ("");
+    setResults(null);
     (async () => {
       const [prof, fol] = await Promise.all([
         supabase.rpc("get_public_profile", { p_user_id: userId }),
@@ -114,6 +145,46 @@ export default function PublicProfile() {
       alive = false;
     };
   }, [userId, session?.user?.id]);
+
+  // gợi ý khi gõ (chờ 300ms sau lần gõ cuối)
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) {
+      setResults(null);
+      setSearching(false);
+      return undefined;
+    }
+    let alive = true;
+    setSearching(true);
+    const t = setTimeout(async () => {
+      const { data: rows, error } = await supabase.rpc("search_public_profiles", { p_query: term });
+      if (!alive) return;
+      setResults(error ? [] : Array.isArray(rows) ? rows : []);
+      setSearching(false);
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [q]);
+
+  const goUser = (id) => {
+    setQ("");
+    setResults(null);
+    navigate(`/u/${id}`);
+  };
+  const submitSearch = async (e) => {
+    e.preventDefault();
+    const term = q.trim();
+    if (term.length < 2) return;
+    if (results && results.length) return goUser(results[0].id);
+    setSearching(true);
+    const { data: rows } = await supabase.rpc("search_public_profiles", { p_query: term });
+    setSearching(false);
+    const arr = Array.isArray(rows) ? rows : [];
+    if (arr.length) goUser(arr[0].id);
+    else setResults([]);
+  };
 
   // mở danh sách (hoặc chuyển tab Người theo dõi / Đang theo dõi) thì tự cuộn thẳng xuống phần danh sách
   const hasData = !!data;
@@ -188,12 +259,86 @@ export default function PublicProfile() {
     { id: "earned", label: `Đã mở (${earnedCount})` },
     { id: "locked", label: `Chưa mở (${allBadges.length - earnedCount})` },
   ];
+  const bgSrc = d.cover_url || d.avatar_url || "";
+
+  /* ---------- Tiêu đề + thanh tìm kiếm ---------- */
+  const searchBlock = (
+    <div className="px-4 pt-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2 text-[26px] font-black leading-tight tracking-tight text-slate-900 dark:text-white">
+            <Star size={26} className="shrink-0 fill-yellow-300 text-amber-500" />
+            Hồ Sơ Thành Tích
+          </h1>
+          <p className={`mt-1 text-[14px] leading-snug ${MUTED}`}>
+            Khám phá chỉ số cày link và thành tích trên Nxx315 Studio.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => navigate("/profile", { state: { screen: "profile" } })}
+        className="mt-3 rounded-xl border border-slate-200 bg-white/85 px-4 py-2.5 text-[14.5px] font-bold text-slate-800 backdrop-blur active:scale-[0.98] dark:border-white/10 dark:bg-[#0d1117]/85 dark:text-white"
+      >
+        Hồ sơ của tôi
+      </button>
+
+      <form
+        onSubmit={submitSearch}
+        className="mt-3 flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 p-1.5 pl-4 shadow-sm backdrop-blur focus-within:ring-2 focus-within:ring-yellow-300 dark:border-white/10 dark:bg-[#0d1117]/90"
+      >
+        <Search size={18} className={`shrink-0 ${MUTED}`} />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Tìm tên hoặc username…"
+          aria-label="Tìm người dùng"
+          autoComplete="off"
+          className="min-w-0 flex-1 bg-transparent py-2 text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+        />
+        <button
+          type="submit"
+          disabled={searching || q.trim().length < 2}
+          className="shrink-0 rounded-full bg-yellow-300 px-5 py-2.5 text-[15px] font-extrabold text-slate-900 shadow-[0_0_14px_rgba(253,224,71,.45)] active:scale-95 disabled:opacity-60"
+        >
+          {searching ? "…" : "Tìm"}
+        </button>
+      </form>
+
+      {results !== null && q.trim().length >= 2 && (
+        <div className={`${CARD} mt-2 overflow-hidden`}>
+          {results.length === 0 ? (
+            !searching && <p className={`px-4 py-3 text-[14px] ${MUTED}`}>Không tìm thấy người dùng phù hợp.</p>
+          ) : (
+            results.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => goUser(u.id)}
+                className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-2.5 text-left last:border-b-0 active:bg-slate-50 dark:border-white/10 dark:active:bg-white/5"
+              >
+                <LbAvatar src={u.avatar_url} name={u.name} size="h-10 w-10" />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-[15px] font-bold text-slate-900 dark:text-white">
+                    <span className="truncate">{u.name}</span>
+                    {u.is_verified && <BadgeCheck size={15} className="shrink-0 text-sky-500" />}
+                  </span>
+                  {u.username && <span className={`block truncate text-[13px] ${MUTED}`}>@{u.username}</span>}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
 
   const overview = data && (
     <div className="space-y-6 px-4 pt-4">
       {/* ===== Thẻ hồ sơ ===== */}
       <section className={`${CARD} overflow-hidden`}>
-        <div className="relative h-36 bg-gradient-to-br from-amber-300 via-orange-400 to-rose-500">
+        <div className="relative h-32 bg-gradient-to-br from-amber-300 via-orange-400 to-rose-500">
           {d.cover_url && (
             <img
               src={d.cover_url}
@@ -205,29 +350,34 @@ export default function PublicProfile() {
               className="h-full w-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/30" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/40" />
         </div>
 
         <div className="px-4 pb-4">
-          <div className="-mt-11 flex items-end gap-3">
-            <LbAvatar
-              src={d.avatar_url}
-              name={d.name}
-              size="h-[88px] w-[88px]"
-              text="text-3xl"
-              ring="ring-4 ring-white dark:ring-[#0d1117]"
-              userId={userId}
-              frameW={4}
-            />
+          {/* avatar đè lên ảnh bìa, tên nằm bên phải avatar */}
+          <div className="-mt-12 flex items-end gap-3">
+            <span className="shrink-0 rounded-full bg-gradient-to-br from-amber-300 via-pink-400 to-sky-400 p-[3px] shadow-[0_0_26px_rgba(251,191,36,.5)]">
+              <LbAvatar
+                src={d.avatar_url}
+                name={d.name}
+                size="h-[88px] w-[88px]"
+                text="text-3xl"
+                ring="ring-[3px] ring-white dark:ring-[#0d1117]"
+                userId={userId}
+                frameW={4}
+              />
+            </span>
+            <div className="min-w-0 flex-1 pb-1">
+              <h2 className="flex items-center gap-1.5 text-[23px] font-black leading-tight text-slate-900 dark:text-white">
+                <span className="truncate">{d.name}</span>
+                {d.is_verified === true && <BadgeCheck size={20} className="shrink-0 text-sky-500" />}
+              </h2>
+              {d.username && <p className={`truncate text-[14.5px] ${MUTED}`}>@{d.username}</p>}
+            </div>
           </div>
 
-          <div className="mt-3 min-w-0">
-            <h1 className="flex items-center gap-1.5 text-[24px] font-black leading-tight text-slate-900 dark:text-white">
-              <span className="truncate">{d.name}</span>
-              {d.is_verified === true && <BadgeCheck size={22} className="shrink-0 text-sky-500" />}
-            </h1>
-            {d.username && <p className={`text-[15px] ${MUTED}`}>@{d.username}</p>}
-            <span className="mt-2 inline-block rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-[13.5px] font-bold text-sky-700 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300">
+          <div className="mt-3">
+            <span className="inline-block rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-[13.5px] font-bold text-sky-700 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300">
               {roleLabel(d)}
             </span>
             {d.headline && <p className="mt-2 text-[14.5px] text-slate-600 dark:text-slate-300">{d.headline}</p>}
@@ -237,14 +387,14 @@ export default function PublicProfile() {
             <button
               type="button"
               onClick={() => copyText(userId, "Đã copy ID")}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:text-white"
+              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/60 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
             >
               <Copy size={17} /> Copy ID
             </button>
             <button
               type="button"
               onClick={share}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:text-white"
+              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/60 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
             >
               <Share2 size={17} /> Chia sẻ
             </button>
@@ -271,15 +421,13 @@ export default function PublicProfile() {
 
           <div className="mt-4 space-y-2.5">
             <InfoRow label="Tổng coin đã kiếm">
-              <span className="text-amber-600 dark:text-yellow-300">{fmt(lifetime)} Coin</span>
+              <span className={GOLD}>{fmt(lifetime)} Coin</span>
             </InfoRow>
             <InfoRow label="Tham gia">
               {d.joined_at ? new Date(d.joined_at).toLocaleDateString("vi-VN") : "—"} ({fmt(joinedDays)} ngày)
             </InfoRow>
             <InfoRow label="Top Kiếm Coin">
-              <span className="text-amber-600 dark:text-yellow-300">
-                {d.rank_coins ? `#${fmt(d.rank_coins)} toàn server` : "—"}
-              </span>
+              <span className={GOLD}>{d.rank_coins ? `#${fmt(d.rank_coins)} toàn server` : "—"}</span>
             </InfoRow>
             <InfoRow label="Top Vượt Link">
               <span className="text-sky-600 dark:text-sky-400">
@@ -292,30 +440,33 @@ export default function PublicProfile() {
 
       {/* ===== Chỉ số hoạt động ===== */}
       <section>
-        <SectionTitle hint="1 Coin ≈ 1đ">Chỉ số hoạt động</SectionTitle>
+        <SectionTitle icon={BarChart3} hint="1 Coin ≈ 1đ">
+          Chỉ số hoạt động
+        </SectionTitle>
         <div className="space-y-3">
-          <div className="rounded-2xl border border-amber-400/50 bg-amber-50 p-4 dark:bg-amber-400/5">
+          <div className="relative overflow-hidden rounded-2xl border border-amber-400/50 bg-amber-50/90 p-4 shadow-[0_0_30px_rgba(251,191,36,.15)] backdrop-blur dark:bg-amber-400/[0.07]">
+            <span className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/50 bg-white/70 text-amber-600 dark:bg-amber-400/10 dark:text-yellow-300">
+              <Coins size={20} />
+            </span>
             <p className={`text-[14.5px] ${MUTED}`}>Tổng Coin tích lũy</p>
             <p className="mt-2 flex items-baseline gap-2">
-              <span className="text-[40px] font-black leading-none tabular-nums text-amber-600 dark:text-yellow-300">
-                {compact(lifetime)}
-              </span>
-              <span className="text-[16px] font-extrabold text-amber-600 dark:text-yellow-300">Coin</span>
+              <span className={`text-[42px] font-black leading-none tabular-nums ${GOLD}`}>{compact(lifetime)}</span>
+              <span className={`text-[16px] font-extrabold ${GOLD}`}>Coin</span>
             </p>
-            <p className={`mt-2 text-[13.5px] ${MUTED}`}>
+            <p className={`mt-2.5 text-[13.5px] ${MUTED}`}>
               ≈ {fmt(lifetime)}đ • {fmt(d.tasks_done)} lượt hoàn thành
             </p>
           </div>
 
-          <StatCard title="Nhiệm vụ vượt link" value={fmt(d.tasks_done)} unit="lượt">
+          <StatCard title="Nhiệm vụ vượt link" value={fmt(d.tasks_done)} unit="lượt" icon={Link2}>
             Hôm nay: <B>{fmt(d.tasks_today)}</B> • Tuần: <B>{fmt(d.tasks_week)}</B> • Tháng: <B>{fmt(d.tasks_month)}</B>
           </StatCard>
 
-          <StatCard title="Điểm danh hằng ngày" value={fmt(d.checkin_days)} unit="ngày">
+          <StatCard title="Điểm danh hằng ngày" value={fmt(d.checkin_days)} unit="ngày" icon={CalendarCheck}>
             Chuỗi hiện tại: <B>{fmt(d.streak_days)}</B> • Kỷ lục: <B>{fmt(d.streak_record)}</B>
           </StatCard>
 
-          <StatCard title="Mạng lưới bạn bè" value={fmt(d.referrals_count)} unit="người">
+          <StatCard title="Mạng lưới bạn bè" value={fmt(d.referrals_count)} unit="người" icon={Users}>
             Kiếm <B>{fmt(d.earned_week)}</B> Coin trong 7 ngày • <B>{fmt(d.earned_month)}</B> Coin trong 30 ngày
           </StatCard>
         </div>
@@ -326,7 +477,7 @@ export default function PublicProfile() {
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-[18px] font-extrabold text-slate-900 dark:text-white">Phân bổ nguồn thu nhập</h2>
           <span className={`text-[13px] ${MUTED}`}>
-            Tổng: <b className="text-amber-600 dark:text-yellow-300">{fmt(incomeTotal)} Coin</b>
+            Tổng: <b className={GOLD}>{fmt(incomeTotal)} Coin</b>
           </span>
         </div>
         {incomeTotal > 0 ? (
@@ -360,7 +511,7 @@ export default function PublicProfile() {
 
       {/* ===== Bộ sưu tập huy hiệu ===== */}
       <section>
-        <SectionTitle>Bộ sưu tập huy hiệu</SectionTitle>
+        <SectionTitle icon={Award}>Bộ sưu tập huy hiệu</SectionTitle>
         <div className="mb-3 flex flex-wrap gap-2">
           {filters.map((f) => (
             <button
@@ -369,8 +520,8 @@ export default function PublicProfile() {
               onClick={() => setBadgeFilter(f.id)}
               className={`rounded-full border px-3.5 py-1.5 text-[14px] font-bold transition ${
                 badgeFilter === f.id
-                  ? "border-yellow-400 bg-yellow-300 text-slate-900"
-                  : "border-slate-200 text-slate-600 dark:border-white/10 dark:text-slate-300"
+                  ? "border-yellow-400 bg-yellow-300 text-slate-900 shadow-[0_0_12px_rgba(253,224,71,.4)]"
+                  : "border-slate-200 bg-white/70 text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
               }`}
             >
               {f.label}
@@ -382,13 +533,12 @@ export default function PublicProfile() {
           {shownBadges.map((b) => {
             const pct = Math.min(100, Math.round((Math.min(b.cur, b.goal) / b.goal) * 100));
             return (
-              <div
-                key={b.id}
-                className={`${CARD} flex gap-3 p-4 ${b.earned ? "border-amber-400/40" : ""}`}
-              >
+              <div key={b.id} className={`${CARD} flex gap-3 p-4 ${b.earned ? "!border-amber-400/50" : ""}`}>
                 <span
                   className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${
-                    b.earned ? b.grad : "from-slate-300 to-slate-400 opacity-70 dark:from-slate-600 dark:to-slate-700"
+                    b.earned
+                      ? `${b.grad} shadow-[0_0_16px_rgba(251,191,36,.35)]`
+                      : "from-slate-300 to-slate-400 opacity-70 dark:from-slate-600 dark:to-slate-700"
                   }`}
                 >
                   <b.Icon size={22} />
@@ -420,11 +570,27 @@ export default function PublicProfile() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f6f8fa] pb-12 dark:bg-[#080c12]">
+    <div className="relative isolate min-h-screen bg-[#f6f8fa] pb-12 dark:bg-[#080c12]">
+      {/* nền mờ lung linh lấy từ ảnh bìa / avatar của người đang xem */}
+      {bgSrc && (
+        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+          <img
+            src={bgSrc}
+            alt=""
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+            className="h-full w-full scale-125 object-cover opacity-40 blur-3xl dark:opacity-45"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#f6f8fa]/30 via-[#f6f8fa]/75 to-[#f6f8fa] dark:from-[#080c12]/30 dark:via-[#080c12]/70 dark:to-[#080c12]" />
+        </div>
+      )}
+
       <TopHeader variant="gh" />
 
       {/* thanh trên cùng luôn hiện (kể cả lúc đang tải / không tìm thấy) nên nút quay lại không bao giờ mất */}
-      <div className="sticky top-[64px] z-20 bg-[#f6f8fa]/95 backdrop-blur dark:bg-[#080c12]/95">
+      <div className="sticky top-[64px] z-20 bg-[#f6f8fa]/90 backdrop-blur dark:bg-[#080c12]/90">
         <GhTabs
           tabs={inList && data ? listTabs : []}
           value={inList ? list : ""}
@@ -442,6 +608,8 @@ export default function PublicProfile() {
       </div>
 
       <main className="mx-auto max-w-md md:max-w-3xl">
+        {!inList && searchBlock}
+
         {data === undefined && <div className="m-4 h-80 animate-pulse rounded-2xl bg-slate-200 dark:bg-white/5" />}
 
         {data === null && (
