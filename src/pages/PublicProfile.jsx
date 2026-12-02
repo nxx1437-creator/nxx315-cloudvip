@@ -1,6 +1,7 @@
 // src/pages/PublicProfile.jsx — hồ sơ của người khác: /u/:userId
 // Giao diện "Hồ sơ thành tích": tiêu đề + thanh tìm người dùng → thẻ hồ sơ → Chỉ số hoạt động →
-// Phân bổ thu nhập → Bộ sưu tập huy hiệu. Nền mờ lấy từ ảnh bìa/avatar của chính người được xem.
+// Phân bổ thu nhập → Bộ sưu tập huy hiệu.
+// Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: chỉ hiện TỔNG coin đã kiếm (không trừ), không hiện số dư hiện tại và lịch sử rút tiền.
 // Danh sách theo dõi vẫn mở bằng /u/:userId?list=followers | following.
 import React, { useEffect, useRef, useState } from "react";
@@ -38,10 +39,9 @@ const compact = (n) => {
   return fmt(v);
 };
 
-const CARD =
-  "rounded-2xl border border-slate-200 bg-white/85 shadow-sm backdrop-blur dark:border-white/10 dark:bg-[#0d1117]/85 dark:shadow-none";
+const CARD = "rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#0d1117]";
 const MUTED = "text-slate-500 dark:text-slate-400";
-const GOLD = "text-amber-600 dark:text-yellow-300 dark:[text-shadow:0_0_14px_rgba(253,224,71,.35)]";
+const GOLD = "text-amber-600 dark:text-yellow-300";
 
 const INCOME = [
   { key: "tasks", label: "Vượt link", color: "bg-yellow-400" },
@@ -60,7 +60,7 @@ function roleLabel(d) {
 
 function InfoRow({ label, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/60 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
       <span className={`text-[14.5px] ${MUTED}`}>{label}</span>
       <span className="text-right text-[15px] font-bold text-slate-900 dark:text-white">{children}</span>
     </div>
@@ -259,34 +259,29 @@ export default function PublicProfile() {
     { id: "earned", label: `Đã mở (${earnedCount})` },
     { id: "locked", label: `Chưa mở (${allBadges.length - earnedCount})` },
   ];
-  const bgSrc = d.cover_url || d.avatar_url || "";
 
   /* ---------- Tiêu đề + thanh tìm kiếm ---------- */
   const searchBlock = (
     <div className="px-4 pt-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-[26px] font-black leading-tight tracking-tight text-slate-900 dark:text-white">
-            <Star size={26} className="shrink-0 fill-yellow-300 text-amber-500" />
-            Hồ Sơ Thành Tích
-          </h1>
-          <p className={`mt-1 text-[14px] leading-snug ${MUTED}`}>
-            Khám phá chỉ số cày link và thành tích trên Nxx315 Studio.
-          </p>
-        </div>
-      </div>
+      <h1 className="flex items-center gap-2 text-[26px] font-black leading-tight tracking-tight text-slate-900 dark:text-white">
+        <Star size={26} className="shrink-0 fill-yellow-300 text-amber-500" />
+        Hồ Sơ Thành Tích
+      </h1>
+      <p className={`mt-1 text-[14px] leading-snug ${MUTED}`}>
+        Khám phá chỉ số cày link và thành tích trên Nxx315 Studio.
+      </p>
 
       <button
         type="button"
         onClick={() => navigate("/profile", { state: { screen: "profile" } })}
-        className="mt-3 rounded-xl border border-slate-200 bg-white/85 px-4 py-2.5 text-[14.5px] font-bold text-slate-800 backdrop-blur active:scale-[0.98] dark:border-white/10 dark:bg-[#0d1117]/85 dark:text-white"
+        className="mt-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[14.5px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-[#0d1117] dark:text-white"
       >
         Hồ sơ của tôi
       </button>
 
       <form
         onSubmit={submitSearch}
-        className="mt-3 flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 p-1.5 pl-4 shadow-sm backdrop-blur focus-within:ring-2 focus-within:ring-yellow-300 dark:border-white/10 dark:bg-[#0d1117]/90"
+        className="mt-3 flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1.5 pl-4 focus-within:ring-2 focus-within:ring-yellow-300 dark:border-white/10 dark:bg-[#0d1117]"
       >
         <Search size={18} className={`shrink-0 ${MUTED}`} />
         <input
@@ -300,7 +295,7 @@ export default function PublicProfile() {
         <button
           type="submit"
           disabled={searching || q.trim().length < 2}
-          className="shrink-0 rounded-full bg-yellow-300 px-5 py-2.5 text-[15px] font-extrabold text-slate-900 shadow-[0_0_14px_rgba(253,224,71,.45)] active:scale-95 disabled:opacity-60"
+          className="shrink-0 rounded-full bg-yellow-300 px-5 py-2.5 text-[15px] font-extrabold text-slate-900 active:scale-95 disabled:opacity-60"
         >
           {searching ? "…" : "Tìm"}
         </button>
@@ -343,6 +338,8 @@ export default function PublicProfile() {
             <img
               src={d.cover_url}
               alt=""
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
@@ -356,7 +353,7 @@ export default function PublicProfile() {
         <div className="px-4 pb-4">
           {/* avatar đè lên ảnh bìa, tên nằm bên phải avatar */}
           <div className="-mt-12 flex items-end gap-3">
-            <span className="shrink-0 rounded-full bg-gradient-to-br from-amber-300 via-pink-400 to-sky-400 p-[3px] shadow-[0_0_26px_rgba(251,191,36,.5)]">
+            <span className="shrink-0 rounded-full bg-gradient-to-br from-amber-300 via-pink-400 to-sky-400 p-[3px]">
               <LbAvatar
                 src={d.avatar_url}
                 name={d.name}
@@ -387,14 +384,14 @@ export default function PublicProfile() {
             <button
               type="button"
               onClick={() => copyText(userId, "Đã copy ID")}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/60 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.03] dark:text-white"
             >
               <Copy size={17} /> Copy ID
             </button>
             <button
               type="button"
               onClick={share}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/60 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.03] dark:text-white"
             >
               <Share2 size={17} /> Chia sẻ
             </button>
@@ -444,8 +441,8 @@ export default function PublicProfile() {
           Chỉ số hoạt động
         </SectionTitle>
         <div className="space-y-3">
-          <div className="relative overflow-hidden rounded-2xl border border-amber-400/50 bg-amber-50/90 p-4 shadow-[0_0_30px_rgba(251,191,36,.15)] backdrop-blur dark:bg-amber-400/[0.07]">
-            <span className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/50 bg-white/70 text-amber-600 dark:bg-amber-400/10 dark:text-yellow-300">
+          <div className="relative overflow-hidden rounded-2xl border border-amber-400/50 bg-amber-50 p-4 dark:bg-[#17140a]">
+            <span className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-xl border border-amber-400/50 bg-white text-amber-600 dark:bg-amber-400/10 dark:text-yellow-300">
               <Coins size={20} />
             </span>
             <p className={`text-[14.5px] ${MUTED}`}>Tổng Coin tích lũy</p>
@@ -518,10 +515,10 @@ export default function PublicProfile() {
               key={f.id}
               type="button"
               onClick={() => setBadgeFilter(f.id)}
-              className={`rounded-full border px-3.5 py-1.5 text-[14px] font-bold transition ${
+              className={`rounded-full border px-3.5 py-1.5 text-[14px] font-bold ${
                 badgeFilter === f.id
-                  ? "border-yellow-400 bg-yellow-300 text-slate-900 shadow-[0_0_12px_rgba(253,224,71,.4)]"
-                  : "border-slate-200 bg-white/70 text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                  ? "border-yellow-400 bg-yellow-300 text-slate-900"
+                  : "border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
               }`}
             >
               {f.label}
@@ -536,9 +533,7 @@ export default function PublicProfile() {
               <div key={b.id} className={`${CARD} flex gap-3 p-4 ${b.earned ? "!border-amber-400/50" : ""}`}>
                 <span
                   className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${
-                    b.earned
-                      ? `${b.grad} shadow-[0_0_16px_rgba(251,191,36,.35)]`
-                      : "from-slate-300 to-slate-400 opacity-70 dark:from-slate-600 dark:to-slate-700"
+                    b.earned ? b.grad : "from-slate-300 to-slate-400 opacity-70 dark:from-slate-600 dark:to-slate-700"
                   }`}
                 >
                   <b.Icon size={22} />
@@ -571,26 +566,17 @@ export default function PublicProfile() {
 
   return (
     <div className="relative isolate min-h-screen bg-[#f6f8fa] pb-12 dark:bg-[#080c12]">
-      {/* nền mờ lung linh lấy từ ảnh bìa / avatar của người đang xem */}
-      {bgSrc && (
-        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-          <img
-            src={bgSrc}
-            alt=""
-            referrerPolicy="no-referrer"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
-            className="h-full w-full scale-125 object-cover opacity-40 blur-3xl dark:opacity-45"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#f6f8fa]/30 via-[#f6f8fa]/75 to-[#f6f8fa] dark:from-[#080c12]/30 dark:via-[#080c12]/70 dark:to-[#080c12]" />
-        </div>
-      )}
+      {/* nền ánh vàng nhẹ: chỉ là gradient tĩnh, không blur nên không gây lag */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px]"
+        style={{ background: "radial-gradient(ellipse at 50% 0%, rgba(251,191,36,0.20), transparent 70%)" }}
+      />
 
       <TopHeader variant="gh" />
 
       {/* thanh trên cùng luôn hiện (kể cả lúc đang tải / không tìm thấy) nên nút quay lại không bao giờ mất */}
-      <div className="sticky top-[64px] z-20 bg-[#f6f8fa]/90 backdrop-blur dark:bg-[#080c12]/90">
+      <div className="sticky top-[64px] z-20 bg-[#f6f8fa] dark:bg-[#080c12]">
         <GhTabs
           tabs={inList && data ? listTabs : []}
           value={inList ? list : ""}
