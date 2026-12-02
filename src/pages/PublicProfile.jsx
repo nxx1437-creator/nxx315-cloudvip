@@ -5,7 +5,8 @@
 // ID của người dùng = @username (vd @DucPhuc), không phải UUID. Tìm kiếm hiện danh sách thả xuống ngay dưới ô tìm.
 // Nút "Tìm" luôn giữ nguyên chữ "Tìm" (không đổi thành "…" khi đang tìm), giống web mẫu.
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
-// Riêng tư: chỉ hiện TỔNG coin đã kiếm (không trừ), không hiện số dư hiện tại và lịch sử rút tiền.
+// Riêng tư: hiện "Số dư hiện tại" (balance) trừ khi người dùng tắt ở Cài đặt → Quyền riêng tư (profiles.show_balance,
+// server trả balance = null + balance_hidden = true); KHÔNG hiện lịch sử rút tiền.
 // Danh sách theo dõi vẫn mở bằng /u/:userId?list=followers | following.
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -283,6 +284,8 @@ export default function PublicProfile() {
   const d = data || {};
   const handle = d.username ? `@${d.username}` : ""; // "ID" của người dùng
   const lifetime = Number(d.lifetime_coins || 0);
+  // số dư hiện tại: server trả null khi người dùng đã tắt trong Quyền riêng tư
+  const balanceHidden = d.balance_hidden === true || d.balance === null || d.balance === undefined;
   const joinedDays = d.joined_at ? Math.max(0, Math.floor((Date.now() - new Date(d.joined_at).getTime()) / 864e5)) : 0;
   const income = d.income || {};
   const incomeTotal = INCOME.reduce((s, x) => s + Number(income[x.key] || 0), 0);
@@ -476,6 +479,13 @@ export default function PublicProfile() {
           )}
 
           <div className="mt-3.5 space-y-2">
+            <InfoRow label="Số dư hiện tại">
+              {balanceHidden ? (
+                <span className={`text-[13px] font-medium ${MUTED}`}>Đã ẩn</span>
+              ) : (
+                <span className={`${MONO} ${GOLD}`}>{fmt(d.balance)} Coin</span>
+              )}
+            </InfoRow>
             <InfoRow label="Tổng coin đã kiếm">
               <span className={`${MONO} ${GOLD}`}>{fmt(lifetime)} Coin</span>
             </InfoRow>
