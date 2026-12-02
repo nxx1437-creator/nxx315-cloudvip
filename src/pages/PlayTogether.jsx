@@ -41,7 +41,7 @@ const PLAYTOGETHER_BANNER = `${SUPABASE_STORAGE}/playtogether-banner1.png`;
 const PLAYTOGETHER_LOGO = `${SUPABASE_STORAGE}/play-together-vng.png`;
 
 // Gói có id nằm trong danh sách này thì còn hàng, còn lại hiển thị "Hết hàng"
-const AVAILABLE_PACKAGE_IDS = [];
+const AVAILABLE_PACKAGE_IDS = ["pt-9", "pt-18", "pt-45"];
 
 const PACKAGES = [
   {
@@ -714,7 +714,7 @@ function PaymentStep({
         sub="Thanh toán bằng Coin trong ví"
       />
 
-         <CoinPayPanel
+      <CoinPayPanel
         amount={order.amount}
         orderCode={order.order_code}
         rows={[
