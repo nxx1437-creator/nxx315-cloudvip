@@ -1,6 +1,7 @@
 // src/pages/Leaderboard.jsx — bảng xếp hạng (bấm avatar/tên để xem trang cá nhân)
-// - Giao diện mới: 2 chế độ (Làm nhiệm vụ / Tổng Coin) + bộ lọc thời gian, 3 thẻ top, thẻ "Top hiện tại của bạn",
-//   bảng Top 10 và phần hướng dẫn thu gọn. Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
+// - Giao diện mới: 2 chế độ (Làm nhiệm vụ / Tổng Coin) + bộ lọc thời gian, 3 thẻ top (có ảnh bìa người dùng),
+//   thẻ "Top hiện tại của bạn", bảng Top 10 và phần hướng dẫn thu gọn.
+//   Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
 // - LbAvatar vẫn được export cho PublicProfile.jsx dùng (thêm userId => hiện khung avatar đã mua)
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -80,24 +81,24 @@ function Value({ mode, v, className = "" }) {
   );
 }
 
-/* ---------- Thẻ top 1-2-3 (xếp dọc) ---------- */
+/* ---------- Thẻ top 1-2-3 (xếp dọc): ảnh bìa người dùng ở trên, avatar đè lên mép dưới ảnh bìa ---------- */
 const PODIUM = {
   1: {
     border: "border-amber-400",
-    bg: "bg-indigo-500 dark:bg-indigo-500",
-    badge: "from-amber-300 to-orange-500 text-slate-900",
+    body: "bg-indigo-500",
+    badge: "from-amber-300 to-orange-500",
     ring: "ring-amber-300",
   },
   2: {
-    border: "border-indigo-400",
-    bg: "bg-gradient-to-b from-indigo-500 to-indigo-950",
-    badge: "from-slate-200 to-slate-400 text-slate-900",
+    border: "border-indigo-300",
+    body: "bg-indigo-600",
+    badge: "from-slate-200 to-slate-400",
     ring: "ring-slate-300",
   },
   3: {
-    border: "border-amber-700/70",
-    bg: "bg-gradient-to-b from-indigo-500 to-indigo-950",
-    badge: "from-orange-300 to-orange-600 text-slate-900",
+    border: "border-orange-500/80",
+    body: "bg-indigo-600",
+    badge: "from-orange-300 to-orange-600",
     ring: "ring-orange-400",
   },
 };
@@ -107,59 +108,67 @@ function PodiumCard({ user, rank, mode, onOpen }) {
   const s = PODIUM[rank];
   const name = nameOf(user);
   return (
-    <div className={rank === 1 ? "pt-7" : ""}>
-      <div className={`relative overflow-visible rounded-3xl border-2 ${s.border} ${s.bg} px-3 pb-3 pt-9`}>
-        <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2">
+    <div className={`overflow-hidden rounded-3xl border-2 ${s.border} ${s.body}`}>
+      {/* Ảnh bìa của người dùng (không có thì dùng nền tím) */}
+      <div className="relative h-24 bg-gradient-to-br from-indigo-400 to-indigo-800">
+        {user.cover_url && (
+          <img
+            src={user.cover_url}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+            className="h-full w-full object-cover"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/30" />
+      </div>
+
+      {/* Avatar đè lên mép dưới ảnh bìa */}
+      <div className="relative -mt-10 flex justify-center">
+        <button
+          onClick={() => onOpen(user)}
+          aria-label={`Xem trang cá nhân ${name}`}
+          className="relative block transition active:scale-95"
+        >
           {rank === 1 && (
             <Crown
-              size={34}
+              size={32}
               className="absolute -top-8 left-1/2 -translate-x-1/2 fill-amber-400 text-amber-500 drop-shadow"
             />
           )}
-          <button
-            onClick={() => onOpen(user)}
-            aria-label={`Xem trang cá nhân ${name}`}
-            className="relative block transition active:scale-95"
+          <LbAvatar
+            src={user.avatar_url}
+            name={name}
+            size="h-[80px] w-[80px]"
+            text="text-2xl"
+            ring={`ring-[3px] ${s.ring}`}
+            userId={user.id}
+            frameW={4}
+          />
+          <span
+            className={`absolute -bottom-3 left-1/2 flex h-6 min-w-[30px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[12px] font-black text-slate-900 shadow ring-2 ring-slate-900 ${s.badge}`}
           >
-            <LbAvatar
-              src={user.avatar_url}
-              name={name}
-              size="h-[72px] w-[72px]"
-              text="text-2xl"
-              ring={`ring-[3px] ${s.ring}`}
-              userId={user.id}
-              frameW={4}
-            />
-            <span
-              className={`absolute -top-3 left-1/2 flex h-6 min-w-[28px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[12px] font-black shadow ring-2 ring-slate-900 ${s.badge}`}
-              style={rank === 1 ? { display: "none" } : undefined}
-            >
-              #{rank}
-            </span>
-          </button>
-          {rank === 1 && (
-            <span
-              className={`absolute -bottom-2 left-1/2 flex h-6 min-w-[28px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[12px] font-black shadow ring-2 ring-slate-900 ${s.badge}`}
-            >
-              #1
-            </span>
-          )}
-        </div>
-
-        <button
-          onClick={() => onOpen(user)}
-          className="mt-8 block w-full rounded-2xl border border-white/10 bg-black/70 px-3 py-3 text-center transition active:scale-[0.99]"
-        >
-          <span className="flex items-center justify-center gap-1.5 text-[17px] font-extrabold text-white">
-            <span className="truncate">{name}</span>
-            {user.is_verified === true && <VerifiedBadge size={16} />}
-          </span>
-          <Value mode={mode} v={user.value} className="mt-0.5 block text-[22px] font-black text-yellow-300" />
-          <span className="mt-1 block text-[12px] font-semibold uppercase tracking-wider text-slate-300">
-            {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
+            #{rank}
           </span>
         </button>
       </div>
+
+      <button
+        onClick={() => onOpen(user)}
+        className="mx-3 mb-3 mt-5 block w-[calc(100%-1.5rem)] rounded-2xl border border-white/10 bg-[#1b1b45] px-3 py-3 text-center transition active:scale-[0.99]"
+      >
+        <span className="flex items-center justify-center gap-1.5 text-[17px] font-extrabold text-white">
+          <span className="truncate">{name}</span>
+          {user.is_verified === true && <VerifiedBadge size={16} />}
+        </span>
+        <Value mode={mode} v={user.value} className="mt-0.5 block text-[22px] font-black text-yellow-300" />
+        <span className="mt-1 block text-[12px] font-semibold uppercase tracking-wider text-slate-300">
+          {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
+        </span>
+      </button>
     </div>
   );
 }
