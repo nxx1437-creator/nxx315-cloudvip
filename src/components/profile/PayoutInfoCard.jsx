@@ -1,7 +1,7 @@
 // src/components/profile/PayoutInfoCard.jsx — "Thông tin nhận tiền" trong Cài đặt tài khoản
 // Lưu ngân hàng + số tài khoản + tên chủ tài khoản (mã hóa ở máy chủ) để trang Rút tiền tự điền.
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, ChevronDown, Loader2, Save, Wallet } from "lucide-react";
+import { CheckCircle2, ChevronDown, Loader2, Save } from "lucide-react";
 import { supabase } from "../../lib/supabaseClient.js";
 import { BANKS } from "../../lib/withdrawData.js";
 
@@ -15,9 +15,9 @@ const normName = (s) =>
     .replace(/[^A-Z ]/g, "")
     .slice(0, 60);
 
-const LABEL = "mb-1.5 block text-[12.5px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400";
+const LABEL = "mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400";
 const INPUT =
-  "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[15.5px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-white/10 dark:bg-black/40 dark:text-white";
+  "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[15.5px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-yellow-300 dark:border-white/10 dark:bg-black/40 dark:text-white";
 
 export default function PayoutInfoCard() {
   const [loading, setLoading] = useState(true);
@@ -77,29 +77,29 @@ export default function PayoutInfoCard() {
 
   return (
     <section id="grp-payout" className="scroll-mt-24">
-      <div className="rounded-2xl bg-white p-4 dark:bg-slate-900">
-        <div className="flex items-center gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-yellow-100 text-yellow-600 dark:bg-yellow-300/10 dark:text-yellow-300">
-            <Wallet size={20} />
-          </span>
-          <h2 className="flex-1 text-[17px] font-bold text-slate-900 dark:text-white">Thông Tin Nhận Tiền</h2>
-          <span
-            className={`shrink-0 rounded-full px-3 py-1 text-[12.5px] font-semibold ${
-              saved
-                ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
-                : "bg-amber-50 text-amber-600 dark:bg-amber-400/10 dark:text-amber-300"
-            }`}
-          >
-            {saved ? "Đã Thiết Lập" : "Chưa Thiết Lập"}
-          </span>
-        </div>
+      {/* Tiêu đề cùng kiểu các mục khác, trạng thái nằm cùng hàng */}
+      <div className="flex items-center justify-between gap-3 px-1 pb-2">
+        <h2 className="whitespace-nowrap text-[17px] font-semibold text-slate-900 dark:text-white">
+          Thông tin nhận tiền
+        </h2>
+        <span
+          className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold ${
+            saved
+              ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
+              : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+          }`}
+        >
+          {saved ? "Đã thiết lập" : "Chưa thiết lập"}
+        </span>
+      </div>
 
+      <div className="rounded-2xl bg-white p-4 dark:bg-slate-900">
         {loading ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
           </div>
         ) : (
-          <div className="space-y-3.5 pt-4">
+          <div className="space-y-4">
             <div>
               <label className={LABEL}>Ngân hàng hoặc ví điện tử</label>
               <div className="relative">
@@ -108,7 +108,7 @@ export default function PayoutInfoCard() {
                   onChange={(e) => setBank(e.target.value)}
                   className={`${INPUT} appearance-none pr-11`}
                 >
-                  <option value="">-- Chọn Ngân Hàng --</option>
+                  <option value="">Chọn ngân hàng</option>
                   {BANKS.map((b) => (
                     <option key={b.code} value={b.code}>
                       {b.name}
@@ -123,18 +123,18 @@ export default function PayoutInfoCard() {
             </div>
 
             <div>
-              <label className={LABEL}>Số tài khoản ngân hàng</label>
+              <label className={LABEL}>Số tài khoản</label>
               <input
                 inputMode="numeric"
                 value={number}
                 onChange={(e) => setNumber(digits(e.target.value, 19))}
-                placeholder="Nhập 6–19 chữ số tài khoản"
+                placeholder="Nhập 6–19 chữ số"
                 className={INPUT}
               />
             </div>
 
             <div>
-              <label className={LABEL}>Họ và tên chủ tài khoản (không dấu)</label>
+              <label className={LABEL}>Tên chủ tài khoản (không dấu)</label>
               <input
                 value={name}
                 onChange={(e) => setName(normName(e.target.value))}
@@ -159,10 +159,10 @@ export default function PayoutInfoCard() {
               type="button"
               onClick={onSave}
               disabled={saving}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-yellow-300 py-3.5 text-[16px] font-extrabold text-slate-900 transition active:scale-[0.98] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-yellow-300 py-3.5 text-[15.5px] font-extrabold text-slate-900 transition active:scale-[0.98] disabled:opacity-60"
             >
               {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
-              Lưu Thông Tin Thanh Toán
+              Lưu thông tin
             </button>
           </div>
         )}

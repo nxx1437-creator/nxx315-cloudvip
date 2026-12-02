@@ -48,10 +48,10 @@ const normName = (s) =>
     .slice(0, 60);
 
 const LABEL =
-  "mb-1.5 block text-[12.5px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-yellow-300";
+  "mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400";
 const INPUT =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15.5px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-yellow-300 dark:border-white/10 dark:bg-black dark:text-white";
-const HINT = "mt-1.5 text-[13px] text-slate-500 dark:text-slate-400";
+  "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[15.5px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-yellow-300 dark:border-white/10 dark:bg-black dark:text-white";
+const HINT = "mt-1.5 text-[12.5px] text-slate-500 dark:text-slate-400";
 
 function Card({ className = "", children }) {
   return (
@@ -63,14 +63,15 @@ function Card({ className = "", children }) {
   );
 }
 
-function Stat({ icon: Icon, label, highlight, children }) {
+/* Thẻ số liệu: icon vàng + nhãn + giá trị */
+function Stat({ icon: Icon, label, highlight, className = "", children }) {
   return (
-    <Card className={`flex items-center gap-4 p-4 ${highlight ? "border-yellow-400/60" : ""}`}>
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-yellow-400/40 bg-yellow-100 text-yellow-600 dark:bg-yellow-300/10 dark:text-yellow-300">
-        <Icon size={22} />
+    <Card className={`flex items-center gap-3 p-4 ${highlight ? "border-yellow-400/60" : ""} ${className}`}>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-600 dark:bg-yellow-300/10 dark:text-yellow-300">
+        <Icon size={20} />
       </span>
       <div className="min-w-0">
-        <p className="text-[12px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {label}
         </p>
         {children}
@@ -79,25 +80,23 @@ function Stat({ icon: Icon, label, highlight, children }) {
   );
 }
 
-function BankLogo({ bank, size = "h-6 w-6" }) {
+/* Logo ngân hàng trong ô vuông trắng cố định → mọi logo đều cân đối, không bị nhỏ/lệch */
+function BankLogo({ bank }) {
   const [failed, setFailed] = useState(false);
   if (!bank) return null;
-  if (failed) {
-    return (
-      <span
-        className={`${size} flex shrink-0 items-center justify-center rounded-md bg-slate-100 text-[9px] font-black text-slate-600`}
-      >
-        {bank.code}
-      </span>
-    );
-  }
   return (
-    <img
-      src={getImageUrl(bank.logo)}
-      alt=""
-      onError={() => setFailed(true)}
-      className={`${size} shrink-0 rounded-md bg-white object-contain p-0.5`}
-    />
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-100 bg-white p-1 dark:border-transparent">
+      {failed ? (
+        <span className="text-[10px] font-black text-slate-600">{bank.code}</span>
+      ) : (
+        <img
+          src={getImageUrl(bank.logo)}
+          alt=""
+          onError={() => setFailed(true)}
+          className="h-full w-full object-contain"
+        />
+      )}
+    </span>
   );
 }
 
@@ -272,7 +271,7 @@ export default function WithdrawBank() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white">
+    <div className="min-h-screen bg-[#f6f8fa] pb-36 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white">
       <TopHeader />
 
       <main className="mx-auto max-w-md space-y-3 px-4 py-4 md:max-w-2xl">
@@ -287,39 +286,41 @@ export default function WithdrawBank() {
             <ArrowLeft size={20} />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">Rút về Ngân hàng</h1>
-            <p className="mt-1 text-[14.5px] leading-snug text-slate-500 dark:text-slate-400">
-              Quy đổi Coin sang tiền mặt về tài khoản ngân hàng nhanh chóng.
+            <h1 className="text-[24px] font-extrabold leading-tight tracking-tight">Rút về Ngân hàng</h1>
+            <p className="mt-0.5 text-[14px] leading-snug text-slate-500 dark:text-slate-400">
+              Quy đổi Coin sang tiền mặt về tài khoản ngân hàng.
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => navigate("/withdraw/history")}
+            aria-label="Lịch sử giao dịch"
+            className="mt-0.5 flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-[13px] font-bold shadow-sm dark:border-white/10 dark:bg-[#0d1117]"
+          >
+            <History size={16} /> Lịch sử
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate("/withdraw/history")}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-3 text-[15.5px] font-bold shadow-sm transition active:scale-[0.99] dark:border-white/10 dark:bg-[#0d1117]"
-        >
-          <History size={18} /> Lịch sử giao dịch
-        </button>
-
-        {/* Thông số */}
+        {/* Thông số: số dư rộng, 2 ô nhỏ bên dưới */}
         <Stat icon={Coins} label="Số dư khả dụng" highlight>
           <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[30px] font-black leading-tight text-amber-600 dark:text-yellow-300">
+            <span className="text-[28px] font-black leading-tight text-amber-600 dark:text-yellow-300">
               {fmt(balance)} Coin
             </span>
-            <span className="text-[14px] text-slate-500 dark:text-slate-400">(≈ {fmt(balance)}đ)</span>
+            <span className="text-[13.5px] text-slate-500 dark:text-slate-400">(≈ {fmt(balance)}đ)</span>
           </p>
         </Stat>
-        <Stat icon={TrendingUp} label="Tỉ giá quy đổi">
-          <p className="text-[24px] font-black leading-tight">1 Coin = 1đ</p>
-        </Stat>
-        <Stat icon={CalendarDays} label="Lượt rút hôm nay">
-          <p className="text-[24px] font-black leading-tight">
-            {remaining}/{MAX_TIMES_PER_DAY}{" "}
-            <span className="text-[15px] font-medium text-slate-500 dark:text-slate-400">còn lại</span>
-          </p>
-        </Stat>
+        <div className="grid grid-cols-2 gap-3">
+          <Stat icon={TrendingUp} label="Tỉ giá" className="!gap-2.5 !p-3.5">
+            <p className="text-[17px] font-black leading-tight">1 Coin = 1đ</p>
+          </Stat>
+          <Stat icon={CalendarDays} label="Lượt rút hôm nay" className="!gap-2.5 !p-3.5">
+            <p className="text-[17px] font-black leading-tight">
+              {remaining}/{MAX_TIMES_PER_DAY}{" "}
+              <span className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400">còn lại</span>
+            </p>
+          </Stat>
+        </div>
 
         {/* Thành công */}
         {done != null && (
@@ -333,26 +334,24 @@ export default function WithdrawBank() {
           </Card>
         )}
 
-        {/* Chưa lưu thông tin nhận tiền */}
+        {/* Thông tin nhận tiền đã lưu / chưa lưu */}
         {!saved ? (
-          <Card className="border-amber-400/50 p-4">
-            <p className="text-[13.5px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-yellow-300">
-              Chưa lưu thông tin nhận tiền
-            </p>
-            <p className="mt-1 text-[15px] leading-snug">
-              Lưu thông tin ngân hàng trong hồ sơ để tự động điền ở các lần rút sau.
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate("/profile", { state: { screen: "payout" } })}
-              className="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-[15px] font-bold transition active:scale-[0.99] dark:border-white/10 dark:bg-black"
-            >
-              Cài đặt hồ sơ
-            </button>
-          </Card>
+          <button
+            type="button"
+            onClick={() => navigate("/profile", { state: { screen: "payout" } })}
+            className="flex w-full items-center gap-3 rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-left transition active:scale-[0.99] dark:border-amber-400/30 dark:bg-amber-400/5"
+          >
+            <span className="min-w-0 flex-1 text-[13.5px] leading-snug text-slate-700 dark:text-slate-200">
+              <b className="block text-[14px] text-amber-700 dark:text-yellow-300">Chưa lưu thông tin nhận tiền</b>
+              Lưu trong hồ sơ để tự động điền ở các lần rút sau.
+            </span>
+            <span className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[13px] font-bold shadow-sm dark:bg-black">
+              Cài đặt
+            </span>
+          </button>
         ) : (
-          <p className="px-1 text-[13.5px] text-slate-500 dark:text-slate-400">
-            Đã tự động điền từ thông tin nhận tiền của bạn.{" "}
+          <p className="px-1 text-[13px] text-slate-500 dark:text-slate-400">
+            Đã tự điền từ thông tin nhận tiền của bạn.{" "}
             <button
               type="button"
               onClick={() => navigate("/profile", { state: { screen: "payout" } })}
@@ -364,16 +363,16 @@ export default function WithdrawBank() {
         )}
 
         {/* Form */}
-        <Card className="space-y-4 p-4">
+        <Card className="space-y-5 p-5">
           <div>
-            <label className={LABEL}>Chọn ngân hàng / ví điện tử</label>
+            <label className={LABEL}>Ngân hàng / ví điện tử</label>
             <div className="relative">
               <select
                 value={bank}
                 onChange={(e) => setBank(e.target.value)}
                 className={`${INPUT} appearance-none pr-11`}
               >
-                <option value="">-- Chọn Ngân Hàng --</option>
+                <option value="">Chọn ngân hàng</option>
                 {BANKS.map((b) => (
                   <option key={b.code} value={b.code}>
                     {b.name}
@@ -385,22 +384,29 @@ export default function WithdrawBank() {
                 className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-300"
               />
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {topBanks.map((b) => (
-                <button
-                  key={b.code}
-                  type="button"
-                  onClick={() => setBank(b.code)}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[14.5px] font-semibold transition active:scale-95 ${
-                    bank === b.code
-                      ? "border-yellow-400 bg-yellow-50 text-slate-900 dark:bg-yellow-300/10 dark:text-yellow-200"
-                      : "border-slate-200 bg-white dark:border-white/10 dark:bg-black"
-                  }`}
-                >
-                  <BankLogo bank={b} />
-                  {b.name}
-                </button>
-              ))}
+
+            {/* Lưới 2 cột, ô đều nhau */}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {topBanks.map((b) => {
+                const on = bank === b.code;
+                return (
+                  <button
+                    key={b.code}
+                    type="button"
+                    onClick={() => setBank(b.code)}
+                    aria-pressed={on}
+                    className={`flex min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition active:scale-[0.97] ${
+                      on
+                        ? "border-yellow-400 bg-yellow-50 ring-1 ring-yellow-300 dark:bg-yellow-300/10"
+                        : "border-slate-200 bg-white dark:border-white/10 dark:bg-black"
+                    }`}
+                  >
+                    <BankLogo bank={b} />
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{b.name}</span>
+                    {on && <CheckCircle2 size={16} className="shrink-0 text-amber-500" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -431,9 +437,8 @@ export default function WithdrawBank() {
           <div>
             <div className="flex items-end justify-between gap-3">
               <label className={`${LABEL} mb-0`}>Số Coin muốn rút</label>
-              <span className="text-right text-[13px] text-slate-500 dark:text-slate-400">
+              <span className="text-[12.5px] text-slate-500 dark:text-slate-400">
                 Tối thiểu {fmt(MIN_BANK)} Coin
-                <br />({fmt(MIN_BANK)}đ)
               </span>
             </div>
             <div className="relative mt-1.5">
@@ -441,20 +446,20 @@ export default function WithdrawBank() {
                 inputMode="numeric"
                 value={amount ? fmt(amount) : ""}
                 onChange={(e) => setAmount(digits(e.target.value, 7))}
-                placeholder="Nhập số Coin muốn rút..."
+                placeholder="Nhập số Coin muốn rút"
                 className={`${INPUT} pr-16`}
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg bg-yellow-300 px-2.5 py-1 text-[13px] font-extrabold text-slate-900">
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg bg-yellow-300 px-2.5 py-1 text-[12.5px] font-extrabold text-slate-900">
                 Coin
               </span>
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
               {QUICK.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => setAmount(String(q))}
-                  className={`rounded-lg border px-2.5 py-1 text-[13px] font-semibold transition active:scale-95 ${
+                  className={`rounded-lg border px-2.5 py-1.5 text-[13px] font-semibold transition active:scale-95 ${
                     amt === q
                       ? "border-yellow-400 bg-yellow-50 dark:bg-yellow-300/10"
                       : "border-slate-200 dark:border-white/10"
@@ -467,13 +472,13 @@ export default function WithdrawBank() {
                 type="button"
                 onClick={() => setAmount(String(maxCanWithdraw))}
                 disabled={maxCanWithdraw < MIN_BANK}
-                className="rounded-lg border border-slate-200 px-2.5 py-1 text-[13px] font-bold text-amber-600 transition active:scale-95 disabled:opacity-40 dark:border-white/10 dark:text-yellow-300"
+                className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[13px] font-bold text-amber-600 transition active:scale-95 disabled:opacity-40 dark:border-white/10 dark:text-yellow-300"
               >
                 Tối đa
               </button>
             </div>
             <p className={HINT}>
-              Quy đổi tương đương: {fmt(amt)}đ (tối thiểu {fmt(MIN_BANK)}đ) · Phí rút {fmt(FEE)} Coin.
+              Tương đương {fmt(amt)}đ · Phí rút {fmt(FEE)} Coin.
             </p>
           </div>
 
@@ -489,7 +494,7 @@ export default function WithdrawBank() {
           </div>
 
           {!saved && (
-            <label className="flex items-center gap-2.5 text-[14.5px] font-semibold">
+            <label className="flex items-center gap-2.5 text-[14px] font-semibold">
               <input
                 type="checkbox"
                 checked={saveInfo}
@@ -509,24 +514,24 @@ export default function WithdrawBank() {
           <button
             type="button"
             onClick={onContinue}
-            className="w-full rounded-2xl bg-yellow-300 py-3.5 text-[17px] font-extrabold text-slate-900 shadow-sm transition active:scale-[0.98]"
+            className="w-full rounded-2xl bg-yellow-300 py-3.5 text-[16.5px] font-extrabold text-slate-900 shadow-sm transition active:scale-[0.98]"
           >
-            Tiếp Tục Rút Tiền
+            Tiếp tục rút tiền
           </button>
         </Card>
 
         {/* Tóm tắt giao dịch */}
-        <Card className="space-y-3 p-4">
-          <h2 className="flex items-center gap-2 text-[17px] font-extrabold uppercase tracking-wide text-amber-600 dark:text-yellow-300">
-            <FileText size={19} /> Tóm tắt giao dịch
+        <Card className="space-y-3 p-5">
+          <h2 className="flex items-center gap-2 text-[16px] font-extrabold">
+            <FileText size={18} className="text-amber-500" /> Tóm tắt giao dịch
           </h2>
           <SumRow label="Phương thức">Rút về Ngân hàng</SumRow>
-          <SumRow label="Ngân hàng / Ví">{bankInfo ? bankInfo.name : "Chưa chọn"}</SumRow>
+          <SumRow label="Ngân hàng">{bankInfo ? bankInfo.name : "Chưa chọn"}</SumRow>
           <SumRow label="Tài khoản nhận">
             {number ? (
               <>
                 {number}
-                {name ? <span className="block text-[13px] font-semibold opacity-70">{name}</span> : null}
+                {name ? <span className="block text-[12.5px] font-semibold opacity-70">{name}</span> : null}
               </>
             ) : (
               "—"
@@ -536,18 +541,18 @@ export default function WithdrawBank() {
           <SumRow label="Số Coin rút">{fmt(amt)} Coin</SumRow>
           <SumRow label="Phí rút">{fmt(FEE)} Coin</SumRow>
           <SumRow label="Số dư sau rút">{fmt(after)} Coin</SumRow>
-          <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-black">
-            <span className="text-[15px] font-bold text-slate-500 dark:text-slate-400">Thực nhận</span>
-            <span className="text-[22px] font-black text-emerald-600 dark:text-emerald-400">{fmt(amt)} VNĐ</span>
+          <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 dark:bg-black">
+            <span className="text-[14.5px] font-bold text-slate-500 dark:text-slate-400">Thực nhận</span>
+            <span className="text-[21px] font-black text-emerald-600 dark:text-emerald-400">{fmt(amt)} VNĐ</span>
           </div>
         </Card>
 
         {/* Lưu ý */}
-        <Card className="p-4">
-          <h2 className="mb-3 flex items-center gap-2 text-[17px] font-extrabold uppercase tracking-wide text-amber-600 dark:text-yellow-300">
-            <Info size={19} /> Lưu ý quan trọng
+        <Card className="p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-[16px] font-extrabold">
+            <Info size={18} className="text-amber-500" /> Lưu ý quan trọng
           </h2>
-          <ul className="space-y-2.5 text-[15px] leading-6 text-slate-600 dark:text-slate-300">
+          <ul className="space-y-2.5 text-[14.5px] leading-6 text-slate-600 dark:text-slate-300">
             {[
               <>Kiểm tra kỹ <b className="text-slate-900 dark:text-white">số tài khoản</b> và <b className="text-slate-900 dark:text-white">tên chủ thẻ</b> (viết hoa không dấu) trước khi xác nhận để tránh sai sót.</>,
               <>Mỗi tài khoản được rút tối đa <b className="text-slate-900 dark:text-white">{MAX_TIMES_PER_DAY} lượt/ngày</b> (còn <b className="text-slate-900 dark:text-white">{remaining}/{MAX_TIMES_PER_DAY}</b> lượt) và tối đa {formatMoney(MAX_PER_DAY)}/ngày.</>,
