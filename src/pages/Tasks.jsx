@@ -46,6 +46,11 @@ const PIN_FIRST = ["LINK4M", "TRAFFICHUB"];
 const SLOW_MS = 6000; // sau 6s báo "đang chậm"
 const TIMEOUT_MS = 25000; // sau 25s báo không lấy được link
 
+// Nhà cung cấp tự báo lượt về máy chủ (callback): trang này chỉ theo dõi rồi đưa người dùng quay lại
+const SERVER_CREDIT_PROVIDERS = ["TRAFFICHUB"];
+const WATCH_INTERVAL_MS = 3000;
+const WATCH_MAX_MS = 30 * 60 * 1000;
+
 function Chip({ active, onClick, icon: Icon, children, count }) {
   return (
     <button
@@ -100,6 +105,7 @@ export default function Tasks() {
   const lastReloadRef = useRef(0);
   const popupRef = useRef(null);
   const runIdRef = useRef(0);
+  const watchRef = useRef(null);
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -111,6 +117,16 @@ export default function Tasks() {
   };
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  const stopWatch = () => {
+    if (watchRef.current) {
+      clearInterval(watchRef.current);
+      watchRef.current = null;
+    }
+  };
+
+  // Dừng theo dõi khi rời trang
+  useEffect(() => () => stopWatch(), []);
 
   // Kiểm tra IP + fingerprint chạy NGẦM (không chặn danh sách)
   useEffect(() => {
@@ -258,6 +274,53 @@ export default function Tasks() {
     const finalReward = Math.floor(baseReward * (1 + bonusPct / 100));
     return { finalReward, bonusAmount: finalReward - baseReward, bonusPct };
   };
+
+  // Nhà cung cấp tính lượt xong (máy chủ đã cộng xu) -> đóng tab nhiệm vụ, báo xu và làm mới trang này
+  const watchTokenResult = (token, task, popup) => {
+    stopWatch();
+    const startedAt = Date.now();
+    watchRef.current = setInterval(async () => {
+      if (Date.now() - startedAt > WATCH_MAX_MS) {
+        stopWatch();
+        return;
+      }
+      try {
+        const { data } = await supabase
+          .from("task_tokens")
+          .select("status, reward_coins")
+          .eq("token", token)
+          .maybeSingle();
+        if (data?.status === "verified") {
+          stopWatch();
+          showToast(
+            `Đã cộng ${data.reward_coins || task.reward_coins} xu từ ${task.provider}!`
+          );
+          reload();
+          setHistoryLoaded(false);
+          setTimeout(() => {
+            try {
+              if (popup && !popup.closed) popup.close();
+            } catch {
+              /* bỏ qua */
+            }
+            try {
+              window.focus();
+            } catch {
+              /* bỏ qua */
+            }
+          }, 1200);
+        } else if (
+          data &&
+          ["cancelled", "expired", "pending_review"].includes(data.status)
+        ) {
+          stopWatch();
+        }
+      } catch {
+        /* bỏ qua, lần sau thử lại */
+      }
+    }, WATCH_INTERVAL_MS);
+  };
+
     // Lịch sử
   useEffect(() => {
     if (activeTab !== "history" || historyLoaded || !user?.id) return;
@@ -431,6 +494,11 @@ export default function Tasks() {
         } else {
           // Trình duyệt vẫn chặn -> hiện nút để người dùng tự bấm mở
           setReadyLink({ url: data.shortUrl, task });
+        }
+
+        // Nhà cung cấp tự báo lượt: theo dõi để báo xu và đóng tab nhiệm vụ khi xong
+        if (SERVER_CREDIT_PROVIDERS.includes(String(task.provider || "").toUpperCase())) {
+          watchTokenResult(data.token, task, opened ? popup : null);
         }
 
         setTimeout(() => {
