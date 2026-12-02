@@ -6,7 +6,7 @@
 // Nút "Tìm" luôn giữ nguyên chữ "Tìm" (không đổi thành "…" khi đang tìm) và dùng màu chủ đạo của web (accent).
 // Thông báo "Đã copy ID" / "Đã copy liên kết" là thẻ nổi ở trên đầu (icon tick xanh + nội dung + nút X), giống web mẫu.
 // Đầu trang dùng TopHeader bản mặc định (thanh xanh mint), không dùng bản "gh".
-// Tên người dùng nằm hẳn dưới ảnh bìa (không bị ảnh bìa đè lên).
+// Tên người dùng nằm hẳn dưới avatar (avatar đè ảnh bìa, tên + @username xếp dưới, căn trái) nên không bị ảnh bìa che và không lệch với avatar.
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: hiện "Số dư hiện tại" (balance) trừ khi người dùng tắt ở Cài đặt → Quyền riêng tư (profiles.show_balance,
 // server trả balance = null + balance_hidden = true); KHÔNG hiện lịch sử rút tiền.
@@ -427,8 +427,8 @@ export default function PublicProfile() {
         </div>
 
         <div className="px-4 pb-4">
-          {/* avatar đè lên ảnh bìa; tên + @username nằm hẳn dưới ảnh bìa, bên phải avatar (relative z-10 để không bị ảnh bìa che) */}
-          <div className="relative z-10 -mt-10 flex items-start gap-3">
+          {/* avatar đè lên ảnh bìa; tên + @username xếp ngay dưới avatar, căn trái (relative z-10 để không bị ảnh bìa che) */}
+          <div className="relative z-10 -mt-10">
             <LbAvatar
               src={d.avatar_url}
               name={d.name}
@@ -438,7 +438,7 @@ export default function PublicProfile() {
               userId={userId}
               frameW={4}
             />
-            <div className="min-w-0 flex-1 pt-[46px]">
+            <div className="mt-2.5 min-w-0">
               <h2 className={`flex items-center gap-1.5 text-[21px] font-bold leading-tight ${INK}`}>
                 <span className="truncate">{d.name}</span>
                 {d.is_verified === true && <BadgeCheck size={18} className="shrink-0 text-sky-500" />}
