@@ -40,7 +40,16 @@ const FCM_BANNER = `${SUPABASE_STORAGE}/fc-mobile-banner.png`;
 const FCM_LOGO = `${SUPABASE_STORAGE}/fc-mobile.png`;
 
 // Gói có id nằm trong danh sách này thì còn hàng, còn lại hiển thị "Hết hàng"
-const AVAILABLE_PACKAGE_IDS = [];
+const AVAILABLE_PACKAGE_IDS = [
+  "fco-50",
+  "fco-100",
+  "fco-250",
+  "fco-500",
+  "fco-1200",
+  "fco-2500",
+  "fco-5000",
+  "fco-10000",
+];
 
 // Gói FC — giá VNĐ, số FC
 const PACKAGES = [
