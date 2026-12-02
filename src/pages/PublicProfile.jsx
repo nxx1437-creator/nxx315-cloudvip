@@ -3,7 +3,9 @@
 // Chỉ số hoạt động → Phân bổ thu nhập → Bộ sưu tập huy hiệu.
 // Nền có 2 chế độ TRẮNG / ĐEN theo chế độ giao diện của web (useTheme); có nút mặt trời/mặt trăng ngay trên trang để đổi nhanh.
 // ID của người dùng = @username (vd @DucPhuc), không phải UUID. Tìm kiếm hiện danh sách thả xuống ngay dưới ô tìm.
-// Nút "Tìm" luôn giữ nguyên chữ "Tìm" (không đổi thành "…" khi đang tìm), giống web mẫu.
+// Nút "Tìm" luôn giữ nguyên chữ "Tìm" (không đổi thành "…" khi đang tìm) và dùng màu chủ đạo của web (accent).
+// Thông báo "Đã copy ID" / "Đã copy liên kết" hiện dạng thông báo nổi ở trên đầu, không nằm dưới nút.
+// Đầu trang dùng TopHeader bản mặc định (thanh xanh mint), không dùng bản "gh".
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: hiện "Số dư hiện tại" (balance) trừ khi người dùng tắt ở Cài đặt → Quyền riêng tư (profiles.show_balance,
 // server trả balance = null + balance_hidden = true); KHÔNG hiện lịch sử rút tiền.
@@ -25,6 +27,7 @@ import {
   Share2,
   Sun,
   Users,
+  X,
 } from "lucide-react";
 
 import useSession from "../hooks/useSession.js";
@@ -120,6 +123,7 @@ export default function PublicProfile() {
   const inList = !!list;
   const listRef = useRef(null);
   const searchRef = useRef(null);
+  const toastTimer = useRef(null);
 
   // đang ở nền đen hay trắng (chế độ "theo hệ thống" thì hỏi trình duyệt)
   const isDark =
@@ -133,7 +137,7 @@ export default function PublicProfile() {
   const [follow, setFollow] = useState(null);
   const [followBusy, setFollowBusy] = useState(false);
   const [badgeFilter, setBadgeFilter] = useState("all");
-  const [note, setNote] = useState("");
+  const [toast, setToast] = useState(null); // { msg, ok } — thông báo nổi ở trên đầu
 
   // tìm người dùng
   const [q, setQ] = useState("");
@@ -201,6 +205,9 @@ export default function PublicProfile() {
     return () => document.removeEventListener("pointerdown", onDown);
   }, [openDrop]);
 
+  // dọn bộ đếm giờ của thông báo khi rời trang
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
   const goUser = (id) => {
     setQ("");
     setResults(null);
@@ -247,16 +254,17 @@ export default function PublicProfile() {
     setFollowBusy(false);
   };
 
-  const flash = (msg) => {
-    setNote(msg);
-    setTimeout(() => setNote(""), 1800);
+  const flash = (msg, ok = true) => {
+    clearTimeout(toastTimer.current);
+    setToast({ msg, ok });
+    toastTimer.current = setTimeout(() => setToast(null), 2000);
   };
   const copyText = async (text, msg) => {
     try {
       await navigator.clipboard.writeText(text);
       flash(msg);
     } catch {
-      flash("Không copy được");
+      flash("Không copy được", false);
     }
   };
   const share = async () => {
@@ -333,7 +341,7 @@ export default function PublicProfile() {
         <form
           onSubmit={submitSearch}
           className={`flex items-center gap-2 rounded-full border bg-white p-1 pl-4 dark:bg-[#101216] ${
-            dropVisible || q ? "border-yellow-400/80" : "border-slate-200 dark:border-white/10"
+            dropVisible || q ? "border-accent-500" : "border-slate-200 dark:border-white/10"
           }`}
         >
           <input
@@ -349,17 +357,17 @@ export default function PublicProfile() {
             autoCapitalize="none"
             className={`min-w-0 flex-1 bg-transparent py-1 text-[14px] outline-none placeholder:text-slate-400 dark:placeholder:text-zinc-500 ${INK}`}
           />
-          {/* chữ luôn là "Tìm", không đổi khi đang tìm; gõ chưa đủ 2 ký tự thì bấm không làm gì */}
+          {/* chữ luôn là "Tìm", không đổi khi đang tìm; màu theo màu chủ đạo của web; gõ chưa đủ 2 ký tự thì bấm không làm gì */}
           <button
             type="submit"
-            className="shrink-0 rounded-full bg-yellow-300 px-4 py-1.5 text-[13.5px] font-bold text-black active:scale-95"
+            className="shrink-0 rounded-full bg-accent-500 px-4 py-1.5 text-[13.5px] font-bold text-white active:scale-95"
           >
             Tìm
           </button>
         </form>
 
         {dropVisible && (
-          <div className="absolute left-0 right-0 top-full mt-2 max-h-[26rem] overflow-y-auto rounded-2xl border border-yellow-400/50 bg-white dark:bg-[#101216]">
+          <div className="absolute left-0 right-0 top-full mt-2 max-h-[26rem] overflow-y-auto rounded-2xl border border-accent-500/60 bg-white dark:bg-[#101216]">
             {results.length === 0 ? (
               !searching && <p className={`px-4 py-4 text-[13.5px] ${MUTED}`}>Không tìm thấy người dùng phù hợp.</p>
             ) : (
@@ -413,19 +421,17 @@ export default function PublicProfile() {
         </div>
 
         <div className="px-4 pb-4">
-          {/* avatar đè lên ảnh bìa, tên nằm bên phải avatar */}
+          {/* avatar đè lên ảnh bìa, tên nằm bên phải avatar (không viền màu phụ, chỉ khung cosmetics của người dùng nếu có) */}
           <div className="-mt-10 flex items-end gap-3">
-            <span className="shrink-0 rounded-full bg-gradient-to-br from-slate-300 to-violet-300 p-[2px] dark:from-white/90 dark:to-violet-300/70">
-              <LbAvatar
-                src={d.avatar_url}
-                name={d.name}
-                size="h-[76px] w-[76px]"
-                text="text-2xl"
-                ring="ring-2 ring-white dark:ring-[#101216]"
-                userId={userId}
-                frameW={4}
-              />
-            </span>
+            <LbAvatar
+              src={d.avatar_url}
+              name={d.name}
+              size="h-[76px] w-[76px]"
+              text="text-2xl"
+              ring="ring-[3px] ring-white dark:ring-[#101216]"
+              userId={userId}
+              frameW={4}
+            />
             <div className="min-w-0 flex-1 pb-0.5">
               <h2 className={`flex items-center gap-1.5 text-[21px] font-bold leading-tight ${INK}`}>
                 <span className="truncate">{d.name}</span>
@@ -458,11 +464,6 @@ export default function PublicProfile() {
               <Share2 size={16} /> Chia sẻ
             </button>
           </div>
-          {note && (
-            <p className="mt-2 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">
-              <Check size={14} /> {note}
-            </p>
-          )}
 
           {follow && (
             <div className="mt-3 space-y-3">
@@ -646,7 +647,21 @@ export default function PublicProfile() {
 
   return (
     <div className="min-h-screen bg-[#f6f8fa] pb-12 dark:bg-[#08090c]">
-      <TopHeader variant="gh" />
+      <TopHeader />
+
+      {/* thông báo nổi (Đã copy ID, Đã copy liên kết...): hiện ngay dưới thanh đầu trang, tự tắt sau 2 giây */}
+      {toast && (
+        <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[76px] z-50 flex justify-center px-4">
+          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-slate-900 px-4 py-2.5 text-[13.5px] font-semibold text-white dark:border-slate-200 dark:bg-white dark:text-slate-900">
+            {toast.ok ? (
+              <Check size={15} className="shrink-0 text-emerald-400 dark:text-emerald-600" />
+            ) : (
+              <X size={15} className="shrink-0 text-rose-400 dark:text-rose-600" />
+            )}
+            {toast.msg}
+          </div>
+        </div>
+      )}
 
       {/* thanh quay lại chỉ có ở trang danh sách theo dõi; trang hồ sơ thường không thêm gì (đã có nút Back của máy) */}
       {inList && (
