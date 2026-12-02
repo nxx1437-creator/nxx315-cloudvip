@@ -20,6 +20,7 @@ import {
   BarChart3,
   ChevronRight,
   ImagePlus,
+  History,
 } from "lucide-react";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
@@ -36,26 +37,14 @@ import HomeTutorial from "../components/HomeTutorial.jsx";
 import { DashboardSkeleton } from "../components/DashboardParts.jsx";
 import { AnnouncementsCard, ActivityCard } from "../components/home/HomeSections.jsx";
 import { LevelCard, ReferralCard } from "../components/home/HomeLevelReferral.jsx";
-import { Avatar } from "../components/home/HomeUI.jsx";
+import { CosmeticAvatar } from "../components/cosmetics/Cosmetics.jsx";
 import CheckinCard from "../components/home/CheckinCard.jsx";
 import EnablePushCard from "../components/home/EnablePushCard.jsx";
 import HomeBgSheet from "../components/home/HomeBgSheet.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
+import { BigTile, MiniTile } from "../components/home/HomeTiles.jsx";
 import { useI18n } from "../i18n/index.js";
 import "../styles/homeTheme.css";
-
-const TONES = {
-  accent:
-    "border-accent-500/30 bg-accent-500/10 text-accent-600 dark:border-accent-400/40 dark:bg-accent-400/10 dark:text-accent-400",
-  violet:
-    "border-violet-300 bg-violet-50 text-violet-600 dark:border-violet-400/40 dark:bg-violet-400/10 dark:text-violet-300",
-  amber:
-    "border-amber-300 bg-amber-50 text-amber-600 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-300",
-  emerald:
-    "border-emerald-300 bg-emerald-50 text-emerald-600 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-300",
-  rose:
-    "border-rose-300 bg-rose-50 text-rose-600 dark:border-rose-400/40 dark:bg-rose-400/10 dark:text-rose-300",
-};
 
 function Chip({ children }) {
   return (
@@ -78,26 +67,6 @@ function InfoRow({ icon: Icon, label, children, onClick }) {
       <span className="min-w-0 flex-1 font-bold">{children}</span>
       {onClick && <ChevronRight size={16} className="mt-1 shrink-0 text-slate-400" />}
     </Tag>
-  );
-}
-
-function Tile({ icon: Icon, title, sub, tone = "accent", onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 text-left text-slate-900 shadow-sm transition active:scale-[0.98] dark:border-white/10 dark:bg-[#0d1117] dark:text-white dark:shadow-none"
-    >
-      <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${TONES[tone]}`}
-      >
-        <Icon size={20} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14.5px] font-extrabold">{title}</span>
-        <span className="block truncate text-[12px] text-slate-500 dark:text-slate-400">{sub}</span>
-      </span>
-    </button>
   );
 }
 
@@ -182,18 +151,22 @@ export default function Dashboard() {
                 type="button"
                 onClick={() => setBgOpen(true)}
                 aria-label={en ? "Change background" : "Đổi hình nền"}
-                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 dark:border-white/15 dark:bg-black/30 dark:text-slate-200"
+                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 dark:border-white/15 dark:bg-black/30 dark:text-slate-200"
               >
                 <ImagePlus size={18} />
               </button>
 
-              <div className="flex items-center gap-3.5 pr-10">
-                <Avatar
-                  src={avatarUrl}
-                  name={displayName}
-                  size={68}
-                  className="shrink-0 bg-slate-200 ring-[3px] ring-accent-500/70 dark:bg-black dark:ring-accent-400/70"
-                />
+              <div className="flex items-center gap-2 pr-10">
+                {/* Avatar + khung đang dùng (khung lớn hơn avatar nên chừa lề) */}
+                <div className="shrink-0 p-2">
+                  <CosmeticAvatar
+                    userId={user?.id}
+                    src={avatarUrl}
+                    name={displayName}
+                    size={72}
+                    className="bg-slate-200 dark:bg-black"
+                  />
+                </div>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 text-[14px] text-slate-600 dark:text-slate-300">
                     <GreetIcon size={15} className="text-accent-600 dark:text-accent-400" />
@@ -276,27 +249,61 @@ export default function Dashboard() {
               </div>
             </DCard>
 
-            {/* ===== LỐI TẮT ===== */}
+            {/* ===== LỐI TẮT (mỗi ô một hàng như ảnh mẫu) ===== */}
+            <div className="space-y-2.5">
+              <BigTile
+                tone="accent"
+                icon={CheckSquare}
+                title={en ? "Tasks" : "Nhiệm Vụ"}
+                sub={en ? "Earn coins" : "Làm nhiệm vụ kiếm coin"}
+                onClick={() => navigate("/tasks")}
+              />
+              <BigTile
+                tone="violet"
+                icon={Trophy}
+                title={en ? "Milestones" : "Mốc Thưởng"}
+                sub={en ? "Day, week, month rewards" : "Thưởng ngày, tuần, tháng"}
+                onClick={() => navigate("/milestones")}
+              />
+              <BigTile
+                tone="amber"
+                icon={CalendarCheck}
+                title={en ? "Check-in" : "Điểm Danh"}
+                sub={en ? "Claim coins & keep your streak" : "Nhận coin & giữ chuỗi"}
+                onClick={() => navigate("/checkin")}
+              />
+              <BigTile
+                tone="emerald"
+                icon={Wallet}
+                title={en ? "Withdraw" : "Rút Tiền"}
+                sub={en ? "Wallet, bank & e-wallet" : "Ví, ngân hàng & ví điện tử"}
+                onClick={() => navigate("/wallet")}
+              />
+              <BigTile
+                tone="sky"
+                icon={History}
+                title={en ? "Task history" : "Lịch Sử Nhiệm Vụ"}
+                sub={en ? "View status & token" : "Xem trạng thái & token"}
+                onClick={() => navigate("/link-history")}
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-2.5">
-              <Tile tone="accent" icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm Coin"} onClick={() => navigate("/tasks")} />
-              <Tile tone="violet" icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Day, week, month" : "Ngày, tuần, tháng"} onClick={() => navigate("/milestones")} />
-              <Tile tone="amber" icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep streak" : "Giữ chuỗi"} onClick={() => navigate("/checkin")} />
-              <Tile tone="emerald" icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
-              <Tile tone="accent" icon={Wallet} title={en ? "Wallet" : "Ví"} sub={en ? "Withdraw" : "Nạp và rút"} onClick={() => navigate("/wallet")} />
-              <Tile tone="rose" icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
-              <Tile tone="violet" icon={Gamepad2} title={en ? "Mini games" : "Mini Game"} sub={t("dash.turns", { n: profile?.game_tickets || 0 })} onClick={() => navigate("/minigames")} />
-              <Tile tone="accent" icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Khi cần giúp"} onClick={() => navigate("/contact")} />
+              <MiniTile tone="emerald" icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
+              <MiniTile tone="rose" icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
+              <MiniTile tone="violet" icon={Gamepad2} title={en ? "Mini games" : "Mini Game"} sub={t("dash.turns", { n: profile?.game_tickets || 0 })} onClick={() => navigate("/minigames")} />
+              <MiniTile tone="accent" icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Khi cần giúp"} onClick={() => navigate("/contact")} />
             </div>
 
             {/* ===== LƯỢT HOÀN THÀNH ===== */}
             <StatCard
               icon={CheckCircle2}
               title={en ? "Completed" : "Lượt Hoàn Thành"}
-              badge={`${en ? "Month" : "Tháng"}: ${num(s.count_month)}`}
+              badge={`${en ? "This month" : "Tháng này"}: ${num(s.count_month)}`}
               items={[
-                { label: en ? "Today" : "Hôm nay", value: num(s.count_today), sub: unitTask },
-                { label: en ? "This week" : "Tuần này", value: num(s.count_week), sub: unitTask },
-                { label: en ? "This month" : "Tháng này", value: num(s.count_month), sub: unitTask },
+                { label: en ? "Today" : "Hôm nay", value: num(s.count_today), unit: unitTask },
+                { label: en ? "This week" : "Tuần này", value: num(s.count_week), unit: unitTask },
+                { label: en ? "This month" : "Tháng này", value: num(s.count_month), unit: unitTask },
               ]}
             />
 
@@ -304,21 +311,23 @@ export default function Dashboard() {
             <StatCard
               icon={Coins}
               title={en ? "Coins earned" : "Coin Tích Lũy"}
-              badge={`${en ? "Total" : "Tổng"}: ${num(s.coins_total)}`}
+              badge={`${en ? "Total" : "Tổng"}: ${num(s.coins_total)} ${coin}`}
               items={[
-                { label: en ? "Today" : "Hôm nay", value: plus(s.coins_today), sub: vnd(s.coins_today) },
-                { label: en ? "This week" : "Tuần này", value: plus(s.coins_week), sub: vnd(s.coins_week) },
-                { label: en ? "This month" : "Tháng này", value: plus(s.coins_month), sub: vnd(s.coins_month) },
+                { label: en ? "Today" : "Hôm nay", value: plus(s.coins_today), unit: coin, sub: vnd(s.coins_today) },
+                { label: en ? "This week" : "Tuần này", value: plus(s.coins_week), unit: coin, sub: vnd(s.coins_week) },
+                { label: en ? "This month" : "Tháng này", value: plus(s.coins_month), unit: coin, sub: vnd(s.coins_month) },
               ]}
             />
 
-            {/* ===== BIỂU ĐỒ ===== */}
+            {/* ===== BIỂU ĐỒ (chạm vào điểm để xem chi tiết) ===== */}
             <LineCard
               id="gw7"
               icon={TrendingUp}
               title={en ? "Last 7 days" : "Hoàn Thành 7 Ngày Qua"}
               badge={en ? "Daily" : "Theo ngày"}
               data={s.week7 || []}
+              tipLabel={en ? "Completed" : "Hoàn thành"}
+              unit={unitTask}
             />
             <LineCard
               id="gm"
@@ -327,6 +336,8 @@ export default function Dashboard() {
               badge={en ? "Monthly" : "Theo tháng"}
               data={s.month_days || []}
               labelEvery={4}
+              tipLabel={en ? "Completed" : "Hoàn thành"}
+              unit={unitTask}
             />
 
             {/* ===== TOP NHIỆM VỤ ===== */}
@@ -336,6 +347,8 @@ export default function Dashboard() {
               items={s.top_week || []}
               unit={en ? "done" : "lượt làm"}
               emptyText={stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "..."}
+              moreLabel={en ? "View all" : "Xem tất cả"}
+              onMore={() => navigate("/tasks")}
             />
             <TopCard
               icon={TrendingUp}
@@ -343,6 +356,8 @@ export default function Dashboard() {
               items={s.top_month || []}
               unit={en ? "done" : "lượt làm"}
               emptyText={stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "..."}
+              moreLabel={en ? "View all" : "Xem tất cả"}
+              onMore={() => navigate("/tasks")}
             />
 
             {/* ===== ĐIỂM DANH ===== */}
