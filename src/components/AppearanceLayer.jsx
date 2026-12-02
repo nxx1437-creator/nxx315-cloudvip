@@ -297,7 +297,12 @@ export default function AppearanceLayer() {
           aria-hidden="true"
           style={{
             position: "fixed",
-            inset: 0,
+            top: 0,
+            left: 0,
+            right: 0,
+            // Kéo dài xuống dưới đáy: khi thanh công cụ trình duyệt điện thoại thu lại lúc cuộn
+            // thì ảnh vẫn phủ kín, không lòi dải đen ở dưới cùng.
+            bottom: "-30vh",
             zIndex: -1,
             // 1 lớp duy nhất (lớp phủ tối + ảnh), tách riêng trên GPU để cuộn không phải vẽ lại ảnh
             backgroundImage: `linear-gradient(rgba(5,8,15,0.42), rgba(5,8,15,0.62)), url("${st.bg_url}")`,
