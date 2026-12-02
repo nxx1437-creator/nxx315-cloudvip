@@ -157,16 +157,61 @@ function FallingFx({ kinds }) {
   );
 }
 
-/* Tiếng bấm kiểu mèo kêu "meo~" (WebAudio tổng hợp, không cần file âm thanh).
- * Sóng răng cưa trượt cao độ lên rồi xuống, đi qua bộ lọc formant quét từ "mee" sang "ow".
- * Mỗi lần bấm cao độ lệch nhẹ ngẫu nhiên để nghe tự nhiên, không lặp y hệt. */
+/* Tiếng bấm = tiếng mèo kêu "meo~".
+ * 1) Ưu tiên file thật: public/sounds/meow.mp3 (tiếng mèo ghi âm thật). Có file này thì dùng, mỗi lần bấm
+ *    chỉnh tốc độ phát lệch nhẹ ngẫu nhiên cho tự nhiên và chỉ phát tối đa ~1,2 giây.
+ * 2) Chưa có file → dùng bản tổng hợp WebAudio (sóng răng cưa trượt cao độ qua bộ lọc formant "mee"→"ow"). */
 let audioCtx = null;
+let meowBuf = null;
+let meowTry = 0; // 0 chưa thử, 1 đang tải, 2 có file thật, 3 không có file → dùng bản tổng hợp
+
+function loadMeowFile(ac) {
+  if (meowTry !== 0) return;
+  meowTry = 1;
+  fetch("/sounds/meow.mp3", { cache: "force-cache" })
+    .then((r) => {
+      const type = r.headers.get("content-type") || "";
+      if (!r.ok || !/audio|octet-stream|mpeg|ogg|wav/i.test(type)) throw new Error("no meow file");
+      return r.arrayBuffer();
+    })
+    .then((ab) => new Promise((res, rej) => ac.decodeAudioData(ab, res, rej)))
+    .then((buf) => {
+      meowBuf = buf;
+      meowTry = 2;
+    })
+    .catch(() => {
+      meowTry = 3;
+    });
+}
+
+function playMeowFile(ac) {
+  const now = ac.currentTime;
+  const src = ac.createBufferSource();
+  src.buffer = meowBuf;
+  src.playbackRate.value = 0.94 + Math.random() * 0.14;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.9, now);
+  g.gain.setValueAtTime(0.9, now + 0.9);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+  src.connect(g);
+  g.connect(ac.destination);
+  src.start(now);
+  src.stop(now + 1.25);
+}
+
 function tick() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     audioCtx = audioCtx || new AC();
     if (audioCtx.state === "suspended") audioCtx.resume();
+
+    loadMeowFile(audioCtx);
+    if (meowBuf) {
+      playMeowFile(audioCtx);
+      return;
+    }
+
     const now = audioCtx.currentTime;
     const k = 0.92 + Math.random() * 0.2; // lệch cao độ ngẫu nhiên ±10%
 
