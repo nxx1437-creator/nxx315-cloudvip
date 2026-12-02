@@ -157,7 +157,9 @@ function FallingFx({ kinds }) {
   );
 }
 
-/* Tiếng bấm (WebAudio, không cần file âm thanh) */
+/* Tiếng bấm kiểu mèo kêu "meo~" (WebAudio tổng hợp, không cần file âm thanh).
+ * Sóng răng cưa trượt cao độ lên rồi xuống, đi qua bộ lọc formant quét từ "mee" sang "ow".
+ * Mỗi lần bấm cao độ lệch nhẹ ngẫu nhiên để nghe tự nhiên, không lặp y hệt. */
 let audioCtx = null;
 function tick() {
   try {
@@ -165,16 +167,44 @@ function tick() {
     if (!AC) return;
     audioCtx = audioCtx || new AC();
     if (audioCtx.state === "suspended") audioCtx.resume();
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = "sine";
-    o.frequency.value = 720;
-    g.gain.setValueAtTime(0.05, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06);
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    o.start();
-    o.stop(audioCtx.currentTime + 0.07);
+    const now = audioCtx.currentTime;
+    const k = 0.92 + Math.random() * 0.2; // lệch cao độ ngẫu nhiên ±10%
+
+    const osc = audioCtx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(480 * k, now);
+    osc.frequency.exponentialRampToValueAtTime(900 * k, now + 0.11); // "me" vút lên
+    osc.frequency.exponentialRampToValueAtTime(560 * k, now + 0.36); // "ow" hạ xuống
+
+    // rung nhẹ cho giống giọng thật
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.frequency.value = 18;
+    lfoGain.gain.value = 14;
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    const formant = audioCtx.createBiquadFilter();
+    formant.type = "bandpass";
+    formant.Q.value = 4;
+    formant.frequency.setValueAtTime(1000, now);
+    formant.frequency.exponentialRampToValueAtTime(2600, now + 0.11);
+    formant.frequency.exponentialRampToValueAtTime(900, now + 0.36);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.04);
+    gain.gain.setValueAtTime(0.16, now + 0.2);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+
+    osc.connect(formant);
+    formant.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 0.42);
+    lfo.stop(now + 0.42);
   } catch {}
 }
 
@@ -283,7 +313,7 @@ export default function AppearanceLayer() {
     return () => clearRootBg("appearance");
   }, [hasBg, st.bg_url]);
 
-  // Tiếng bấm: tạm bỏ qua khi đang bật nhạc nền
+  // Tiếng bấm (meo): tạm bỏ qua khi đang bật nhạc nền
   useEffect(() => {
     if (off || !st.click_sound) return undefined;
     const onDown = (e) => {
