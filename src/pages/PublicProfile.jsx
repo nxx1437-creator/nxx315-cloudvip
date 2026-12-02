@@ -4,8 +4,9 @@
 // Nền có 2 chế độ TRẮNG / ĐEN theo chế độ giao diện của web (useTheme); có nút mặt trời/mặt trăng ngay trên trang để đổi nhanh.
 // ID của người dùng = @username (vd @DucPhuc), không phải UUID. Tìm kiếm hiện danh sách thả xuống ngay dưới ô tìm.
 // Nút "Tìm" luôn giữ nguyên chữ "Tìm" (không đổi thành "…" khi đang tìm) và dùng màu chủ đạo của web (accent).
-// Thông báo "Đã copy ID" / "Đã copy liên kết" hiện dạng thông báo nổi ở trên đầu, không nằm dưới nút.
+// Thông báo "Đã copy ID" / "Đã copy liên kết" là thẻ nổi ở trên đầu (icon tick xanh + nội dung + nút X), giống web mẫu.
 // Đầu trang dùng TopHeader bản mặc định (thanh xanh mint), không dùng bản "gh".
+// Tên người dùng nằm hẳn dưới ảnh bìa (không bị ảnh bìa đè lên).
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: hiện "Số dư hiện tại" (balance) trừ khi người dùng tắt ở Cài đặt → Quyền riêng tư (profiles.show_balance,
 // server trả balance = null + balance_hidden = true); KHÔNG hiện lịch sử rút tiền.
@@ -137,7 +138,7 @@ export default function PublicProfile() {
   const [follow, setFollow] = useState(null);
   const [followBusy, setFollowBusy] = useState(false);
   const [badgeFilter, setBadgeFilter] = useState("all");
-  const [toast, setToast] = useState(null); // { msg, ok } — thông báo nổi ở trên đầu
+  const [toast, setToast] = useState(null); // { title, detail, ok } — thẻ thông báo nổi ở trên đầu
 
   // tìm người dùng
   const [q, setQ] = useState("");
@@ -254,24 +255,29 @@ export default function PublicProfile() {
     setFollowBusy(false);
   };
 
-  const flash = (msg, ok = true) => {
+  const closeToast = () => {
     clearTimeout(toastTimer.current);
-    setToast({ msg, ok });
-    toastTimer.current = setTimeout(() => setToast(null), 2000);
+    setToast(null);
   };
-  const copyText = async (text, msg) => {
+  const flash = (title, detail = "", ok = true) => {
+    clearTimeout(toastTimer.current);
+    setToast({ title, detail, ok });
+    toastTimer.current = setTimeout(() => setToast(null), 2500);
+  };
+  // title: dòng trên ("Đã copy ID:"), detail: nội dung vừa copy (hiện ở dòng dưới)
+  const copyText = async (text, title, detail = text) => {
     try {
       await navigator.clipboard.writeText(text);
-      flash(msg);
+      flash(title, detail);
     } catch {
-      flash("Không copy được", false);
+      flash("Không copy được", "", false);
     }
   };
   const share = async () => {
     const url = `${window.location.origin}/u/${userId}`;
     try {
       if (navigator.share) await navigator.share({ title: data?.name || "Hồ sơ", url });
-      else await copyText(url, "Đã copy liên kết");
+      else await copyText(url, "Đã copy liên kết:", url);
     } catch {
       /* người dùng huỷ chia sẻ */
     }
@@ -421,8 +427,8 @@ export default function PublicProfile() {
         </div>
 
         <div className="px-4 pb-4">
-          {/* avatar đè lên ảnh bìa, tên nằm bên phải avatar (không viền màu phụ, chỉ khung cosmetics của người dùng nếu có) */}
-          <div className="-mt-10 flex items-end gap-3">
+          {/* avatar đè lên ảnh bìa; tên + @username nằm hẳn dưới ảnh bìa, bên phải avatar (relative z-10 để không bị ảnh bìa che) */}
+          <div className="relative z-10 -mt-10 flex items-start gap-3">
             <LbAvatar
               src={d.avatar_url}
               name={d.name}
@@ -432,7 +438,7 @@ export default function PublicProfile() {
               userId={userId}
               frameW={4}
             />
-            <div className="min-w-0 flex-1 pb-0.5">
+            <div className="min-w-0 flex-1 pt-[46px]">
               <h2 className={`flex items-center gap-1.5 text-[21px] font-bold leading-tight ${INK}`}>
                 <span className="truncate">{d.name}</span>
                 {d.is_verified === true && <BadgeCheck size={18} className="shrink-0 text-sky-500" />}
@@ -451,7 +457,7 @@ export default function PublicProfile() {
           <div className="mt-3.5 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => copyText(handle || userId, "Đã copy ID")}
+              onClick={() => copyText(handle || userId, "Đã copy ID:")}
               className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-semibold active:scale-[0.98] ${OUTLINE_BTN}`}
             >
               <Copy size={16} /> Copy ID
@@ -649,16 +655,43 @@ export default function PublicProfile() {
     <div className="min-h-screen bg-[#f6f8fa] pb-12 dark:bg-[#08090c]">
       <TopHeader />
 
-      {/* thông báo nổi (Đã copy ID, Đã copy liên kết...): hiện ngay dưới thanh đầu trang, tự tắt sau 2 giây */}
+      {/* thẻ thông báo nổi giống web mẫu: icon tick xanh + nội dung 2 dòng + nút X; nằm đè lên đầu trang, tự tắt sau 2,5 giây */}
       {toast && (
-        <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[76px] z-50 flex justify-center px-4">
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-slate-900 px-4 py-2.5 text-[13.5px] font-semibold text-white dark:border-slate-200 dark:bg-white dark:text-slate-900">
-            {toast.ok ? (
-              <Check size={15} className="shrink-0 text-emerald-400 dark:text-emerald-600" />
-            ) : (
-              <X size={15} className="shrink-0 text-rose-400 dark:text-rose-600" />
-            )}
-            {toast.msg}
+        <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-3 z-[60] px-3">
+          <div
+            className={`pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-2xl border px-3.5 py-3 ${CARD}`}
+          >
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                toast.ok ? "bg-emerald-500/15" : "bg-rose-500/15"
+              }`}
+            >
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full ${
+                  toast.ok ? "bg-emerald-500" : "bg-rose-500"
+                }`}
+              >
+                {toast.ok ? (
+                  <Check size={14} strokeWidth={3} className="text-white" />
+                ) : (
+                  <X size={14} strokeWidth={3} className="text-white" />
+                )}
+              </span>
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className={`text-[14.5px] font-semibold leading-snug ${INK}`}>{toast.title}</p>
+              {toast.detail && (
+                <p className={`break-all text-[14.5px] font-semibold leading-snug ${INK} ${MONO}`}>{toast.detail}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={closeToast}
+              aria-label="Đóng thông báo"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${MUTED}`}
+            >
+              <X size={18} />
+            </button>
           </div>
         </div>
       )}
