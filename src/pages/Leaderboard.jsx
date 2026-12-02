@@ -81,23 +81,26 @@ function Value({ mode, v, className = "" }) {
   );
 }
 
-/* ---------- Thẻ top 1-2-3 (xếp dọc): ảnh bìa người dùng ở trên, avatar đè lên mép dưới ảnh bìa ---------- */
+/* ---------- Thẻ top 1-2-3 (gọn): ảnh bìa phủ phần đầu thẻ, avatar nhỏ nằm giữa ảnh bìa ---------- */
 const PODIUM = {
   1: {
     border: "border-amber-400",
     body: "bg-indigo-500",
+    fade: "to-indigo-500",
     badge: "from-amber-300 to-orange-500",
     ring: "ring-amber-300",
   },
   2: {
     border: "border-indigo-300",
     body: "bg-indigo-600",
+    fade: "to-indigo-600",
     badge: "from-slate-200 to-slate-400",
     ring: "ring-slate-300",
   },
   3: {
     border: "border-orange-500/80",
     body: "bg-indigo-600",
+    fade: "to-indigo-600",
     badge: "from-orange-300 to-orange-600",
     ring: "ring-orange-400",
   },
@@ -109,8 +112,8 @@ function PodiumCard({ user, rank, mode, onOpen }) {
   const name = nameOf(user);
   return (
     <div className={`overflow-hidden rounded-3xl border-2 ${s.border} ${s.body}`}>
-      {/* Ảnh bìa của người dùng (không có thì dùng nền tím) */}
-      <div className="relative h-24 bg-gradient-to-br from-indigo-400 to-indigo-800">
+      {/* Ảnh bìa người dùng (không có thì dùng nền gradient), mờ dần xuống màu thẻ cho liền mạch */}
+      <div className="relative h-[100px] bg-gradient-to-br from-violet-500 via-indigo-400 to-sky-400">
         {user.cover_url && (
           <img
             src={user.cover_url}
@@ -123,49 +126,49 @@ function PodiumCard({ user, rank, mode, onOpen }) {
             className="h-full w-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/30" />
-      </div>
+        <div className={`absolute inset-0 bg-gradient-to-b from-black/10 via-transparent ${s.fade}`} />
 
-      {/* Avatar đè lên mép dưới ảnh bìa */}
-      <div className="relative -mt-10 flex justify-center">
-        <button
-          onClick={() => onOpen(user)}
-          aria-label={`Xem trang cá nhân ${name}`}
-          className="relative block transition active:scale-95"
-        >
-          {rank === 1 && (
-            <Crown
-              size={32}
-              className="absolute -top-8 left-1/2 -translate-x-1/2 fill-amber-400 text-amber-500 drop-shadow"
-            />
-          )}
-          <LbAvatar
-            src={user.avatar_url}
-            name={name}
-            size="h-[80px] w-[80px]"
-            text="text-2xl"
-            ring={`ring-[3px] ${s.ring}`}
-            userId={user.id}
-            frameW={4}
-          />
-          <span
-            className={`absolute -bottom-3 left-1/2 flex h-6 min-w-[30px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[12px] font-black text-slate-900 shadow ring-2 ring-slate-900 ${s.badge}`}
+        {/* Avatar nhỏ nằm giữa ảnh bìa */}
+        <div className="absolute inset-x-0 top-7 flex justify-center">
+          <button
+            onClick={() => onOpen(user)}
+            aria-label={`Xem trang cá nhân ${name}`}
+            className="relative block transition active:scale-95"
           >
-            #{rank}
-          </span>
-        </button>
+            {rank === 1 && (
+              <Crown
+                size={28}
+                className="absolute -top-7 left-1/2 -translate-x-1/2 fill-amber-400 text-amber-500 drop-shadow"
+              />
+            )}
+            <LbAvatar
+              src={user.avatar_url}
+              name={name}
+              size="h-[56px] w-[56px]"
+              text="text-xl"
+              ring={`ring-2 ${s.ring}`}
+              userId={user.id}
+              frameW={3}
+            />
+            <span
+              className={`absolute -bottom-2 left-1/2 flex h-5 min-w-[26px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[11px] font-black text-slate-900 shadow ring-2 ring-slate-900 ${s.badge}`}
+            >
+              #{rank}
+            </span>
+          </button>
+        </div>
       </div>
 
       <button
         onClick={() => onOpen(user)}
-        className="mx-3 mb-3 mt-5 block w-[calc(100%-1.5rem)] rounded-2xl border border-white/10 bg-[#1b1b45] px-3 py-3 text-center transition active:scale-[0.99]"
+        className="mx-2.5 mb-2.5 block w-[calc(100%-1.25rem)] rounded-2xl border border-white/10 bg-[#1b1b45]/90 px-3 py-2 text-center transition active:scale-[0.99]"
       >
-        <span className="flex items-center justify-center gap-1.5 text-[17px] font-extrabold text-white">
+        <span className="flex items-center justify-center gap-1.5 text-[16px] font-extrabold text-white">
           <span className="truncate">{name}</span>
-          {user.is_verified === true && <VerifiedBadge size={16} />}
+          {user.is_verified === true && <VerifiedBadge size={15} />}
         </span>
-        <Value mode={mode} v={user.value} className="mt-0.5 block text-[22px] font-black text-yellow-300" />
-        <span className="mt-1 block text-[12px] font-semibold uppercase tracking-wider text-slate-300">
+        <Value mode={mode} v={user.value} className="block text-[20px] font-black leading-tight text-yellow-300" />
+        <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-slate-300">
           {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
         </span>
       </button>
@@ -354,8 +357,9 @@ export default function Leaderboard() {
 
         {loading ? (
           <div className="space-y-3">
-            <div className="h-52 animate-pulse rounded-[28px] bg-white dark:bg-[#0d1117]" />
-            <div className="h-52 animate-pulse rounded-[28px] bg-white dark:bg-[#0d1117]" />
+            <div className="h-36 animate-pulse rounded-3xl bg-white dark:bg-[#0d1117]" />
+            <div className="h-36 animate-pulse rounded-3xl bg-white dark:bg-[#0d1117]" />
+            <div className="h-36 animate-pulse rounded-3xl bg-white dark:bg-[#0d1117]" />
           </div>
         ) : items.length === 0 ? (
           <Card className="p-8 text-center text-[15px] text-slate-500 dark:text-slate-400">
