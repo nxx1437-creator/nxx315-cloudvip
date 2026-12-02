@@ -44,7 +44,17 @@ const LIENQUAN_LOGO = `${STORAGE}/lien-quan-mobile.png`;
 const QUANHUY_IMG = `${STORAGE}/quanhuy.png`;
 
 // Gói có id nằm trong danh sách này thì còn hàng, còn lại hiển thị "Hết hàng"
-const AVAILABLE_PACKAGE_IDS = [];
+const AVAILABLE_PACKAGE_IDS = [
+  "lq-5",
+  "lq-10",
+  "lq-20",
+  "lq-50",
+  "lq-100",
+  "lq-200",
+  "lq-500",
+  "lq-1000",
+  "lq-2000",
+];
 
 const PACKAGES = [
   { id: "lq-5", amount: 6000, quanhuy: 10, originalPrice: 6000, discount: 0, image: QUANHUY_IMG },
