@@ -14,7 +14,14 @@ export const GAME_INFO = {
 
 // Gói có id nằm trong danh sách này thì còn hàng, còn lại hiển thị "Hết hàng"
 // (áp dụng cho cả gói nạp thường và gói Game Pass)
-export const AVAILABLE_PACKAGE_IDS = [];
+export const AVAILABLE_PACKAGE_IDS = [
+  "card-400",
+  "vng-40",
+  "vng-80",
+  "vng-500",
+  "pass-10",
+  "pass-20",
+];
 
 // Giá GỐC (chưa giảm theo ngày)
 const BASE_PACKAGES = [
