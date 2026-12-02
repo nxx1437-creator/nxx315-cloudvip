@@ -264,38 +264,41 @@ export default function PublicProfile() {
   const searchBlock = (
     <div className="px-4 pt-4">
       <h1 className="flex items-center gap-2 text-[26px] font-black leading-tight tracking-tight text-slate-900 dark:text-white">
-        <Star size={26} className="shrink-0 fill-yellow-300 text-amber-500" />
+        {/* ngôi sao chỉ có viền, không tô màu bên trong */}
+        <Star size={26} strokeWidth={2} className="shrink-0 text-yellow-400" fill="none" />
         Hồ Sơ Thành Tích
       </h1>
       <p className={`mt-1 text-[14px] leading-snug ${MUTED}`}>
         Khám phá chỉ số cày link và thành tích trên Nxx315 Studio.
       </p>
 
-      <button
-        type="button"
-        onClick={() => navigate("/profile", { state: { screen: "profile" } })}
-        className="mt-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[14.5px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-[#0d1117] dark:text-white"
-      >
-        Hồ sơ của tôi
-      </button>
+      <div className="mt-3 flex justify-end">
+        <button
+          type="button"
+          onClick={() => navigate("/profile", { state: { screen: "profile" } })}
+          className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[14px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-[#0d1117] dark:text-white"
+        >
+          Hồ sơ của tôi
+        </button>
+      </div>
 
+      {/* thanh tìm kiếm mỏng */}
       <form
         onSubmit={submitSearch}
-        className="mt-3 flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1.5 pl-4 focus-within:ring-2 focus-within:ring-yellow-300 dark:border-white/10 dark:bg-[#0d1117]"
+        className="mt-3 flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1 pl-4 focus-within:ring-2 focus-within:ring-yellow-300 dark:border-white/10 dark:bg-[#0d1117]"
       >
-        <Search size={18} className={`shrink-0 ${MUTED}`} />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Tìm tên hoặc username…"
           aria-label="Tìm người dùng"
           autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent py-2 text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+          className="min-w-0 flex-1 bg-transparent py-1.5 text-[14.5px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
         />
         <button
           type="submit"
           disabled={searching || q.trim().length < 2}
-          className="shrink-0 rounded-full bg-yellow-300 px-5 py-2.5 text-[15px] font-extrabold text-slate-900 active:scale-95 disabled:opacity-60"
+          className="shrink-0 rounded-full bg-yellow-300 px-5 py-1.5 text-[14.5px] font-extrabold text-slate-900 active:scale-95 disabled:opacity-60"
         >
           {searching ? "…" : "Tìm"}
         </button>
@@ -333,7 +336,8 @@ export default function PublicProfile() {
     <div className="space-y-6 px-4 pt-4">
       {/* ===== Thẻ hồ sơ ===== */}
       <section className={`${CARD} overflow-hidden`}>
-        <div className="relative h-32 bg-gradient-to-br from-amber-300 via-orange-400 to-rose-500">
+        {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng */}
+        <div className="relative h-36 bg-slate-200 dark:bg-slate-800">
           {d.cover_url && (
             <img
               src={d.cover_url}
@@ -347,7 +351,7 @@ export default function PublicProfile() {
               className="h-full w-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/40" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white dark:to-[#0d1117]" />
         </div>
 
         <div className="px-4 pb-4">
@@ -565,14 +569,7 @@ export default function PublicProfile() {
   );
 
   return (
-    <div className="relative isolate min-h-screen bg-[#f6f8fa] pb-12 dark:bg-[#080c12]">
-      {/* nền ánh vàng nhẹ: chỉ là gradient tĩnh, không blur nên không gây lag */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px]"
-        style={{ background: "radial-gradient(ellipse at 50% 0%, rgba(251,191,36,0.20), transparent 70%)" }}
-      />
-
+    <div className="min-h-screen bg-[#f6f8fa] pb-12 dark:bg-[#080c12]">
       <TopHeader variant="gh" />
 
       {/* thanh trên cùng luôn hiện (kể cả lúc đang tải / không tìm thấy) nên nút quay lại không bao giờ mất */}
