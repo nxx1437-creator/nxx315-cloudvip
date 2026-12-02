@@ -81,52 +81,42 @@ function Value({ mode, v, className = "" }) {
   );
 }
 
-/* ---------- Thẻ top 1-2-3 (gọn): ảnh bìa phủ phần đầu thẻ, avatar nhỏ nằm giữa ảnh bìa ---------- */
+/* ---------- Thẻ top 1-2-3 (gọn) ----------
+ * Thẻ nền trung tính (trắng / tối) hợp với web. Có ảnh bìa: ảnh phủ đầu thẻ rồi mờ dần xuống nền thẻ.
+ * Chưa có ảnh bìa: dùng màu nhấn (accent) của web làm nền phần đầu thẻ. */
 const PODIUM = {
-  1: {
-    border: "border-amber-400",
-    body: "bg-indigo-500",
-    fade: "to-indigo-500",
-    badge: "from-amber-300 to-orange-500",
-    ring: "ring-amber-300",
-  },
-  2: {
-    border: "border-indigo-300",
-    body: "bg-indigo-600",
-    fade: "to-indigo-600",
-    badge: "from-slate-200 to-slate-400",
-    ring: "ring-slate-300",
-  },
-  3: {
-    border: "border-orange-500/80",
-    body: "bg-indigo-600",
-    fade: "to-indigo-600",
-    badge: "from-orange-300 to-orange-600",
-    ring: "ring-orange-400",
-  },
+  1: { border: "border-amber-400", badge: "from-amber-300 to-orange-500", ring: "ring-amber-300" },
+  2: { border: "border-slate-300 dark:border-slate-400/70", badge: "from-slate-200 to-slate-400", ring: "ring-slate-300" },
+  3: { border: "border-orange-400/80", badge: "from-orange-300 to-orange-600", ring: "ring-orange-400" },
 };
 
 function PodiumCard({ user, rank, mode, onOpen }) {
   if (!user) return null;
   const s = PODIUM[rank];
   const name = nameOf(user);
+  const hasCover = Boolean(user.cover_url);
+  const [coverOk, setCoverOk] = useState(true);
+  const showCover = hasCover && coverOk;
+
   return (
-    <div className={`overflow-hidden rounded-3xl border-2 ${s.border} ${s.body}`}>
-      {/* Ảnh bìa người dùng (không có thì dùng nền gradient), mờ dần xuống màu thẻ cho liền mạch */}
-      <div className="relative h-[100px] bg-gradient-to-br from-violet-500 via-indigo-400 to-sky-400">
-        {user.cover_url && (
+    <div className={`overflow-hidden rounded-3xl border-2 ${s.border} bg-white dark:bg-[#0d1117]`}>
+      <div
+        className={`relative h-[100px] ${
+          showCover ? "" : "bg-gradient-to-br from-accent-400 via-accent-500 to-accent-600"
+        }`}
+      >
+        {showCover && (
           <img
             src={user.cover_url}
             alt=""
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
+            onError={() => setCoverOk(false)}
             className="h-full w-full object-cover"
           />
         )}
-        <div className={`absolute inset-0 bg-gradient-to-b from-black/10 via-transparent ${s.fade}`} />
+        {/* Mờ dần xuống màu nền thẻ cho liền mạch */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-white dark:to-[#0d1117]" />
 
         {/* Avatar nhỏ nằm giữa ảnh bìa */}
         <div className="absolute inset-x-0 top-7 flex justify-center">
@@ -151,7 +141,7 @@ function PodiumCard({ user, rank, mode, onOpen }) {
               frameW={3}
             />
             <span
-              className={`absolute -bottom-2 left-1/2 flex h-5 min-w-[26px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[11px] font-black text-slate-900 shadow ring-2 ring-slate-900 ${s.badge}`}
+              className={`absolute -bottom-2 left-1/2 flex h-5 min-w-[26px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[11px] font-black text-slate-900 shadow ring-2 ring-white dark:ring-[#0d1117] ${s.badge}`}
             >
               #{rank}
             </span>
@@ -161,14 +151,18 @@ function PodiumCard({ user, rank, mode, onOpen }) {
 
       <button
         onClick={() => onOpen(user)}
-        className="mx-2.5 mb-2.5 block w-[calc(100%-1.25rem)] rounded-2xl border border-white/10 bg-[#1b1b45]/90 px-3 py-2 text-center transition active:scale-[0.99]"
+        className="mx-2.5 mb-2.5 block w-[calc(100%-1.25rem)] rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-center transition active:scale-[0.99] dark:border-white/10 dark:bg-white/5"
       >
-        <span className="flex items-center justify-center gap-1.5 text-[16px] font-extrabold text-white">
+        <span className="flex items-center justify-center gap-1.5 text-[16px] font-extrabold text-slate-900 dark:text-white">
           <span className="truncate">{name}</span>
           {user.is_verified === true && <VerifiedBadge size={15} />}
         </span>
-        <Value mode={mode} v={user.value} className="block text-[20px] font-black leading-tight text-yellow-300" />
-        <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-slate-300">
+        <Value
+          mode={mode}
+          v={user.value}
+          className="block text-[20px] font-black leading-tight text-amber-600 dark:text-yellow-300"
+        />
+        <span className="block text-[11.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
         </span>
       </button>
@@ -369,9 +363,9 @@ export default function Leaderboard() {
           <>
             {/* Top 3 */}
             <div className="space-y-3">
-              <PodiumCard user={items[0]} rank={1} mode={mode} onOpen={openUser} />
-              <PodiumCard user={items[1]} rank={2} mode={mode} onOpen={openUser} />
-              <PodiumCard user={items[2]} rank={3} mode={mode} onOpen={openUser} />
+              <PodiumCard key={items[0]?.id} user={items[0]} rank={1} mode={mode} onOpen={openUser} />
+              <PodiumCard key={items[1]?.id} user={items[1]} rank={2} mode={mode} onOpen={openUser} />
+              <PodiumCard key={items[2]?.id} user={items[2]} rank={3} mode={mode} onOpen={openUser} />
             </div>
 
             {/* Top hiện tại của bạn */}
