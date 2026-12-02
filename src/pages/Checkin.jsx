@@ -10,7 +10,6 @@ import {
   Loader2,
 } from "lucide-react";
 import { supabase } from "../lib/supabaseClient.js";
-import { useAppTheme } from "../lib/appTheme.js";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
 import useHomeBg from "../hooks/useHomeBg.js";
@@ -64,7 +63,6 @@ export default function Checkin() {
   const navigate = useNavigate();
   const { lang } = useI18n();
   const en = lang === "en";
-  const { dark } = useAppTheme();
   const { session } = useSession();
   const user = session?.user;
   const { profile, setProfile } = useProfile();
@@ -187,7 +185,8 @@ export default function Checkin() {
     ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     : ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-  const veil = dark ? "rgba(0,0,0,.28)" : "rgba(255,255,255,.2)";
+  // Lớp phủ đen luôn tối ảnh nền đi một chút (cả chế độ sáng lẫn tối), giống ảnh mẫu
+  const veil = "rgba(0,0,0,.5)";
 
   const notes = en
     ? [
