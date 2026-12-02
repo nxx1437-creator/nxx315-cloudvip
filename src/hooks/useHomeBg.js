@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient.js";
+import { applyRootBg, clearRootBg } from "../lib/rootBg.js";
 
 async function compress(file) {
   const bmp = await createImageBitmap(file);
@@ -38,6 +39,15 @@ export default function useHomeBg(userId) {
       alive = false;
     };
   }, [userId]);
+
+  // Vẽ thêm ảnh lên nền của cả trang để khi thanh công cụ trình duyệt điện thoại thu lại lúc cuộn
+  // thì phần đáy vẫn là ảnh, không lòi dải đen/trắng.
+  useEffect(() => {
+    if (!bg?.url) return undefined;
+    const dark = document.documentElement.classList.contains("dark");
+    applyRootBg("home", bg.url, dark ? "rgba(0,0,0,.5)" : "rgba(0,0,0,.14)");
+    return () => clearRootBg("home");
+  }, [bg?.url]);
 
   const save = useCallback(
     async (file, opacity) => {
