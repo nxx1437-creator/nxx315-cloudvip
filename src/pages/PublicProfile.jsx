@@ -1,6 +1,7 @@
 // src/pages/PublicProfile.jsx — hồ sơ của người khác: /u/:userId
 // Giao diện "Hồ sơ thành tích": tiêu đề + thanh tìm người dùng → thẻ hồ sơ → Chỉ số hoạt động →
 // Phân bổ thu nhập → Bộ sưu tập huy hiệu.
+// ID của người dùng = @username (vd @DucPhuc), không phải UUID. Tìm kiếm hiện danh sách thả xuống ngay dưới ô tìm.
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: chỉ hiện TỔNG coin đã kiếm (không trừ), không hiện số dư hiện tại và lịch sử rút tiền.
 // Danh sách theo dõi vẫn mở bằng /u/:userId?list=followers | following.
@@ -17,7 +18,6 @@ import {
   Coins,
   Copy,
   Link2,
-  Search,
   Share2,
   Star,
   Users,
@@ -62,7 +62,7 @@ function InfoRow({ label, children }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
       <span className={`text-[14.5px] ${MUTED}`}>{label}</span>
-      <span className="text-right text-[15px] font-bold text-slate-900 dark:text-white">{children}</span>
+      <span className="min-w-0 truncate text-right text-[15px] font-bold text-slate-900 dark:text-white">{children}</span>
     </div>
   );
 }
@@ -106,6 +106,7 @@ export default function PublicProfile() {
   const list = rawList === "followers" || rawList === "following" ? rawList : null;
   const inList = !!list;
   const listRef = useRef(null);
+  const searchRef = useRef(null);
 
   const [data, setData] = useState(undefined); // undefined = đang tải, null = không có
   // null = chưa tải được / server chưa hỗ trợ theo dõi (khi đó ẩn nút, không làm hỏng trang)
@@ -118,6 +119,7 @@ export default function PublicProfile() {
   const [q, setQ] = useState("");
   const [results, setResults] = useState(null); // null = chưa tìm
   const [searching, setSearching] = useState(false);
+  const [openDrop, setOpenDrop] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -132,6 +134,7 @@ export default function PublicProfile() {
     setBadgeFilter("all");
     setQ("");
     setResults(null);
+    setOpenDrop(false);
     (async () => {
       const [prof, fol] = await Promise.all([
         supabase.rpc("get_public_profile", { p_user_id: userId }),
@@ -146,9 +149,9 @@ export default function PublicProfile() {
     };
   }, [userId, session?.user?.id]);
 
-  // gợi ý khi gõ (chờ 300ms sau lần gõ cuối)
+  // gợi ý khi gõ (chờ 300ms sau lần gõ cuối); gõ "@DucPhuc" hay "DucPhuc" đều được
   useEffect(() => {
-    const term = q.trim();
+    const term = q.trim().replace(/^@+/, "");
     if (term.length < 2) {
       setResults(null);
       setSearching(false);
@@ -168,14 +171,25 @@ export default function PublicProfile() {
     };
   }, [q]);
 
+  // bấm ra ngoài thì đóng danh sách thả xuống
+  useEffect(() => {
+    if (!openDrop) return undefined;
+    const onDown = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) setOpenDrop(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [openDrop]);
+
   const goUser = (id) => {
     setQ("");
     setResults(null);
+    setOpenDrop(false);
     navigate(`/u/${id}`);
   };
   const submitSearch = async (e) => {
     e.preventDefault();
-    const term = q.trim();
+    const term = q.trim().replace(/^@+/, "");
     if (term.length < 2) return;
     if (results && results.length) return goUser(results[0].id);
     setSearching(true);
@@ -183,7 +197,10 @@ export default function PublicProfile() {
     setSearching(false);
     const arr = Array.isArray(rows) ? rows : [];
     if (arr.length) goUser(arr[0].id);
-    else setResults([]);
+    else {
+      setResults([]);
+      setOpenDrop(true);
+    }
   };
 
   // mở danh sách (hoặc chuyển tab Người theo dõi / Đang theo dõi) thì tự cuộn thẳng xuống phần danh sách
@@ -245,6 +262,7 @@ export default function PublicProfile() {
 
   // ----- dữ liệu hiển thị -----
   const d = data || {};
+  const handle = d.username ? `@${d.username}` : ""; // "ID" của người dùng
   const lifetime = Number(d.lifetime_coins || 0);
   const joinedDays = d.joined_at ? Math.max(0, Math.floor((Date.now() - new Date(d.joined_at).getTime()) / 864e5)) : 0;
   const income = d.income || {};
@@ -259,6 +277,7 @@ export default function PublicProfile() {
     { id: "earned", label: `Đã mở (${earnedCount})` },
     { id: "locked", label: `Chưa mở (${allBadges.length - earnedCount})` },
   ];
+  const dropVisible = openDrop && results !== null && q.trim().replace(/^@+/, "").length >= 2;
 
   /* ---------- Tiêu đề + thanh tìm kiếm ---------- */
   const searchBlock = (
@@ -282,53 +301,65 @@ export default function PublicProfile() {
         </button>
       </div>
 
-      {/* thanh tìm kiếm mỏng */}
-      <form
-        onSubmit={submitSearch}
-        className="mt-3 flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1 pl-4 focus-within:ring-2 focus-within:ring-yellow-300 dark:border-white/10 dark:bg-[#0d1117]"
-      >
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm tên hoặc username…"
-          aria-label="Tìm người dùng"
-          autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent py-1.5 text-[14.5px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
-        />
-        <button
-          type="submit"
-          disabled={searching || q.trim().length < 2}
-          className="shrink-0 rounded-full bg-yellow-300 px-5 py-1.5 text-[14.5px] font-extrabold text-slate-900 active:scale-95 disabled:opacity-60"
+      {/* thanh tìm kiếm mỏng + danh sách thả xuống đè lên nội dung bên dưới (giống mẫu) */}
+      <div ref={searchRef} className="relative z-30 mt-3">
+        <form
+          onSubmit={submitSearch}
+          className={`flex items-center gap-2 rounded-full border bg-white p-1 pl-4 dark:bg-[#0d1117] ${
+            dropVisible || q ? "border-yellow-400" : "border-slate-200 dark:border-white/10"
+          }`}
         >
-          {searching ? "…" : "Tìm"}
-        </button>
-      </form>
+          <input
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setOpenDrop(true);
+            }}
+            onFocus={() => setOpenDrop(true)}
+            placeholder="Tìm username…"
+            aria-label="Tìm người dùng"
+            autoComplete="off"
+            autoCapitalize="none"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-[14.5px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+          />
+          <button
+            type="submit"
+            disabled={searching || q.trim().replace(/^@+/, "").length < 2}
+            className="shrink-0 rounded-full bg-yellow-300 px-5 py-1.5 text-[14.5px] font-extrabold text-slate-900 active:scale-95 disabled:opacity-60"
+          >
+            {searching ? "…" : "Tìm"}
+          </button>
+        </form>
 
-      {results !== null && q.trim().length >= 2 && (
-        <div className={`${CARD} mt-2 overflow-hidden`}>
-          {results.length === 0 ? (
-            !searching && <p className={`px-4 py-3 text-[14px] ${MUTED}`}>Không tìm thấy người dùng phù hợp.</p>
-          ) : (
-            results.map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                onClick={() => goUser(u.id)}
-                className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-2.5 text-left last:border-b-0 active:bg-slate-50 dark:border-white/10 dark:active:bg-white/5"
-              >
-                <LbAvatar src={u.avatar_url} name={u.name} size="h-10 w-10" />
-                <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-[15px] font-bold text-slate-900 dark:text-white">
-                    <span className="truncate">{u.name}</span>
-                    {u.is_verified && <BadgeCheck size={15} className="shrink-0 text-sky-500" />}
+        {dropVisible && (
+          <div className="absolute left-0 right-0 top-full mt-2 max-h-[26rem] overflow-y-auto rounded-2xl border border-yellow-400 bg-white dark:bg-[#0d1117]">
+            {results.length === 0 ? (
+              !searching && <p className={`px-4 py-4 text-[14px] ${MUTED}`}>Không tìm thấy người dùng phù hợp.</p>
+            ) : (
+              results.map((u) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  onClick={() => goUser(u.id)}
+                  className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-b-0 active:bg-slate-50 dark:border-white/10 dark:active:bg-white/5"
+                >
+                  <LbAvatar src={u.avatar_url} name={u.name} size="h-12 w-12" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 text-[16.5px] font-bold leading-tight text-slate-900 dark:text-white">
+                      <span className="truncate">{u.name}</span>
+                      {u.is_verified && <BadgeCheck size={15} className="shrink-0 text-sky-500" />}
+                    </span>
+                    <span className={`block truncate font-mono text-[13px] ${MUTED}`}>ID: @{u.username}</span>
                   </span>
-                  {u.username && <span className={`block truncate text-[13px] ${MUTED}`}>@{u.username}</span>}
-                </span>
-              </button>
-            ))
-          )}
-        </div>
-      )}
+                  <span className={`shrink-0 font-mono text-[14.5px] font-bold ${GOLD}`}>
+                    {compact(u.lifetime_coins)} Coin
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 
@@ -373,7 +404,7 @@ export default function PublicProfile() {
                 <span className="truncate">{d.name}</span>
                 {d.is_verified === true && <BadgeCheck size={20} className="shrink-0 text-sky-500" />}
               </h2>
-              {d.username && <p className={`truncate text-[14.5px] ${MUTED}`}>@{d.username}</p>}
+              {handle && <p className={`truncate text-[14.5px] ${MUTED}`}>{handle}</p>}
             </div>
           </div>
 
@@ -387,7 +418,7 @@ export default function PublicProfile() {
           <div className="mt-4 grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() => copyText(userId, "Đã copy ID")}
+              onClick={() => copyText(handle || userId, "Đã copy ID")}
               className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-[15px] font-bold text-slate-800 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.03] dark:text-white"
             >
               <Copy size={17} /> Copy ID
@@ -424,6 +455,7 @@ export default function PublicProfile() {
             <InfoRow label="Tổng coin đã kiếm">
               <span className={GOLD}>{fmt(lifetime)} Coin</span>
             </InfoRow>
+            {handle && <InfoRow label="ID">{handle}</InfoRow>}
             <InfoRow label="Tham gia">
               {d.joined_at ? new Date(d.joined_at).toLocaleDateString("vi-VN") : "—"} ({fmt(joinedDays)} ngày)
             </InfoRow>
