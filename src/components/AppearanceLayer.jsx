@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { getAppearance, subscribe, checkImage } from "../lib/appearance.js";
 import { bgMusic } from "../lib/bgMusic.js";
 import { startPrefsSync } from "../lib/userPrefs.js";
+import { applyRootBg, clearRootBg } from "../lib/rootBg.js";
 import useSession from "../hooks/useSession.js";
 
 /* Lớp hiển thị (không có nút): hình nền, hiệu ứng rơi, tiếng bấm, đồng bộ cài đặt theo tài khoản.
@@ -273,6 +274,14 @@ export default function AppearanceLayer() {
       el.classList.toggle("dark", isDarkStored());
     };
   }, [hasBg]);
+
+  // Vẽ thêm ảnh lên nền của cả trang: khi thanh công cụ trình duyệt điện thoại thu lại lúc cuộn,
+  // phần đáy vẫn là ảnh chứ không lòi dải đen.
+  useEffect(() => {
+    if (!hasBg || !st.bg_url) return undefined;
+    applyRootBg("appearance", st.bg_url, "rgba(5,8,15,0.52)");
+    return () => clearRootBg("appearance");
+  }, [hasBg, st.bg_url]);
 
   // Tiếng bấm: tạm bỏ qua khi đang bật nhạc nền
   useEffect(() => {
