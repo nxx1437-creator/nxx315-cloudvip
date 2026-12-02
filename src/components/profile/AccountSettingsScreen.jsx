@@ -3,6 +3,7 @@ import React, { useEffect } from "react";
 import { ArrowLeft, Bell, KeyRound, Mail, Monitor, Moon, ShieldCheck, Sun, User, Users, Wallet } from "lucide-react";
 import { IconLogoutAll, IconSpinner2, IconCheck } from "./ProfileIcons.jsx";
 import { Badge, Group, PillButton, Row, Switch } from "./SettingsParts.jsx";
+import PayoutInfoCard from "./PayoutInfoCard.jsx";
 
 const THEME_OPTIONS = [
   { key: "light", label: "Sáng", icon: Sun },
@@ -41,7 +42,7 @@ export default function AccountSettingsScreen({
     if (!initialGroup) return;
     const t = setTimeout(
       () => document.getElementById(`grp-${initialGroup}`)?.scrollIntoView({ block: "start" }),
-      60
+      400
     );
     return () => clearTimeout(t);
   }, [initialGroup]);
@@ -118,6 +119,11 @@ export default function AccountSettingsScreen({
           <Row icon={User} title="Tên hiển thị" sub={profile.username || "Chưa đặt"} onClick={onEditProfile} />
           <Row icon={Mail} title="Email" sub={session?.user?.email} />
         </Group>
+
+        {/* Thông tin nhận tiền (ngân hàng) — dùng tự điền ở trang Rút tiền */}
+        <div className="pt-6">
+          <PayoutInfoCard />
+        </div>
 
         <Group id="privacy" title="Quyền riêng tư">
           <Row
