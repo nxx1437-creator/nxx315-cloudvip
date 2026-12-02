@@ -14,6 +14,12 @@ html.dark .duck-home {
   color: #ffffff;
 }
 
+/* Lớp ảnh nền cố định: kéo dài xuống dưới đáy màn hình để khi thanh công cụ trình duyệt
+ * trên điện thoại thu lại lúc cuộn, không lòi ra dải đen ở dưới cùng. */
+.duck-home > [aria-hidden="true"].fixed {
+  bottom: -30vh !important;
+}
+
 .duck-home .cv {
   content-visibility: auto;
   contain-intrinsic-size: auto 220px;
