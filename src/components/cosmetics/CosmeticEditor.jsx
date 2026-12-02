@@ -1,8 +1,10 @@
 // src/components/cosmetics/CosmeticEditor.jsx — trình chỉnh khung avatar / hiệu ứng hồ sơ (phong cách GitHub: mộc mạc, chuyên nghiệp, responsive web)
 // overlay=true: phủ toàn màn hình (khi mở từ trang cá nhân) → chỉ còn 1 thanh đầu trang
+// Phần "Xem trước" dựng LẠI đúng thẻ hồ sơ thật ở /u/:userId (PublicProfile.jsx): cùng bố cục (avatar to đè ảnh bìa, tên + @username
+// cạnh avatar, nhãn vai trò dưới tên), cùng kích thước (ảnh bìa h-28, avatar 80px, viền khung 4), cùng tên hiển thị, đổi trắng/đen theo giao diện web.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Ban, Check, ChevronDown, Coins, Lock } from "lucide-react";
+import { ArrowLeft, Ban, BadgeCheck, Check, ChevronDown, Coins, Lock } from "lucide-react";
 import { supabase } from "../../lib/supabaseClient.js";
 import useSession from "../../hooks/useSession.js";
 import TopHeader from "../TopHeader.jsx";
@@ -28,6 +30,14 @@ const cosOf = (it) => ({
   effect_style: it?.kind === "effect" ? it.style_key : null,
   effect_image: it?.kind === "effect" ? it.image_file : null,
 });
+
+// giống roleLabel ở PublicProfile.jsx
+function roleLabel(d) {
+  if (d?.role === "admin") return "Quản trị viên";
+  if (d?.role === "moderator") return "Điều hành viên";
+  if (d?.is_official) return "Chính thức";
+  return "Thành viên";
+}
 
 const FONT = {
   fontFamily:
@@ -65,7 +75,7 @@ export default function CosmeticEditor({ initialKind = "frame", onBack, onChange
   const [color, setColor] = useState("#24292f");
   const gridRef = useRef(null);
 
-  // bấm vào avatar/khung xem trước → tự cuộn xuống phần chọn khung
+  // bấm vào thẻ xem trước → tự cuộn xuống phần chọn
   const goToGrid = () => {
     gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -107,7 +117,13 @@ export default function CosmeticEditor({ initialKind = "frame", onBack, onChange
     setItems(it.data || []);
     setOwned(new Set((inv.data || []).map((r) => r.item_id)));
     setEquip(eq.data || { frame_id: null, effect_id: null });
-    setMe({ ...(pr.data || {}), cover: pub.data?.cover_url || null });
+    // name / vai trò / tích xanh lấy từ hồ sơ công khai để xem trước khớp đúng với thẻ thật
+    setMe({
+      ...(pr.data || {}),
+      cover: pub.data?.cover_url || null,
+      displayName: pub.data?.name || null,
+      pub: pub.data || null,
+    });
   }, [uid]);
 
   useEffect(() => {
@@ -163,13 +179,14 @@ export default function CosmeticEditor({ initialKind = "frame", onBack, onChange
     onChanged?.();
   };
 
-  const name = me?.username || "Bạn";
-  const letter = String(name).slice(0, 1).toUpperCase();
+  const username = me?.username || "bạn";
+  const shownName = me?.displayName || username; // tên hiển thị như ở hồ sơ thật, thiếu thì dùng username
+  const letter = String(shownName).slice(0, 1).toUpperCase();
 
   const avatarFill = me?.avatar_url ? (
     <img src={me.avatar_url} alt="" className="h-full w-full rounded-full object-cover" />
   ) : (
-    <span className="flex h-full w-full items-center justify-center rounded-full bg-[#eaeef2] text-3xl font-semibold text-[#656d76]">
+    <span className="flex h-full w-full items-center justify-center rounded-full bg-[#eaeef2] text-2xl font-semibold text-[#656d76] dark:bg-zinc-700 dark:text-zinc-300">
       {letter}
     </span>
   );
@@ -271,53 +288,61 @@ export default function CosmeticEditor({ initialKind = "frame", onBack, onChange
 
       <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-4 sm:px-6 sm:pt-6 lg:pb-10">
         <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-6">
-          {/* ===== Xem trước ===== */}
+          {/* ===== Xem trước: đúng thẻ hồ sơ thật ===== */}
           <aside className="space-y-4 lg:sticky lg:top-24">
             <Box title="Xem trước">
               <div className="bg-[#f6f8fa] px-4 py-5">
-                {kind === "frame" ? (
+                <div className="relative mx-auto w-full max-w-[340px] overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#101216]">
+                  {/* ảnh bìa: cao 112px như thẻ thật, mờ dần về màu thẻ */}
+                  <div className="relative h-28 bg-slate-200 dark:bg-zinc-800" style={{ background: me?.cover ? undefined : color }}>
+                    {me?.cover && <img src={me.cover} alt="" className="h-full w-full object-cover" />}
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white dark:to-[#101216]" />
+                    <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent dark:from-[#101216]" />
+                  </div>
+
+                  <div className="px-4 pb-4">
+                    {/* avatar 80px đè ảnh bìa, tên + @username cạnh avatar, nhãn vai trò dưới tên */}
+                    <div className="relative z-10 -mt-10 flex items-start gap-3.5">
+                      <div className="relative h-[80px] w-[80px] shrink-0 rounded-full bg-white ring-[3px] ring-white dark:bg-[#101216] dark:ring-[#101216]">
+                        {avatarFill}
+                        <CosmeticFrame cosmetic={previewCos} w={4} />
+                      </div>
+                      <div className="min-w-0 flex-1 pt-[30px]">
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0">
+                          <p className="flex min-w-0 max-w-full items-center gap-1.5 text-[21px] font-bold leading-tight text-slate-900 dark:text-white">
+                            <span className="truncate">{shownName}</span>
+                            {me?.pub?.is_verified === true && <BadgeCheck size={18} className="shrink-0 text-sky-500" />}
+                          </p>
+                          <span className="min-w-0 max-w-full truncate font-mono text-[13px] tabular-nums text-slate-500 dark:text-zinc-400">
+                            @{username}
+                          </span>
+                        </div>
+                        <span className="mt-1.5 inline-block rounded-full border border-sky-300 bg-sky-50 px-3 py-0.5 text-[12.5px] font-semibold text-sky-700 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300">
+                          {roleLabel(me?.pub)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* vài dòng giả cho giống phần dưới của thẻ thật */}
+                    <div className="mt-3.5 grid grid-cols-2 gap-2">
+                      <div className="h-9 rounded-xl border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.03]" />
+                      <div className="h-9 rounded-xl border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.03]" />
+                    </div>
+                    <div className="mt-2 h-9 rounded-xl border border-slate-200 bg-slate-50/60 dark:border-white/10 dark:bg-white/[0.02]" />
+                  </div>
+
+                  <CosmeticEffect cosmetic={previewCos} count={16} />
+                  {/* lớp bấm: chạm vào thẻ → cuộn xuống phần chọn (chỉ trên màn nhỏ) */}
                   <button
                     type="button"
                     onClick={goToGrid}
-                    aria-label="Chọn khung"
-                    className="mx-auto flex flex-col items-center lg:cursor-default"
-                  >
-                    {/* m-3: chừa chỗ cho viền khung nằm ngoài avatar */}
-                    <div
-                      className="relative m-3"
-                      style={{ width: "min(150px, 40vw)", height: "min(150px, 40vw)" }}
-                    >
-                      <div className="h-full w-full overflow-hidden rounded-full bg-[#eaeef2]">{avatarFill}</div>
-                      <CosmeticFrame cosmetic={previewCos} w={12} />
-                    </div>
-                    <span className="mt-4 inline-flex items-center gap-1 text-[12px] font-semibold text-[#0969da] lg:hidden">
-                      Bấm để chọn khung <ChevronDown size={14} />
-                    </span>
-                  </button>
-                ) : (
-                  <div className="relative mx-auto w-full max-w-[320px] overflow-hidden rounded-md border border-[#d0d7de] bg-white">
-                    <div className="relative h-[84px] w-full" style={{ background: color }}>
-                      {me?.cover && <img src={me.cover} alt="" className="h-full w-full object-cover" />}
-                    </div>
-                    <div className="relative px-4 pb-4">
-                      <div className="relative -mt-9 h-[72px] w-[72px] rounded-full bg-white ring-4 ring-white">
-                        {avatarFill}
-                        <CosmeticFrame cosmetic={previewCos} w={5} />
-                      </div>
-                      <p className="mt-2 text-[18px] font-semibold leading-6">{name}</p>
-                      <p className="text-[13px] text-[#656d76]">@{name}</p>
-                      <div className="mt-3 h-8 rounded-md bg-[#f6f8fa]" />
-                    </div>
-                    <CosmeticEffect cosmetic={previewCos} count={16} />
-                    {/* lớp bấm: chạm vào thẻ → cuộn xuống chọn hiệu ứng (chỉ trên màn nhỏ) */}
-                    <button
-                      type="button"
-                      onClick={goToGrid}
-                      aria-label="Chọn hiệu ứng"
-                      className="absolute inset-0 z-10 lg:hidden"
-                    />
-                  </div>
-                )}
+                    aria-label={kind === "frame" ? "Chọn khung" : "Chọn hiệu ứng"}
+                    className="absolute inset-0 z-20 lg:hidden"
+                  />
+                </div>
+                <span className="mt-3 flex items-center justify-center gap-1 text-[12px] font-semibold text-[#0969da] lg:hidden">
+                  Bấm vào thẻ để chọn {kind === "frame" ? "khung" : "hiệu ứng"} <ChevronDown size={14} />
+                </span>
               </div>
               <div className="border-t border-[#d0d7de] px-4 py-3">
                 <p className="text-[14px] font-semibold">{shown ? shown.name : "Không dùng"}</p>
@@ -356,7 +381,9 @@ export default function CosmeticEditor({ initialKind = "frame", onBack, onChange
                       />
                     </label>
                   </div>
-                  <p className="mt-2 text-[12px] text-[#656d76]">Màu này áp dụng cho ảnh bìa mặc định của hồ sơ.</p>
+                  <p className="mt-2 text-[12px] text-[#656d76]">
+                    Màu này chỉ dùng để xem trước và mới lưu trên trình duyệt này, chưa hiện ở hồ sơ công khai.
+                  </p>
                 </div>
               </Box>
             )}
