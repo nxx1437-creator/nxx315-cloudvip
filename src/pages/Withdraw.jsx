@@ -118,6 +118,11 @@ export default function Withdraw() {
   }, [withdrawals]);
 
   const openForm = (m) => {
+    // Rút về ngân hàng dùng trang riêng /withdraw/bank
+    if (m?.type === "bank") {
+      navigate("/withdraw/bank");
+      return;
+    }
     setMethod(m);
     setError("");
     setSuccess("");
@@ -254,7 +259,10 @@ export default function Withdraw() {
 
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
           <h3 className="text-[14px] font-bold text-slate-900">Rút về</h3>
-          <MethodTabs tab={tab} onChange={setTab} />
+          <MethodTabs
+            tab={tab}
+            onChange={(t) => (t === "bank" ? navigate("/withdraw/bank") : setTab(t))}
+          />
           {tab === "wallet" ? (
             <WalletGrid onPick={(id) => openForm({ type: "wallet", wallet: id })} />
           ) : (
