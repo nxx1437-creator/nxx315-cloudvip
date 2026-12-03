@@ -16,7 +16,7 @@ import { supabase } from "../lib/supabaseClient.js";
 import { DONE_STATUSES, formatDateTime, getDisplayName } from "../lib/taskHelpers.js";
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
-import { TCard } from "../components/tasks/TaskUi.jsx";
+import { TCard, NO_SCROLLBAR } from "../components/tasks/TaskUi.jsx";
 import { useI18n } from "../i18n/index.js";
 
 const PAGE_SIZE = 15;
@@ -36,40 +36,40 @@ const GROUPS = {
     vi: "Thành công",
     en: "Success",
     dot: "bg-emerald-400",
-    chip: "border-emerald-400/50 bg-emerald-400/10 text-emerald-300",
+    chip: "border-emerald-200 bg-emerald-50 text-emerald-700",
   },
   waiting: {
     vi: "Đang chờ",
     en: "Waiting",
     dot: "bg-amber-400",
-    chip: "border-amber-400/50 bg-amber-400/10 text-amber-300",
+    chip: "border-amber-200 bg-amber-50 text-amber-700",
   },
   review: {
     vi: "Đợi duyệt",
     en: "In review",
     dot: "bg-blue-400",
-    chip: "border-blue-400/50 bg-blue-400/10 text-blue-300",
+    chip: "border-blue-200 bg-blue-50 text-blue-700",
   },
   expired: {
     vi: "Hết hạn",
     en: "Expired",
     dot: "bg-orange-400",
-    chip: "border-orange-400/50 bg-orange-400/10 text-orange-300",
+    chip: "border-orange-200 bg-orange-50 text-orange-700",
   },
   rejected: {
     vi: "Bị hủy",
     en: "Cancelled",
     dot: "bg-red-500",
-    chip: "border-red-400/50 bg-red-400/10 text-red-300",
+    chip: "border-red-200 bg-red-50 text-red-700",
   },
 };
 
 const NOTE = {
-  success: { vi: "Hoàn thành", en: "Completed", cls: "text-emerald-400" },
-  waiting: { vi: "Đang chờ", en: "Waiting", cls: "text-amber-300" },
-  review: { vi: "Chờ duyệt", en: "In review", cls: "text-blue-300" },
-  expired: { vi: "Đã hết hạn", en: "Expired", cls: "text-orange-300" },
-  rejected: { vi: "Không hoàn thành", en: "Not completed", cls: "text-red-400" },
+  success: { vi: "Hoàn thành", en: "Completed", cls: "text-emerald-600" },
+  waiting: { vi: "Đang chờ", en: "Waiting", cls: "text-amber-600" },
+  review: { vi: "Chờ duyệt", en: "In review", cls: "text-blue-600" },
+  expired: { vi: "Đã hết hạn", en: "Expired", cls: "text-orange-600" },
+  rejected: { vi: "Không hoàn thành", en: "Not completed", cls: "text-red-600" },
 };
 
 function hostOf(url) {
@@ -83,7 +83,7 @@ function hostOf(url) {
 function Row({ label, children }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="shrink-0 text-[12px] font-extrabold uppercase tracking-wider text-slate-400">
+      <span className="shrink-0 text-[12px] font-extrabold uppercase tracking-wider text-slate-500">
         {label}
       </span>
       <div className="min-w-0">{children}</div>
@@ -93,14 +93,16 @@ function Row({ label, children }) {
 
 function StatCard({ icon: Icon, tone, label, children, sub }) {
   return (
-    <TCard className={`flex items-center gap-3.5 p-4 ${tone}`}>
-      <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl border border-current/30 bg-current/10">
+    <TCard className="flex items-center gap-3.5 p-4">
+      <span
+        className={`flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl border ${tone}`}
+      >
         <Icon size={21} />
       </span>
       <div className="min-w-0">
-        <p className="text-[12px] font-extrabold uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="text-[12px] font-extrabold uppercase tracking-wider text-slate-500">{label}</p>
         <div className="mt-0.5">{children}</div>
-        {sub && <p className="text-[13px] text-slate-400">{sub}</p>}
+        {sub && <p className="text-[13px] text-slate-500">{sub}</p>}
       </div>
     </TCard>
   );
@@ -208,18 +210,18 @@ export default function TaskHistory() {
   ];
 
   return (
-    <div className="dark relative min-h-screen bg-[#07080c] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-white">
+    <div className="relative min-h-screen bg-[#f8fafc] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#0b1120] dark:text-white">
       <TopHeader />
 
       <main className="mx-auto max-w-md space-y-3 px-3.5 py-3 md:max-w-3xl">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-yellow-400/50 bg-yellow-400/10 px-3 py-1 text-[12px] font-extrabold tracking-widest text-yellow-300">
+          <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[12px] font-extrabold tracking-widest text-amber-700">
             <span className="font-black">$</span> TASK HISTORY
           </span>
-          <h1 className="mt-2.5 text-[26px] font-black leading-[1.15] tracking-tight">
+          <h1 className="mt-2.5 text-[26px] font-black leading-[1.15] tracking-tight text-slate-900">
             {L("Lịch Sử Nhiệm Vụ", "Task History")}
           </h1>
-          <p className="mt-1.5 text-[14px] leading-6 text-slate-400">
+          <p className="mt-1.5 text-[14px] leading-6 text-slate-500">
             {L(
               "Tra cứu chi tiết tất cả các nhiệm vụ đã thực hiện",
               "Review every task you have started"
@@ -230,7 +232,7 @@ export default function TaskHistory() {
         <button
           type="button"
           onClick={() => navigate("/tasks")}
-          className="flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-[#15161b]/90 text-[16px] font-bold transition active:scale-[0.98]"
+          className="flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-slate-200 bg-white text-[16px] font-bold text-slate-900 shadow-sm transition active:scale-[0.98]"
         >
           <ArrowLeft size={18} />
           {L("Quay lại Nhiệm Vụ", "Back to Tasks")}
@@ -238,36 +240,36 @@ export default function TaskHistory() {
 
         <StatCard
           icon={FileText}
-          tone="text-yellow-400"
+          tone="border-amber-200 bg-amber-50 text-amber-600"
           label={L("Tổng nhiệm vụ", "Total tasks")}
           sub={L("lượt làm nhiệm vụ", "task runs")}
         >
-          <p className="text-[26px] font-black leading-none text-white">{fmt(rows.length)}</p>
+          <p className="text-[26px] font-black leading-none text-slate-900">{fmt(rows.length)}</p>
         </StatCard>
 
         <StatCard
           icon={Coins}
-          tone="text-emerald-400"
+          tone="border-emerald-200 bg-emerald-50 text-emerald-600"
           label={L("Tổng xu nhận được", "Total coins earned")}
           sub={`≈ ${fmt(totalEarned)}đ`}
         >
-          <p className="text-[26px] font-black leading-none text-yellow-300">
-            {fmt(totalEarned)} <span className="text-[15px] text-slate-400">xu</span>
+          <p className="text-[26px] font-black leading-none text-amber-600">
+            {fmt(totalEarned)} <span className="text-[15px] text-slate-500">xu</span>
           </p>
         </StatCard>
 
         <StatCard
           icon={LayoutGrid}
-          tone="text-sky-400"
+          tone="border-sky-200 bg-sky-50 text-sky-600"
           label={L("Trang hiện tại", "Current page")}
           sub={L(`${PAGE_SIZE} bản ghi mỗi trang`, `${PAGE_SIZE} records per page`)}
         >
-          <p className="text-[26px] font-black leading-none text-white">
-            {cur} <span className="text-[15px] text-slate-400">/ {pages}</span>
+          <p className="text-[26px] font-black leading-none text-slate-900">
+            {cur} <span className="text-[15px] text-slate-500">/ {pages}</span>
           </p>
         </StatCard>
 
-        <TCard className="flex flex-wrap gap-2 p-3">
+        <div className={`-mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1 ${NO_SCROLLBAR}`}>
           {filters.map((f) => {
             const active = filter === f.k;
             return (
@@ -278,35 +280,31 @@ export default function TaskHistory() {
                   setFilter(f.k);
                   setPage(1);
                 }}
-                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-bold transition ${
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-bold transition ${
                   active
-                    ? "border-yellow-400 bg-yellow-400 text-slate-900"
-                    : "border-white/10 bg-black/30 text-slate-200"
+                    ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                    : "border-slate-200 bg-white text-slate-600"
                 }`}
               >
-                {f.k === "all" ? (
-                  <span className="text-[15px] leading-none">≡</span>
-                ) : (
-                  <span className={`h-2.5 w-2.5 rounded-full ${GROUPS[f.k].dot}`} />
-                )}
+                {f.k !== "all" && <span className={`h-2.5 w-2.5 rounded-full ${GROUPS[f.k].dot}`} />}
                 {f.label}
               </button>
             );
           })}
-        </TCard>
+        </div>
 
         {loading && (
           <div className="space-y-3">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-44 animate-pulse rounded-3xl bg-white/10" />
+              <div key={i} className="h-44 animate-pulse rounded-2xl bg-slate-200" />
             ))}
           </div>
         )}
 
         {!loading && slice.length === 0 && (
           <TCard className="p-10 text-center">
-            <Link2 size={32} className="mx-auto text-slate-600" />
-            <p className="mt-2 text-[14px] font-bold text-slate-300">
+            <Link2 size={32} className="mx-auto text-slate-300" />
+            <p className="mt-2 text-[14px] font-bold text-slate-600">
               {L("Chưa có nhiệm vụ nào", "No tasks yet")}
             </p>
           </TCard>
@@ -319,25 +317,27 @@ export default function TaskHistory() {
             const no = (cur - 1) * PAGE_SIZE + i + 1;
             return (
               <TCard key={r.id} className="p-4">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-[14px] font-extrabold text-slate-400">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-2.5 text-[14px] font-extrabold text-slate-500">
                   <span>#</span>
                   <span>#{no}</span>
                 </div>
 
                 <div className="mt-3.5 space-y-3.5">
                   <div className="flex items-start justify-between gap-3">
-                    <span className="pt-1 text-[12px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <span className="pt-1 text-[12px] font-extrabold uppercase tracking-wider text-slate-500">
                       {L("Nhiệm vụ", "Task")}
                     </span>
                     <div className="flex min-w-0 flex-1 flex-wrap items-start justify-end gap-2">
                       <div className="min-w-0">
-                        <span className="inline-block rounded-lg border border-yellow-400/50 bg-yellow-400/10 px-2 py-px text-[11px] font-extrabold tracking-wide text-yellow-300">
+                        <span className="inline-block rounded-lg border border-amber-200 bg-amber-50 px-2 py-px text-[11px] font-extrabold tracking-wide text-amber-700">
                           {r.kind}
                         </span>
-                        <p className="mt-1 break-words text-[16px] font-extrabold leading-tight">{r.name}</p>
+                        <p className="mt-1 break-words text-[16px] font-extrabold leading-tight text-slate-900">
+                          {r.name}
+                        </p>
                       </div>
                       {r.host && (
-                        <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-xl border border-yellow-400/35 bg-yellow-400/10 px-2.5 py-1 text-[12.5px] font-semibold text-yellow-300">
+                        <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[12.5px] font-semibold text-slate-600">
                           <Link2 size={13} className="shrink-0" />
                           <span className="truncate">{r.host}</span>
                         </span>
@@ -347,10 +347,10 @@ export default function TaskHistory() {
                           type="button"
                           onClick={() => copy(r.id, r.link)}
                           aria-label="copy"
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/15 text-slate-300 active:scale-95"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 active:scale-95"
                         >
                           {copied === r.id ? (
-                            <Check size={15} className="text-emerald-400" />
+                            <Check size={15} className="text-emerald-500" />
                           ) : (
                             <Copy size={15} />
                           )}
@@ -361,11 +361,11 @@ export default function TaskHistory() {
 
                   <Row label={L("Phần thưởng", "Reward")}>
                     <div className="text-right">
-                      <p className="text-[17px] font-black text-yellow-300">
+                      <p className="text-[17px] font-black text-amber-600">
                         {r.group === "success" ? "+" : ""}
                         {fmt(r.reward)} xu
                       </p>
-                      <p className="text-[12.5px] text-slate-400">≈ {fmt(r.reward)}đ</p>
+                      <p className="text-[12.5px] text-slate-500">≈ {fmt(r.reward)}đ</p>
                     </div>
                   </Row>
 
@@ -377,7 +377,9 @@ export default function TaskHistory() {
 
                   <Row label={L("Thời gian", "Time")}>
                     <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-                      <span className="text-[14px] font-semibold">{formatDateTime(r.at, lang)}</span>
+                      <span className="text-[14px] font-semibold text-slate-800">
+                        {formatDateTime(r.at, lang)}
+                      </span>
                       <span className={`text-[13px] font-bold ${note.cls}`}>{en ? note.en : note.vi}</span>
                     </div>
                   </Row>
@@ -392,18 +394,18 @@ export default function TaskHistory() {
               type="button"
               disabled={cur <= 1}
               onClick={() => setPage(cur - 1)}
-              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#15161b]/90 text-[15px] font-bold disabled:opacity-40"
+              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-[15px] font-bold text-slate-800 shadow-sm disabled:opacity-40"
             >
               <ChevronLeft size={17} /> {L("Trước", "Prev")}
             </button>
-            <span className="text-[14px] font-bold text-slate-400">
+            <span className="text-[14px] font-bold text-slate-500">
               {cur}/{pages}
             </span>
             <button
               type="button"
               disabled={cur >= pages}
               onClick={() => setPage(cur + 1)}
-              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#15161b]/90 text-[15px] font-bold disabled:opacity-40"
+              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-[15px] font-bold text-slate-800 shadow-sm disabled:opacity-40"
             >
               {L("Sau", "Next")} <ChevronRight size={17} />
             </button>

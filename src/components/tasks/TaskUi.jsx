@@ -3,25 +3,24 @@ import { Flame, Info, Pin, Link2, Loader2 } from "lucide-react";
 import { getProviderLogo, getDisplayName, formatDateTime } from "../../lib/taskHelpers.js";
 import { useI18n } from "../../i18n/index.js";
 
-/* Giao diện trang Nhiệm vụ bám theo ảnh mẫu DuckMoney: nền đen, thẻ tối bo lớn viền mỏng,
- * chữ vàng, nút gradient hồng-cam, nhãn HOT nằm trên mép thẻ. Trang bọc ngoài bằng class "dark"
- * nên chỉ cần màu tối ở đây. */
+/* Giao diện trang Nhiệm vụ: bố cục theo ảnh mẫu, nhưng dùng bộ màu của web (trắng/slate + màu nhấn emerald)
+ * và theo chế độ Trắng/Đen toàn web (src/styles/darkMode.css tự đổi màu khi <html> có class dark). */
 
 export function TCard({ className = "", children }) {
   return (
-    <div className={`rounded-3xl border border-white/10 bg-[#15161b]/90 ${className}`}>{children}</div>
+    <div className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}>{children}</div>
   );
 }
 
 const PILL_TONE = {
-  gold: "rounded-full border-yellow-400/45 bg-yellow-400/10",
-  plain: "rounded-2xl border-white/10 bg-[#15161b]/90",
+  gold: "rounded-full border-amber-200 bg-amber-50",
+  plain: "rounded-2xl border-slate-200 bg-white",
 };
 
 export function Pill({ tone = "plain", className = "", children }) {
   return (
     <div
-      className={`border px-3.5 py-2 text-[14px] font-semibold text-slate-100 ${PILL_TONE[tone]} ${className}`}
+      className={`border px-3.5 py-2 text-[14px] font-semibold text-slate-800 ${PILL_TONE[tone]} ${className}`}
     >
       {children}
     </div>
@@ -31,12 +30,15 @@ export function Pill({ tone = "plain", className = "", children }) {
 export function SectionTitle({ children }) {
   return (
     <div className="flex items-center gap-3 pt-2">
-      <span className="h-px w-5 bg-white/15" />
-      <h2 className="text-[13px] font-extrabold uppercase tracking-wider text-slate-400">{children}</h2>
-      <span className="h-px flex-1 bg-white/15" />
+      <span className="h-px w-5 bg-slate-300" />
+      <h2 className="text-[12.5px] font-extrabold uppercase tracking-wider text-slate-500">{children}</h2>
+      <span className="h-px flex-1 bg-slate-300" />
     </div>
   );
 }
+
+// Ẩn thanh cuộn ngang (trên Android hiện thành vạch xám xoài dưới hàng chip)
+export const NO_SCROLLBAR = "[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden";
 
 export function FilterChip({ active, onClick, icon: Icon, count, children }) {
   return (
@@ -45,8 +47,8 @@ export function FilterChip({ active, onClick, icon: Icon, count, children }) {
       onClick={onClick}
       className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-bold transition ${
         active
-          ? "border-yellow-400 bg-yellow-400/10 text-yellow-300"
-          : "border-white/10 bg-[#15161b]/90 text-slate-300"
+          ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+          : "border-slate-200 bg-white text-slate-600"
       }`}
     >
       {Icon && <Icon size={16} />}
@@ -54,7 +56,7 @@ export function FilterChip({ active, onClick, icon: Icon, count, children }) {
       {count !== undefined && (
         <span
           className={`rounded-full px-2 py-px text-[12px] font-black ${
-            active ? "bg-yellow-400 text-slate-900" : "bg-white/10 text-slate-300"
+            active ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"
           }`}
         >
           {count}
@@ -68,7 +70,7 @@ function Logo({ task }) {
   const [err, setErr] = useState(false);
   const src = getProviderLogo(task);
   return (
-    <div className="flex h-[54px] w-[54px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/40">
+    <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
       {src && !err ? (
         <img
           src={src}
@@ -79,7 +81,7 @@ function Logo({ task }) {
           className="h-full w-full object-contain p-1.5"
         />
       ) : (
-        <Link2 size={22} className="text-sky-400" />
+        <Link2 size={22} className="text-sky-500" />
       )}
     </div>
   );
@@ -116,19 +118,21 @@ export function MainTaskCard({ task, boosted, starting, blocked, busy, onStart, 
         <div className="flex items-start gap-3">
           <Logo task={task} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[18px] font-extrabold leading-tight">{getDisplayName(task)}</p>
-            <p className="mt-0.5 text-[14px] text-slate-400">
+            <p className="truncate text-[18px] font-extrabold leading-tight text-slate-900">
+              {getDisplayName(task)}
+            </p>
+            <p className="mt-0.5 text-[14px] text-slate-500">
               {en ? "Complete to earn coins" : "Hoàn thành nhận thưởng"}
             </p>
             {task.provider === "TASKDAILY" && (
-              <p className="mt-0.5 text-[13px] font-semibold text-amber-400">{t("tk.taskdailyNote")}</p>
+              <p className="mt-0.5 text-[13px] font-semibold text-amber-600">{t("tk.taskdailyNote")}</p>
             )}
           </div>
           <button
             type="button"
             onClick={() => setInfo((v) => !v)}
             aria-label="info"
-            className={`mt-0.5 shrink-0 active:scale-95 ${info ? "text-sky-400" : "text-slate-500"}`}
+            className={`mt-0.5 shrink-0 active:scale-95 ${info ? "text-emerald-600" : "text-slate-400"}`}
           >
             <Info size={20} />
           </button>
@@ -136,14 +140,14 @@ export function MainTaskCard({ task, boosted, starting, blocked, busy, onStart, 
             type="button"
             onClick={() => onPin(task.id)}
             aria-label="pin"
-            className={`mt-0.5 shrink-0 active:scale-95 ${pinned ? "text-yellow-400" : "text-slate-500"}`}
+            className={`mt-0.5 shrink-0 active:scale-95 ${pinned ? "text-amber-500" : "text-slate-400"}`}
           >
             <Pin size={20} className={pinned ? "fill-current" : ""} />
           </button>
         </div>
 
         {info && (
-          <div className="mt-3 space-y-0.5 rounded-2xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-[13px] text-slate-300">
+          <div className="mt-3 space-y-0.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13px] text-slate-600">
             <p>
               {en ? "Reward per run" : "Thưởng mỗi lượt"}: <b>{finalReward} xu</b>
               {bonusPct > 0 ? ` (+${bonusPct}%)` : ""}
@@ -159,27 +163,27 @@ export function MainTaskCard({ task, boosted, starting, blocked, busy, onStart, 
           </div>
         )}
 
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-yellow-400/35 bg-yellow-400/10 px-3 py-1.5">
-          <span className="text-[16px] font-black text-yellow-300">+{finalReward} xu</span>
-          <span className="text-[13px] text-yellow-200/70">(≈{finalReward}đ)</span>
+        <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5">
+          <span className="text-[16px] font-black text-amber-700">+{finalReward} xu</span>
+          <span className="text-[13px] text-amber-700/70">(≈{finalReward}đ)</span>
           {bonusPct > 0 && (
-            <span className="ml-1 rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
+            <span className="ml-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700">
               +{bonusPct}%
             </span>
           )}
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
-          <p className="text-[14px] text-slate-400">
-            {en ? "Progress" : "Tiến độ"}: <b className="text-white">{task.completedToday}</b> / {task.daily_limit}
+          <p className="text-[14px] text-slate-500">
+            {en ? "Progress" : "Tiến độ"}: <b className="text-slate-900">{task.completedToday}</b> / {task.daily_limit}
           </p>
-          <span className="rounded-lg border border-white/15 bg-black/30 px-2.5 py-1 text-[13px] font-semibold text-slate-300">
+          <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[13px] font-semibold text-slate-600">
             {task.daily_limit} {en ? "runs / day" : "lượt / ngày"}
           </span>
         </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-500 transition-all"
+            className="h-full rounded-full bg-emerald-500 transition-all"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -188,7 +192,7 @@ export function MainTaskCard({ task, boosted, starting, blocked, busy, onStart, 
           type="button"
           onClick={() => onStart(task)}
           disabled={done || starting || blocked || busy}
-          className="mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 text-[16px] font-extrabold text-white shadow-lg shadow-rose-500/20 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-[16px] font-extrabold text-white shadow-sm shadow-emerald-600/25 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {starting ? <Loader2 size={18} className="animate-spin" /> : <Link2 size={18} />}
           {label}
@@ -202,14 +206,14 @@ export function TaskSkeleton() {
   return (
     <TCard className="p-4">
       <div className="flex items-center gap-3">
-        <div className="h-[54px] w-[54px] animate-pulse rounded-2xl bg-white/10" />
+        <div className="h-[52px] w-[52px] animate-pulse rounded-2xl bg-slate-200" />
         <div className="flex-1 space-y-2">
-          <div className="h-5 w-32 animate-pulse rounded bg-white/10" />
-          <div className="h-4 w-44 animate-pulse rounded bg-white/10" />
+          <div className="h-5 w-32 animate-pulse rounded bg-slate-200" />
+          <div className="h-4 w-44 animate-pulse rounded bg-slate-200" />
         </div>
       </div>
-      <div className="mt-4 h-8 w-28 animate-pulse rounded-xl bg-white/10" />
-      <div className="mt-4 h-12 w-full animate-pulse rounded-2xl bg-white/10" />
+      <div className="mt-4 h-8 w-28 animate-pulse rounded-xl bg-slate-200" />
+      <div className="mt-4 h-12 w-full animate-pulse rounded-xl bg-slate-200" />
     </TCard>
   );
 }
