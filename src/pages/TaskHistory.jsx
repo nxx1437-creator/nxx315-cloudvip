@@ -4,6 +4,9 @@ import {
   ArrowLeft,
   Copy,
   Check,
+  FileText,
+  Coins,
+  LayoutGrid,
   Link2,
   ChevronLeft,
   ChevronRight,
@@ -33,32 +36,40 @@ const GROUPS = {
     vi: "Thành công",
     en: "Success",
     dot: "bg-emerald-400",
-    chip: "border-emerald-400/50 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300",
+    chip: "border-emerald-400/50 bg-emerald-400/10 text-emerald-300",
   },
   waiting: {
     vi: "Đang chờ",
     en: "Waiting",
     dot: "bg-amber-400",
-    chip: "border-amber-400/50 bg-amber-400/10 text-amber-700 dark:text-amber-300",
+    chip: "border-amber-400/50 bg-amber-400/10 text-amber-300",
   },
   review: {
     vi: "Đợi duyệt",
     en: "In review",
     dot: "bg-blue-400",
-    chip: "border-blue-400/50 bg-blue-400/10 text-blue-700 dark:text-blue-300",
+    chip: "border-blue-400/50 bg-blue-400/10 text-blue-300",
   },
   expired: {
     vi: "Hết hạn",
     en: "Expired",
     dot: "bg-orange-400",
-    chip: "border-orange-400/50 bg-orange-400/10 text-orange-700 dark:text-orange-300",
+    chip: "border-orange-400/50 bg-orange-400/10 text-orange-300",
   },
   rejected: {
     vi: "Bị hủy",
     en: "Cancelled",
     dot: "bg-red-500",
-    chip: "border-red-400/50 bg-red-400/10 text-red-700 dark:text-red-300",
+    chip: "border-red-400/50 bg-red-400/10 text-red-300",
   },
+};
+
+const NOTE = {
+  success: { vi: "Hoàn thành", en: "Completed", cls: "text-emerald-400" },
+  waiting: { vi: "Đang chờ", en: "Waiting", cls: "text-amber-300" },
+  review: { vi: "Chờ duyệt", en: "In review", cls: "text-blue-300" },
+  expired: { vi: "Đã hết hạn", en: "Expired", cls: "text-orange-300" },
+  rejected: { vi: "Không hoàn thành", en: "Not completed", cls: "text-red-400" },
 };
 
 function hostOf(url) {
@@ -69,14 +80,29 @@ function hostOf(url) {
   }
 }
 
-function Stat({ label, children }) {
+function Row({ label, children }) {
   return (
-    <div className="min-w-0 px-3 py-2.5">
-      <p className="truncate text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+    <div className="flex items-center justify-between gap-3">
+      <span className="shrink-0 text-[12px] font-extrabold uppercase tracking-wider text-slate-400">
         {label}
-      </p>
-      <div className="mt-0.5 text-[17px] font-extrabold leading-tight">{children}</div>
+      </span>
+      <div className="min-w-0">{children}</div>
     </div>
+  );
+}
+
+function StatCard({ icon: Icon, tone, label, children, sub }) {
+  return (
+    <TCard className={`flex items-center gap-3.5 p-4 ${tone}`}>
+      <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl border border-current/30 bg-current/10">
+        <Icon size={21} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[12px] font-extrabold uppercase tracking-wider text-slate-400">{label}</p>
+        <div className="mt-0.5">{children}</div>
+        {sub && <p className="text-[13px] text-slate-400">{sub}</p>}
+      </div>
+    </TCard>
   );
 }
 
@@ -182,40 +208,66 @@ export default function TaskHistory() {
   ];
 
   return (
-    <div className="relative min-h-screen bg-[#f3f6fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white">
+    <div className="dark relative min-h-screen bg-[#07080c] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-white">
       <TopHeader />
 
-      <main className="mx-auto max-w-md space-y-2.5 px-3 py-2.5 md:max-w-3xl">
-        <div className="flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-[22px] font-extrabold leading-tight tracking-tight">
-              {L("Lịch sử nhiệm vụ", "Task history")}
-            </h1>
-            <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
-              {L("Tra cứu tất cả nhiệm vụ đã thực hiện", "Review every task you have started")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate("/tasks")}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold transition active:scale-95 dark:border-white/10 dark:bg-[#0d1117]"
-          >
-            <ArrowLeft size={15} />
-            {L("Nhiệm vụ", "Tasks")}
-          </button>
+      <main className="mx-auto max-w-md space-y-3 px-3.5 py-3 md:max-w-3xl">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-yellow-400/50 bg-yellow-400/10 px-3 py-1 text-[12px] font-extrabold tracking-widest text-yellow-300">
+            <span className="font-black">$</span> TASK HISTORY
+          </span>
+          <h1 className="mt-2.5 text-[26px] font-black leading-[1.15] tracking-tight">
+            {L("Lịch Sử Nhiệm Vụ", "Task History")}
+          </h1>
+          <p className="mt-1.5 text-[14px] leading-6 text-slate-400">
+            {L(
+              "Tra cứu chi tiết tất cả các nhiệm vụ đã thực hiện",
+              "Review every task you have started"
+            )}
+          </p>
         </div>
 
-        <TCard className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-white/10">
-          <Stat label={L("Tổng lượt", "Total runs")}>{fmt(rows.length)}</Stat>
-          <Stat label={L("Xu nhận được", "Coins earned")}>
-            <span className="text-amber-500">{fmt(totalEarned)}</span>
-          </Stat>
-          <Stat label={L("Trang", "Page")}>
-            {cur} <span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">/ {pages}</span>
-          </Stat>
-        </TCard>
+        <button
+          type="button"
+          onClick={() => navigate("/tasks")}
+          className="flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-[#15161b]/90 text-[16px] font-bold transition active:scale-[0.98]"
+        >
+          <ArrowLeft size={18} />
+          {L("Quay lại Nhiệm Vụ", "Back to Tasks")}
+        </button>
 
-        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5">
+        <StatCard
+          icon={FileText}
+          tone="text-yellow-400"
+          label={L("Tổng nhiệm vụ", "Total tasks")}
+          sub={L("lượt làm nhiệm vụ", "task runs")}
+        >
+          <p className="text-[26px] font-black leading-none text-white">{fmt(rows.length)}</p>
+        </StatCard>
+
+        <StatCard
+          icon={Coins}
+          tone="text-emerald-400"
+          label={L("Tổng xu nhận được", "Total coins earned")}
+          sub={`≈ ${fmt(totalEarned)}đ`}
+        >
+          <p className="text-[26px] font-black leading-none text-yellow-300">
+            {fmt(totalEarned)} <span className="text-[15px] text-slate-400">xu</span>
+          </p>
+        </StatCard>
+
+        <StatCard
+          icon={LayoutGrid}
+          tone="text-sky-400"
+          label={L("Trang hiện tại", "Current page")}
+          sub={L(`${PAGE_SIZE} bản ghi mỗi trang`, `${PAGE_SIZE} records per page`)}
+        >
+          <p className="text-[26px] font-black leading-none text-white">
+            {cur} <span className="text-[15px] text-slate-400">/ {pages}</span>
+          </p>
+        </StatCard>
+
+        <TCard className="flex flex-wrap gap-2 p-3">
           {filters.map((f) => {
             const active = filter === f.k;
             return (
@@ -226,77 +278,68 @@ export default function TaskHistory() {
                   setFilter(f.k);
                   setPage(1);
                 }}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${
+                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-bold transition ${
                   active
                     ? "border-yellow-400 bg-yellow-400 text-slate-900"
-                    : "border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-[#0d1117] dark:text-slate-300"
+                    : "border-white/10 bg-black/30 text-slate-200"
                 }`}
               >
-                {f.k !== "all" && <span className={`h-2 w-2 rounded-full ${GROUPS[f.k].dot}`} />}
+                {f.k === "all" ? (
+                  <span className="text-[15px] leading-none">≡</span>
+                ) : (
+                  <span className={`h-2.5 w-2.5 rounded-full ${GROUPS[f.k].dot}`} />
+                )}
                 {f.label}
               </button>
             );
           })}
-        </div>
+        </TCard>
 
         {loading && (
-          <div className="space-y-2.5">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-[88px] animate-pulse rounded-2xl bg-slate-200 dark:bg-white/10" />
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-44 animate-pulse rounded-3xl bg-white/10" />
             ))}
           </div>
         )}
 
         {!loading && slice.length === 0 && (
-          <TCard className="p-8 text-center">
-            <Link2 size={28} className="mx-auto text-slate-300 dark:text-slate-600" />
-            <p className="mt-2 text-[13.5px] font-semibold text-slate-600 dark:text-slate-300">
+          <TCard className="p-10 text-center">
+            <Link2 size={32} className="mx-auto text-slate-600" />
+            <p className="mt-2 text-[14px] font-bold text-slate-300">
               {L("Chưa có nhiệm vụ nào", "No tasks yet")}
             </p>
           </TCard>
         )}
 
-        {!loading && (
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-            {slice.map((r, i) => {
-              const g = GROUPS[r.group];
-              const no = (cur - 1) * PAGE_SIZE + i + 1;
-              return (
-                <TCard key={r.id} className="p-3">
+        {!loading &&
+          slice.map((r, i) => {
+            const g = GROUPS[r.group];
+            const note = NOTE[r.group];
+            const no = (cur - 1) * PAGE_SIZE + i + 1;
+            return (
+              <TCard key={r.id} className="p-4">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-[14px] font-extrabold text-slate-400">
+                  <span>#</span>
+                  <span>#{no}</span>
+                </div>
+
+                <div className="mt-3.5 space-y-3.5">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded-md border border-amber-400/40 bg-amber-400/10 px-1.5 py-px text-[10px] font-extrabold tracking-wide text-amber-700 dark:text-amber-300">
+                    <span className="pt-1 text-[12px] font-extrabold uppercase tracking-wider text-slate-400">
+                      {L("Nhiệm vụ", "Task")}
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-wrap items-start justify-end gap-2">
+                      <div className="min-w-0">
+                        <span className="inline-block rounded-lg border border-yellow-400/50 bg-yellow-400/10 px-2 py-px text-[11px] font-extrabold tracking-wide text-yellow-300">
                           {r.kind}
                         </span>
-                        <span className="text-[11px] text-slate-400">#{no}</span>
+                        <p className="mt-1 break-words text-[16px] font-extrabold leading-tight">{r.name}</p>
                       </div>
-                      <p className="mt-1 truncate text-[15px] font-bold leading-tight">{r.name}</p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-[15px] font-extrabold leading-tight text-amber-500">
-                        {r.group === "success" ? "+" : ""}
-                        {fmt(r.reward)} xu
-                      </p>
-                      <p className="text-[11px] text-slate-400">≈ {fmt(r.reward)}đ</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-white/5">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold ${g.chip}`}
-                      >
-                        {en ? g.en : g.vi}
-                      </span>
-                      <span className="truncate text-[12px] text-slate-500 dark:text-slate-400">
-                        {formatDateTime(r.at, lang)}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
                       {r.host && (
-                        <span className="max-w-[96px] truncate text-[11.5px] font-semibold text-amber-700 dark:text-amber-300">
-                          {r.host}
+                        <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-xl border border-yellow-400/35 bg-yellow-400/10 px-2.5 py-1 text-[12.5px] font-semibold text-yellow-300">
+                          <Link2 size={13} className="shrink-0" />
+                          <span className="truncate">{r.host}</span>
                         </span>
                       )}
                       {r.link && (
@@ -304,22 +347,44 @@ export default function TaskHistory() {
                           type="button"
                           onClick={() => copy(r.id, r.link)}
                           aria-label="copy"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 active:scale-95 dark:border-white/10 dark:text-slate-300"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/15 text-slate-300 active:scale-95"
                         >
                           {copied === r.id ? (
-                            <Check size={13} className="text-emerald-500" />
+                            <Check size={15} className="text-emerald-400" />
                           ) : (
-                            <Copy size={13} />
+                            <Copy size={15} />
                           )}
                         </button>
                       )}
                     </div>
                   </div>
-                </TCard>
-              );
-            })}
-          </div>
-        )}
+
+                  <Row label={L("Phần thưởng", "Reward")}>
+                    <div className="text-right">
+                      <p className="text-[17px] font-black text-yellow-300">
+                        {r.group === "success" ? "+" : ""}
+                        {fmt(r.reward)} xu
+                      </p>
+                      <p className="text-[12.5px] text-slate-400">≈ {fmt(r.reward)}đ</p>
+                    </div>
+                  </Row>
+
+                  <Row label={L("Trạng thái", "Status")}>
+                    <span className={`inline-block rounded-full border px-3.5 py-1 text-[13px] font-bold ${g.chip}`}>
+                      {en ? g.en : g.vi}
+                    </span>
+                  </Row>
+
+                  <Row label={L("Thời gian", "Time")}>
+                    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                      <span className="text-[14px] font-semibold">{formatDateTime(r.at, lang)}</span>
+                      <span className={`text-[13px] font-bold ${note.cls}`}>{en ? note.en : note.vi}</span>
+                    </div>
+                  </Row>
+                </div>
+              </TCard>
+            );
+          })}
 
         {!loading && pages > 1 && (
           <div className="flex items-center justify-between gap-3">
@@ -327,20 +392,20 @@ export default function TaskHistory() {
               type="button"
               disabled={cur <= 1}
               onClick={() => setPage(cur - 1)}
-              className="flex h-10 flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white text-[13.5px] font-semibold disabled:opacity-40 dark:border-white/10 dark:bg-[#0d1117]"
+              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#15161b]/90 text-[15px] font-bold disabled:opacity-40"
             >
-              <ChevronLeft size={16} /> {L("Trước", "Prev")}
+              <ChevronLeft size={17} /> {L("Trước", "Prev")}
             </button>
-            <span className="text-[13px] font-semibold text-slate-500 dark:text-slate-400">
+            <span className="text-[14px] font-bold text-slate-400">
               {cur}/{pages}
             </span>
             <button
               type="button"
               disabled={cur >= pages}
               onClick={() => setPage(cur + 1)}
-              className="flex h-10 flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white text-[13.5px] font-semibold disabled:opacity-40 dark:border-white/10 dark:bg-[#0d1117]"
+              className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#15161b]/90 text-[15px] font-bold disabled:opacity-40"
             >
-              {L("Sau", "Next")} <ChevronRight size={16} />
+              {L("Sau", "Next")} <ChevronRight size={17} />
             </button>
           </div>
         )}
