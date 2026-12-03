@@ -1,9 +1,12 @@
-// src/components/profile/ProfileDetailScreen.jsx — "Trang cá nhân" kiểu GitHub (TopHeader + hàng tab có nút quay lại)
+// src/components/profile/ProfileDetailScreen.jsx — "Trang cá nhân" của chính mình (TopHeader + hàng tab có nút quay lại)
+// Tab Tổng quan dùng CHUNG ProfileCard với trang người khác xem (/u/:userId) nên hai bên luôn giống nhau;
+// chỉ khác là ở đây có thêm nút đổi ảnh bìa, đổi avatar, Sửa thông tin, Khung avatar / Hiệu ứng hồ sơ.
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Calendar, ChevronRight, Lock, Settings, Star } from "lucide-react";
+import { ArrowLeft, ChevronRight, Lock, Settings } from "lucide-react";
 import TopHeader from "../TopHeader.jsx";
-import GhProfile, { BadgeList, GH_BTN, GH_INK, GH_LINE, GH_MUTED, GhTabs, StatList, statItems } from "./GhProfile.jsx";
+import { BadgeList, GH_BTN, GH_INK, GH_LINE, GH_MUTED, GhTabs, StatList, statItems } from "./GhProfile.jsx";
+import ProfileCard, { InfoRow, ProfileInfoRows } from "./ProfileCard.jsx";
 import { FollowCounts } from "./FollowList.jsx";
 import CosmeticPicker from "./CosmeticPicker.jsx";
 import useProfileExtras from "../../hooks/useProfileExtras.js";
@@ -21,6 +24,7 @@ export default function ProfileDetailScreen({
   const [fc, setFc] = useState(null); // số người theo dõi / đang theo dõi của chính mình
   const [picker, setPicker] = useState(null); // null | "frame" | "effect"
   const [cos, setCos] = useState({ frame: null, effect: null }); // tên khung / hiệu ứng đang dùng
+  const [pub, setPub] = useState(null); // hồ sơ công khai của mình (đúng dữ liệu người khác thấy)
 
   useEffect(() => {
     if (!uid) return undefined;
@@ -32,6 +36,22 @@ export default function ProfileDetailScreen({
       alive = false;
     };
   }, [uid]);
+
+  // dữ liệu hồ sơ công khai: tên hiển thị, vai trò, tích xanh, tiêu đề, xếp hạng... (tải lại khi vừa sửa xong)
+  useEffect(() => {
+    if (!uid) return undefined;
+    let alive = true;
+    const load = () =>
+      supabase.rpc("get_public_profile", { p_user_id: uid }).then(({ data, error }) => {
+        if (alive && !error && data) setPub(data);
+      });
+    load();
+    window.addEventListener("profile-headline-changed", load);
+    return () => {
+      alive = false;
+      window.removeEventListener("profile-headline-changed", load);
+    };
+  }, [uid, profile.username]);
 
   const loadCos = useCallback(async () => {
     if (!uid) return;
@@ -61,16 +81,15 @@ export default function ProfileDetailScreen({
     return () => window.removeEventListener("profile-cosmetics-changed", loadCos);
   }, [loadCos]);
 
-  const displayName = profile.username || "Thành viên";
-  const email = session?.user?.email || "";
-  const memberSince = session?.user?.created_at
-    ? new Date(session.user.created_at).toLocaleDateString("vi-VN")
-    : "—";
-
-  const meta = [{ Icon: Calendar, text: `Tham gia ${memberSince}` }];
-  if (userLevel) {
-    meta.push({ Icon: Star, text: `Cấp ${userLevel.level} · ${userLevel.label}`, onClick: onOpenLevel });
-  }
+  // dữ liệu đưa vào thẻ: ưu tiên dữ liệu vừa sửa ở máy (avatar, tên, tiêu đề), còn lại lấy từ hồ sơ công khai
+  const d = {
+    ...(pub || {}),
+    name: pub?.name || profile.username || "Thành viên",
+    username: pub?.username || profile.username || "",
+    avatar_url: profile.avatar_url || pub?.avatar_url || null,
+    is_verified: pub?.is_verified ?? profile.is_verified,
+    headline: profile.headline !== undefined ? profile.headline : pub?.headline,
+  };
 
   const tabs = [
     { id: "overview", label: "Tổng quan" },
@@ -91,12 +110,20 @@ export default function ProfileDetailScreen({
     { k: "effect", label: "Hiệu ứng hồ sơ", val: cos.effect },
   ];
 
+  const levelRow = userLevel ? (
+    <InfoRow label="Cấp độ">
+      <button type="button" onClick={onOpenLevel} className="font-semibold hover:underline">
+        Cấp {userLevel.level} · {userLevel.label}
+      </button>
+    </InfoRow>
+  ) : null;
+
   return (
-    <div className="min-h-screen bg-white pb-10 font-[Be_Vietnam_Pro] dark:bg-[#0d1117]">
+    <div className="min-h-screen bg-[#f6f8fa] pb-10 font-[Be_Vietnam_Pro] dark:bg-[#08090c]">
       <TopHeader variant="gh" />
 
       {/* hàng tab dính ngay dưới TopHeader (cao 64px), nút quay lại nằm đầu hàng */}
-      <div className="sticky top-[64px] z-20 bg-white/95 backdrop-blur dark:bg-[#0d1117]/95">
+      <div className="sticky top-[64px] z-20 bg-[#f6f8fa]/95 dark:bg-[#08090c]/95">
         <GhTabs
           tabs={tabs}
           value={tab}
@@ -115,26 +142,17 @@ export default function ProfileDetailScreen({
 
       <main className="mx-auto max-w-md md:max-w-3xl">
         {tab === "overview" && (
-          <GhProfile
-            cover={x.cover}
-            onPickCover={x.pickCover}
-            coverBusy={x.coverBusy}
-            coverErr={x.coverErr}
-            avatarUrl={profile.avatar_url}
-            initial={displayName.charAt(0).toUpperCase()}
-            onAvatar={onAvatarClick}
-            name={displayName}
-            verified={profile.is_verified === true}
-            sub={email}
-            stats={[
-              { value: `Lv.${profile.level || 1}`, label: "cấp độ" },
-              { value: profile.streak_days || 0, label: "chuỗi ngày" },
-              { value: fmt(profile.coins), label: "coin" },
-            ]}
-            meta={meta}
-            badges={x.badges}
-            actions={
-              <div className="space-y-3">
+          <div className="px-4 pt-4">
+            <ProfileCard
+              userId={uid}
+              d={d}
+              cover={x.cover || pub?.cover_url || null}
+              onPickCover={x.pickCover}
+              coverBusy={x.coverBusy}
+              coverErr={x.coverErr}
+              onAvatar={onAvatarClick}
+            >
+              <div className="mt-3.5 space-y-3">
                 {fc && (
                   <FollowCounts
                     followers={fc.followers}
@@ -178,8 +196,11 @@ export default function ProfileDetailScreen({
                   ))}
                 </div>
               </div>
-            }
-          />
+
+              {/* cùng các dòng thông tin như trang người khác xem; riêng mình luôn thấy số dư thật */}
+              <ProfileInfoRows d={d} ownBalance={Number(profile.coins || 0)} extra={levelRow} />
+            </ProfileCard>
+          </div>
         )}
         {tab === "badges" && <BadgeList badges={x.badges} />}
         {tab === "stats" && <StatList items={statItems(statSrc)} />}
