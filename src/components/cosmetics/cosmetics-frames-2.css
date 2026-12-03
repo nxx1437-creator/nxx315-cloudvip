@@ -5,20 +5,21 @@
 /* Sweet Kitty Heart (484x479): lỗ tròn tâm (260,239.5), đường kính 289 */
 .cx-frame-img[src*="Kitty"]{inset:auto;left:-37.27%;top:-30.39%;width:162.45%;height:160.77%}
 
-/* Dark Victorian Rose (735x680): lỗ tâm (357,352.5), đường kính 465 */
-.cx-frame-img[src*="Victorian"]{inset:auto;left:-24.47%;top:-23.53%;width:153.32%;height:141.85%}
+/* Dark Victorian Rose (734x734): lỗ tâm (354,354), đường kính 415 */
+.cx-frame-img[src*="Victorian"]{inset:auto;left:-32.74%;top:-32.74%;width:171.56%;height:171.56%}
 
-/* Fluffy Bunny (734x734): lỗ tâm (354,354), đường kính 415; tai thỏ phủ lên đỉnh đầu avatar.
+/* Fluffy Bunny (735x680): lỗ tâm (357,352.5), đường kính 465; tai thỏ phủ lên đỉnh đầu avatar.
    Tên file có chữ "Bunny" nên dính luật của Bunny Hug Frame trong cosmetics.css (thu nhỏ avatar 62%) -> gỡ ở đây. */
-.cx-frame-img[src*="Fluffy"]{inset:auto;left:-32.74%;top:-32.74%;width:171.56%;height:171.56%}
+.cx-frame-img[src*="Fluffy"]{inset:auto;left:-24.47%;top:-23.53%;width:153.32%;height:141.85%}
 :has(> .cx-frame-img[src*="Fluffy"]) img:not(.cx-frame-img){transform:none!important;box-shadow:none!important}
 
 /* Coquette Bow (736x688): ruột trái tim hồng ĐẶC (không xuyên thấu) nên avatar phải nằm TRÊN khung, như SkullPile.
    Avatar được cắt thành HÌNH TRÁI TIM (clip-path đo đúng theo ruột trái tim trong ảnh khung, chừa mép nét đứt và nơ)
-   rồi căn kín ruột: vị trí/kích thước tính theo % ô avatar (ô avatar = hình tròn nội tiếp tâm (367,377), đường kính 420). */
+   rồi căn kín ruột: vị trí/kích thước tính theo % ô avatar (ô avatar = hình tròn nội tiếp tâm (367,377), đường kính 420).
+   Chỉ áp cho ảnh avatar hoặc ô chữ cái dự phòng; KHÔNG áp cho nút camera (span.absolute) nên có :not(.absolute). */
 .cx-frame-img[src*="Coquette"]{inset:auto;left:-37.38%;top:-39.76%;width:175.24%;height:163.81%;z-index:0}
 :has(> .cx-frame-img[src*="Coquette"]){background:transparent!important;box-shadow:none!important}
-:has(> .cx-frame-img[src*="Coquette"])>:is(.cx-img,img:not(.cx-frame-img),span.flex){position:absolute!important;left:-16.9%;top:-7.14%;width:134.52%;height:110.71%;
+:has(> .cx-frame-img[src*="Coquette"])>:is(.cx-img,img:not(.cx-frame-img),span.flex:not(.absolute),div.flex:not(.absolute)){position:absolute!important;left:-16.9%;top:-7.14%;width:134.52%;height:110.71%;
   border-radius:0!important;box-shadow:none!important;object-fit:cover;z-index:1;
   clip-path:polygon(4.6% 15.3%,1.1% 27.5%,0% 40.4%,1.8% 52.9%,6.5% 65.2%,13.1% 75.5%,14% 75.5%,19.1% 82.2%,21.4% 82.8%,28% 89%,48.5% 99.6%,51.2% 99.6%,65.3% 92.9%,68.5% 90.3%,71.7% 89.2%,78.2% 82.8%,80% 82.6%,85.7% 76.6%,92.2% 66.7%,97.5% 54%,99.8% 40.2%,99.1% 39.1%,98.6% 27.3%,95.6% 16.3%,87.8% 6.7%,78.9% 0.4%,78.2% 1.3%,76.5% 0%,76.5% 8.6%,74.9% 10.5%,25.5% 10.5%,23.9% 8.6%,23.9% 0%,22.5% 0%,21.4% 1.3%,20.7% 0.4%,18.6% 2.6%,16.3% 3%,14.3% 5.8%,13.6% 5.4%,11.9% 6.7%)}
 :has(> .cx-frame-img[src*="Coquette"])>span.absolute{z-index:2}
