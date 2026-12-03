@@ -1,6 +1,7 @@
 // src/components/profile/ProfileDetailScreen.jsx — "Trang cá nhân" của chính mình (TopHeader + hàng tab có nút quay lại)
 // Tab Tổng quan dùng CHUNG ProfileCard với trang người khác xem (/u/:userId) nên hai bên luôn giống nhau;
 // chỉ khác là ở đây có thêm nút đổi ảnh bìa, đổi avatar, Sửa thông tin, Khung avatar / Hiệu ứng hồ sơ.
+// Số dư: nếu bạn đã tắt hiển thị số dư (Quyền riêng tư) thì hồ sơ của mình cũng hiện "Đã ẩn" giống người khác thấy.
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronRight, Lock, Settings } from "lucide-react";
@@ -11,8 +12,6 @@ import { FollowCounts } from "./FollowList.jsx";
 import CosmeticPicker from "./CosmeticPicker.jsx";
 import useProfileExtras from "../../hooks/useProfileExtras.js";
 import { supabase } from "../../lib/supabaseClient.js";
-
-const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 
 export default function ProfileDetailScreen({
   onClose, session, profile, userLevel, onAvatarClick, onEdit, onOpenSettings, onOpenLevel,
@@ -51,7 +50,7 @@ export default function ProfileDetailScreen({
       alive = false;
       window.removeEventListener("profile-headline-changed", load);
     };
-  }, [uid, profile.username]);
+  }, [uid, profile.username, profile.show_balance]);
 
   const loadCos = useCallback(async () => {
     if (!uid) return;
@@ -81,6 +80,9 @@ export default function ProfileDetailScreen({
     return () => window.removeEventListener("profile-cosmetics-changed", loadCos);
   }, [loadCos]);
 
+  // số dư đang bị ẩn với người khác (Cài đặt → Quyền riêng tư) thì hồ sơ của mình cũng hiện "Đã ẩn"
+  const balanceHidden = profile.show_balance === false || pub?.balance_hidden === true;
+
   // dữ liệu đưa vào thẻ: ưu tiên dữ liệu vừa sửa ở máy (avatar, tên, tiêu đề), còn lại lấy từ hồ sơ công khai
   const d = {
     ...(pub || {}),
@@ -89,6 +91,8 @@ export default function ProfileDetailScreen({
     avatar_url: profile.avatar_url || pub?.avatar_url || null,
     is_verified: pub?.is_verified ?? profile.is_verified,
     headline: profile.headline !== undefined ? profile.headline : pub?.headline,
+    balance_hidden: balanceHidden,
+    balance: balanceHidden ? null : pub?.balance,
   };
 
   const tabs = [
@@ -197,8 +201,12 @@ export default function ProfileDetailScreen({
                 </div>
               </div>
 
-              {/* cùng các dòng thông tin như trang người khác xem; riêng mình luôn thấy số dư thật */}
-              <ProfileInfoRows d={d} ownBalance={Number(profile.coins || 0)} extra={levelRow} />
+              {/* cùng các dòng thông tin như trang người khác xem; số dư hiện "Đã ẩn" khi bạn đã tắt hiển thị */}
+              <ProfileInfoRows
+                d={d}
+                ownBalance={balanceHidden ? undefined : Number(profile.coins || 0)}
+                extra={levelRow}
+              />
             </ProfileCard>
           </div>
         )}
