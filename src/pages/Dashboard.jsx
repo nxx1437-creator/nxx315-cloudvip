@@ -275,7 +275,7 @@ export default function Dashboard() {
               <MiniTile tone="violet" icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Day/week/month" : "Ngày, tuần, tháng"} onClick={() => navigate("/milestones")} />
               <MiniTile tone="amber" icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep your streak" : "Nhận coin, giữ chuỗi"} onClick={() => navigate("/checkin")} />
               <MiniTile tone="emerald" icon={Wallet} title={en ? "Withdraw" : "Rút Tiền"} sub={en ? "Bank & e-wallet" : "Ví & ngân hàng"} onClick={() => navigate("/wallet")} />
-              <MiniTile tone="sky" icon={History} title={en ? "Task history" : "Lịch Sử"} sub={en ? "Status & token" : "Trạng thái & token"} onClick={() => navigate("/link-history")} />
+              <MiniTile tone="sky" icon={History} title={en ? "Task history" : "Lịch Sử"} sub={en ? "Status & token" : "Trạng thái & token"} onClick={() => navigate("/tasks/history")} />
               <MiniTile tone="emerald" icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
               <MiniTile tone="rose" icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
               <MiniTile tone="violet" icon={Gamepad2} title={en ? "Mini games" : "Mini Game"} sub={t("dash.turns", { n: profile?.game_tickets || 0 })} onClick={() => navigate("/minigames")} />
