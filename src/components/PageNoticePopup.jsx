@@ -1,11 +1,12 @@
 // src/components/PageNoticePopup.jsx — popup "Thông báo" riêng cho từng trang (admin viết ở Admin → Thông báo theo trang)
-// - Gắn 1 lần trong App.jsx; tự lấy thông báo đang bật của trang hiện tại (bảng page_notices), thông báo "all" hiện ở mọi trang.
+// - Gắn 1 lần trong App.jsx. Danh sách thông báo đang bật được tải 1 lần ngay khi web khởi động (song song với việc tải trang)
+//   và lưu cache trong máy → vào trang là popup hiện LIỀN, không phải chờ nội dung trang tải xong; cache tự cập nhật ngầm.
+// - Thông báo của trang hiện tại hiện trước, rồi tới thông báo "Tất cả các trang" ("all").
 // - "Đã hiểu" / nút X / chạm ra ngoài chỉ đóng popup lúc này. Tải lại trang hoặc chuyển trang rồi quay lại thì VẪN hiện,
 //   cho tới khi người dùng bấm "Tắt trong hôm nay" (ẩn đến hết ngày giờ Việt Nam).
 // - Admin sửa nội dung thì thông báo hiện lại cho mọi người, kể cả người đã tắt trong hôm nay.
-// - Hiệu ứng: nền mờ dần, hộp nảy nhẹ lên (có trễ ngắn để không giật), đóng cũng mờ dần; tôn trọng "giảm chuyển động".
-// - Khi popup mở: khóa cuộn trang nền (tránh lộ khoảng trắng dưới đáy khi thanh địa chỉ trình duyệt co/giãn) + overlay cao đúng 100dvh.
-// - Không dùng backdrop-blur (nặng trên điện thoại).
+// - Hiệu ứng: nền mờ dần, hộp nảy nhẹ lên, đóng cũng mờ dần; tôn trọng "giảm chuyển động".
+// - Khi popup mở: khóa cuộn trang nền + overlay cao đúng 100dvh (tránh lộ khoảng trắng dưới đáy). Không dùng backdrop-blur.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Calendar, Megaphone, X } from "lucide-react";
@@ -28,9 +29,58 @@ const write = (k, v) => {
   }
 };
 
+/* ---------- Kho thông báo dùng chung (tải sớm + cache) ---------- */
+const CACHE_KEY = "pn_cache_v1";
+const REFRESH_MS = 60_000;
+
+let notices = (() => {
+  try {
+    const v = JSON.parse(read(CACHE_KEY) || "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+})();
+let lastFetch = 0;
+let inflight = null;
+const listeners = new Set();
+
+function refreshNotices(force = false) {
+  if (inflight) return inflight;
+  if (!force && Date.now() - lastFetch < REFRESH_MS) return Promise.resolve();
+  inflight = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from("page_notices")
+        .select("id,page_key,title,body,updated_at")
+        .eq("active", true)
+        .order("updated_at", { ascending: false });
+      if (error || !Array.isArray(data)) return;
+      lastFetch = Date.now();
+      notices = data;
+      write(CACHE_KEY, JSON.stringify(data));
+      listeners.forEach((fn) => fn());
+    } catch {
+      /* mất mạng: dùng cache cũ */
+    } finally {
+      inflight = null;
+    }
+  })();
+  return inflight;
+}
+
+// bắt đầu tải ngay khi file này được nạp (trước cả lúc React vẽ xong trang)
+if (typeof window !== "undefined") refreshNotices(true);
+
 // chỉ "Tắt trong hôm nay" mới được nhớ; gắn theo lần sửa cuối của thông báo
 const hideKey = (n) => `pn_hide_${n.id}_${n.updated_at}`;
 const isHiddenToday = (n) => read(hideKey(n)) === vnToday();
+
+// thông báo riêng của trang đứng trước, rồi tới thông báo "Tất cả các trang"
+function pickNotice(key) {
+  const ordered = [...notices.filter((n) => n.page_key === key), ...notices.filter((n) => n.page_key === "all")];
+  return ordered.find((n) => !isHiddenToday(n)) || null;
+}
 
 const CLOSE_MS = 180;
 const CSS = `
@@ -38,8 +88,8 @@ const CSS = `
 @keyframes pn-fade-out { from { opacity: 1 } to { opacity: 0 } }
 @keyframes pn-pop-in { from { opacity: 0; transform: translateY(14px) scale(.95) } to { opacity: 1; transform: none } }
 @keyframes pn-pop-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(8px) scale(.97) } }
-.pn-overlay { animation: pn-fade-in .25s ease-out both; }
-.pn-card { animation: pn-pop-in .32s cubic-bezier(.2,.9,.3,1.1) .18s both; }
+.pn-overlay { animation: pn-fade-in .2s ease-out both; }
+.pn-card { animation: pn-pop-in .3s cubic-bezier(.2,.9,.3,1.1) .04s both; }
 .pn-overlay.pn-out { animation: pn-fade-out ${CLOSE_MS}ms ease-in both; }
 .pn-overlay.pn-out .pn-card { animation: pn-pop-out ${CLOSE_MS}ms ease-in both; }
 @media (prefers-reduced-motion: reduce) {
@@ -49,55 +99,59 @@ const CSS = `
 
 export default function PageNoticePopup() {
   const { pathname } = useLocation();
-  const [notice, setNotice] = useState(null);
-  const [closing, setClosing] = useState(false);
+  const [, setTick] = useState(0); // báo render lại khi kho thông báo cập nhật
+  const [closedPath, setClosedPath] = useState(null); // trang đã bấm đóng (rời trang là reset)
+  const [frozen, setFrozen] = useState(null); // thông báo đang mờ dần khi đóng
   const timer = useRef(null);
   const key = pageKeyOf(pathname);
   const blocked = isNoticeHidden(pathname);
 
+  // theo dõi kho thông báo + làm mới ngầm khi quay lại tab
+  useEffect(() => {
+    const fn = () => setTick((t) => t + 1);
+    listeners.add(fn);
+    refreshNotices(false);
+    const onVisible = () => {
+      if (!document.hidden) refreshNotices(false);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      listeners.delete(fn);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
+  // đổi trang: bỏ trạng thái đã đóng, làm mới ngầm (nếu đã quá 60 giây)
   useEffect(() => {
     clearTimeout(timer.current);
-    setClosing(false);
-    setNotice(null);
-    if (blocked) return undefined;
-    let alive = true;
-    (async () => {
-      const { data, error } = await supabase
-        .from("page_notices")
-        .select("id,page_key,title,body,updated_at")
-        .eq("active", true)
-        .in("page_key", [key, "all"])
-        .order("updated_at", { ascending: false });
-      if (!alive || error || !data?.length) return;
-      // thông báo riêng của trang đứng trước, rồi tới thông báo "Tất cả các trang"
-      const ordered = [...data.filter((n) => n.page_key === key), ...data.filter((n) => n.page_key === "all")];
-      const pick = ordered.find((n) => !isHiddenToday(n));
-      if (pick) setNotice(pick);
-    })();
-    return () => {
-      alive = false;
-      clearTimeout(timer.current);
-    };
-  }, [key, blocked]);
+    setFrozen(null);
+    setClosedPath(null);
+    refreshNotices(false);
+  }, [pathname]);
 
-  // đóng có hiệu ứng mờ dần rồi mới gỡ khỏi màn hình
+  const current = blocked || closedPath === pathname ? null : pickNotice(key);
+  const notice = frozen || current;
+  const closing = Boolean(frozen);
+
   const dismiss = useCallback(() => {
-    if (closing) return;
-    setClosing(true);
+    if (frozen || !current) return;
+    setFrozen(current);
     timer.current = setTimeout(() => {
-      setNotice(null);
-      setClosing(false);
+      setFrozen(null);
+      setClosedPath(pathname);
     }, CLOSE_MS);
-  }, [closing]);
+  }, [frozen, current, pathname]);
 
   const hideToday = () => {
-    if (notice) write(hideKey(notice), vnToday());
+    if (!notice || closing) return;
+    write(hideKey(notice), vnToday());
     dismiss();
   };
 
   // khóa cuộn trang nền + đóng bằng phím Esc khi popup đang mở
+  const open = Boolean(notice);
   useEffect(() => {
-    if (!notice) return undefined;
+    if (!open) return undefined;
     const html = document.documentElement;
     const prevBody = document.body.style.overflow;
     const prevHtml = html.style.overflow;
@@ -112,7 +166,9 @@ export default function PageNoticePopup() {
       html.style.overflow = prevHtml;
       window.removeEventListener("keydown", onKey);
     };
-  }, [notice, dismiss]);
+  }, [open, dismiss]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   if (!notice) return null;
 
