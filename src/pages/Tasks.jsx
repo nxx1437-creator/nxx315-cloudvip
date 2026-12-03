@@ -1,17 +1,16 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
-  Zap,
-  Trophy,
-  Coins,
-  Clock,
   Flame,
   ListChecks,
   History,
+  Globe,
   CheckCircle2,
   XCircle,
   Loader2,
   TrendingUp,
+  LayoutGrid,
 } from "lucide-react";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
@@ -20,19 +19,19 @@ import BottomNav from "../components/BottomNav.jsx";
 import TopHeader from "../components/TopHeader.jsx";
 import IpBlockedScreen from "../components/tasks/IpBlockedScreen.jsx";
 import TaskvnFrame from "../components/tasks/TaskvnFrame.jsx";
+import { EmptyState } from "../components/tasks/TaskParts.jsx";
 import {
-  StatPill,
-  TaskCard,
-  TaskCardSkeleton,
-  EmptyState,
-  HistoryList,
-  HistorySkeleton,
-} from "../components/tasks/TaskParts.jsx";
+  Pill,
+  SectionTitle,
+  FilterChip,
+  MainTaskCard,
+  TaskSkeleton,
+} from "../components/tasks/TaskUi.jsx";
+import { DCard } from "../components/home/HomeStatsParts.jsx";
 import { supabase } from "../lib/supabaseClient.js";
 import {
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
-  hoursUntilMidnight,
   generateFingerprint,
 } from "../lib/taskHelpers.js";
 import { useI18n } from "../i18n/index.js";
@@ -51,43 +50,23 @@ const SERVER_CREDIT_PROVIDERS = ["TRAFFICHUB"];
 const WATCH_INTERVAL_MS = 3000;
 const WATCH_MAX_MS = 30 * 60 * 1000;
 
-function Chip({ active, onClick, icon: Icon, children, count }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
-        active
-          ? "bg-gradient-to-r from-emerald-500 to-emerald-400 text-white"
-          : "border border-emerald-100 bg-white text-slate-600 hover:bg-emerald-50"
-      }`}
-    >
-      <Icon size={13} />
-      {children}
-      {count !== undefined && (
-        <span
-          className={`rounded-full px-1.5 text-[10px] ${
-            active ? "bg-white/20" : "bg-slate-100"
-          }`}
-        >
-          {count}
-        </span>
-      )}
-    </button>
-  );
-}
+const PIN_KEY = "tasks_pinned";
 
 export default function Tasks() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const en = lang === "en";
+  const L = (vi, e) => (en ? e : vi);
+  const navigate = useNavigate();
   const { session } = useSession();
   const user = session?.user;
   const { profile } = useProfile();
   const { tasks, loading, reload } = useTasks(user?.id);
 
-  // Hai loại nhiệm vụ: "links" (link rút gọn của nhà cung cấp) và "taskvn" (nhiệm vụ Taskvn)
-  const [category, setCategory] = useState("links");
+  // all = cả hai mục, main = nhiệm vụ chính, hot = chỉ nhiệm vụ hot, offer = Offerwall (Taskvn)
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("default");
   const [query, setQuery] = useState("");
-  const [activeTab, setActiveTab] = useState("all");
-  const [onlyAvail, setOnlyAvail] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
   const [startingTaskId, setStartingTaskId] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [slowNotice, setSlowNotice] = useState(false);
@@ -96,10 +75,14 @@ export default function Tasks() {
   const [checkingIp, setCheckingIp] = useState(true);
   const [userLevel, setUserLevel] = useState(null);
   const [readyLink, setReadyLink] = useState(null); // { url, task } khi trình duyệt chặn tự mở tab
-
-  const [history, setHistory] = useState([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [pinned, setPinned] = useState(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(PIN_KEY) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  });
 
   const toastTimer = useRef(null);
   const lastReloadRef = useRef(0);
@@ -117,6 +100,18 @@ export default function Tasks() {
   };
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  const togglePin = (id) => {
+    setPinned((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem(PIN_KEY, JSON.stringify(next));
+      } catch {
+        /* bỏ qua */
+      }
+      return next;
+    });
+  };
 
   const stopWatch = () => {
     if (watchRef.current) {
@@ -207,7 +202,6 @@ export default function Tasks() {
       if (now - lastReloadRef.current < 3000) return;
       lastReloadRef.current = now;
       reload();
-      setHistoryLoaded(false);
     };
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("focus", handleVisibility);
@@ -219,20 +213,25 @@ export default function Tasks() {
 
   // Tự làm mới mỗi 30s khi đang xem, để trình duyệt/thiết bị khác không bị lệch lượt
   useEffect(() => {
-    if (!user?.id || activeTab === "history") return;
+    if (!user?.id) return;
     const id = setInterval(() => {
       if (document.visibilityState === "visible" && !isLoading) reload();
     }, 30000);
     return () => clearInterval(id);
-  }, [user?.id, activeTab, isLoading, reload]);
+  }, [user?.id, isLoading, reload]);
 
   const isAdmin = profile.is_admin;
   const isBlocked = profile.is_flagged && !isAdmin;
 
+  const getBoostedReward = (baseReward) => {
+    const bonusPct = userLevel?.task_bonus || 0;
+    const finalReward = Math.floor(baseReward * (1 + bonusPct / 100));
+    return { finalReward, bonusAmount: finalReward - baseReward, bonusPct };
+  };
+
   const filteredTasks = useMemo(() => {
     let list = [...tasks];
-    if (activeTab === "hot") list = list.filter((x) => x.is_hot);
-    if (onlyAvail) list = list.filter((x) => x.remainingToday > 0);
+    if (filter === "hot") list = list.filter((x) => x.is_hot);
     const kw = query.trim().toLowerCase();
     if (kw) list = list.filter((x) => x.provider.toLowerCase().includes(kw));
     // Nhà cung cấp được ghim lên đầu (theo thứ tự PIN_FIRST), ghim xuống cuối (theo thứ tự PIN_LAST),
@@ -257,23 +256,24 @@ export default function Tasks() {
       if (ad !== bd) return ad ? 1 : -1;
       return (b.reward_coins || 0) - (a.reward_coins || 0);
     });
-    return list;
-  }, [tasks, query, activeTab, onlyAvail]);
+    if (sort === "reward") {
+      list.sort((a, b) => (b.reward_coins || 0) - (a.reward_coins || 0));
+    } else if (sort === "left") {
+      list.sort((a, b) => (b.remainingToday || 0) - (a.remainingToday || 0));
+    }
+    // Nhiệm vụ người dùng ghim luôn lên đầu
+    return [
+      ...list.filter((x) => pinned.includes(x.id)),
+      ...list.filter((x) => !pinned.includes(x.id)),
+    ];
+  }, [tasks, query, filter, sort, pinned]);
 
-  const totalRemaining = tasks.reduce((s, x) => s + x.remainingToday, 0);
-  const totalDone = tasks.reduce((s, x) => s + (x.completedToday || 0), 0);
-  const totalLimit = tasks.reduce((s, x) => s + (x.daily_limit || 0), 0);
-  const overallPct = totalLimit
-    ? Math.min(100, Math.round((totalDone / totalLimit) * 100))
-    : 0;
-  const availableCount = tasks.filter((x) => x.remainingToday > 0).length;
+  const potentialCoins = tasks.reduce(
+    (s, x) => s + x.remainingToday * getBoostedReward(x.reward_coins || 0).finalReward,
+    0
+  );
   const hotCount = tasks.filter((x) => x.is_hot).length;
-
-  const getBoostedReward = (baseReward) => {
-    const bonusPct = userLevel?.task_bonus || 0;
-    const finalReward = Math.floor(baseReward * (1 + bonusPct / 100));
-    return { finalReward, bonusAmount: finalReward - baseReward, bonusPct };
-  };
+  const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
 
   // Nhà cung cấp tính lượt xong (máy chủ đã cộng xu) -> đóng tab nhiệm vụ, báo xu và làm mới trang này
   const watchTokenResult = (token, task, popup) => {
@@ -296,7 +296,6 @@ export default function Tasks() {
             `Đã cộng ${data.reward_coins || task.reward_coins} xu từ ${task.provider}!`
           );
           reload();
-          setHistoryLoaded(false);
           setTimeout(() => {
             try {
               if (popup && !popup.closed) popup.close();
@@ -320,57 +319,6 @@ export default function Tasks() {
       }
     }, WATCH_INTERVAL_MS);
   };
-
-    // Lịch sử
-  useEffect(() => {
-    if (activeTab !== "history" || historyLoaded || !user?.id) return;
-
-    (async () => {
-      setHistoryLoading(true);
-      try {
-        const { data: tokens, error: tokensErr } = await supabase
-          .from("task_tokens")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(50);
-        if (tokensErr) throw tokensErr;
-
-        if (!tokens || tokens.length === 0) {
-          setHistory([]);
-          setHistoryLoaded(true);
-          return;
-        }
-
-        const taskIds = [
-          ...new Set(tokens.map((x) => x.task_id).filter(Boolean)),
-        ];
-        const { data: tasksList } = await supabase
-          .from("tasks")
-          .select("id, provider, reward_coins")
-          .in("id", taskIds);
-
-        const taskMap = {};
-        (tasksList || []).forEach((x) => {
-          taskMap[x.id] = x;
-        });
-
-        setHistory(
-          tokens.map((x) => ({
-            ...x,
-            provider: taskMap[x.task_id]?.provider || "—",
-            reward_coins:
-              x.reward_coins || taskMap[x.task_id]?.reward_coins || 0,
-          }))
-        );
-        setHistoryLoaded(true);
-      } catch (err) {
-        console.error("Fetch history error:", err);
-      } finally {
-        setHistoryLoading(false);
-      }
-    })();
-  }, [activeTab, user?.id, historyLoaded]);
 
   const handleStart = (task) => {
     if (isLoading || checkingIp) return;
@@ -503,7 +451,6 @@ export default function Tasks() {
 
         setTimeout(() => {
           reload();
-          setHistoryLoaded(false);
         }, 2000);
       } else {
         closePopup();
@@ -533,43 +480,34 @@ export default function Tasks() {
   };
 
   if (ipBlocked) return <IpBlockedScreen reason={ipBlocked.reason} />;
-    return (
-    <div className="relative min-h-screen overflow-hidden bg-[#eefaf7] pb-32 font-[Be_Vietnam_Pro]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[520px]"
-        style={{
-          background:
-            "radial-gradient(420px 320px at 85% 40px,rgba(255,255,255,.7),transparent 70%),linear-gradient(180deg,#d6f0e9 0,#e6f6f2 50%,#eefaf7 100%)",
-        }}
-      />
+
+  const showMain = filter !== "offer";
+  const showOffer = (filter === "all" && !query.trim()) || filter === "offer";
+  const offerShown = offerOpen || filter === "offer";
+
+  return (
+    <div className="relative min-h-screen bg-[#f3f6fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white">
       {toast && (
         <div
           className={`fixed left-1/2 top-4 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl ${
             toast.type === "error"
-              ? "border-rose-200 bg-white text-rose-700"
-              : "border-emerald-200 bg-white text-emerald-700"
+              ? "border-rose-200 bg-white text-rose-700 dark:border-rose-500/40 dark:bg-[#12161d] dark:text-rose-300"
+              : "border-emerald-200 bg-white text-emerald-700 dark:border-emerald-500/40 dark:bg-[#12161d] dark:text-emerald-300"
           }`}
         >
-          {toast.type === "error" ? (
-            <XCircle size={19} />
-          ) : (
-            <CheckCircle2 size={19} />
-          )}
+          {toast.type === "error" ? <XCircle size={19} /> : <CheckCircle2 size={19} />}
           <p className="text-sm font-semibold">{toast.message}</p>
         </div>
       )}
 
       {readyLink && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 px-4 pb-6 backdrop-blur-sm sm:items-center">
-          <div className="w-full max-w-sm rounded-[2rem] bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 px-4 pb-6 backdrop-blur-sm sm:items-center">
+          <div className="w-full max-w-sm rounded-[2rem] bg-white p-6 text-center shadow-2xl dark:bg-[#0d1117] dark:text-white">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-500/10">
               <CheckCircle2 size={28} className="text-emerald-500" />
             </div>
-            <h3 className="mt-4 text-lg font-bold text-slate-900">
-              Nhiệm vụ đã sẵn sàng
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
+            <h3 className="mt-4 text-lg font-bold">Nhiệm vụ đã sẵn sàng</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
               Trình duyệt đã chặn tự mở tab mới. Bấm nút bên dưới để mở nhiệm vụ{" "}
               {readyLink.task?.provider || ""}.
             </p>
@@ -581,16 +519,15 @@ export default function Tasks() {
                 setTimeout(() => {
                   setReadyLink(null);
                   reload();
-                  setHistoryLoaded(false);
                 }, 800);
               }}
-              className="mt-5 block rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 py-3 text-[15px] font-bold text-white"
+              className="mt-5 block rounded-full bg-gradient-to-r from-rose-500 to-orange-500 py-3 text-[15px] font-bold text-white"
             >
               Mở nhiệm vụ
             </a>
             <button
               onClick={() => setReadyLink(null)}
-              className="mt-2 w-full rounded-full py-3 text-[14px] font-semibold text-slate-500"
+              className="mt-2 w-full rounded-full py-3 text-[14px] font-semibold text-slate-500 dark:text-slate-400"
             >
               Đóng
             </button>
@@ -599,15 +536,15 @@ export default function Tasks() {
       )}
 
       {isLoading && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-white/20 px-6 backdrop-blur-sm">
-          <div className="w-full max-w-xs rounded-[2rem] bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
-              <Loader2 size={26} className="animate-spin text-emerald-500" />
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 px-6 backdrop-blur-sm">
+          <div className="w-full max-w-xs rounded-[2rem] bg-white p-6 text-center shadow-2xl dark:bg-[#0d1117] dark:text-white">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 dark:bg-orange-500/10">
+              <Loader2 size={26} className="animate-spin text-orange-500" />
             </div>
-            <h3 className="mt-4 text-base font-bold text-slate-900">
+            <h3 className="mt-4 text-base font-bold">
               {slowNotice ? "Đang chậm hơn bình thường…" : t("tk.m.creating")}
             </h3>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
               {slowNotice
                 ? "Nhà cung cấp đang tạo link hơi lâu, bạn đợi thêm chút nhé. Quá 25 giây mình sẽ báo để bạn thử lại."
                 : t("tk.m.creatingSub")}
@@ -615,7 +552,7 @@ export default function Tasks() {
             {slowNotice && (
               <button
                 onClick={handleCancelStart}
-                className="mt-4 w-full rounded-full border border-slate-200 py-2.5 text-sm font-semibold text-slate-600"
+                className="mt-4 w-full rounded-full border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 dark:border-white/15 dark:text-slate-300"
               >
                 Hủy
               </button>
@@ -626,259 +563,232 @@ export default function Tasks() {
 
       <TopHeader />
 
-      <main className="relative mx-auto max-w-md space-y-4 px-4 py-3 md:max-w-5xl">
-        {/* Đầu trang gọn */}
-        <div className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_2px_8px_-2px_rgba(15,23,42,0.07)]">
-          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">
-            {t("tk.title")}
+      <main className="relative mx-auto max-w-md space-y-3 px-3.5 py-3 md:max-w-3xl">
+        {/* ===== Đầu trang ===== */}
+        <div>
+          <h1 className="text-[34px] font-black leading-[1.1] tracking-tight">
+            {L("Nhiệm vụ hàng ngày", "Daily tasks")}
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {t("tk.sub", { n: tasks.length, m: totalRemaining })}
+          <div className="mt-3 inline-flex rounded-full border border-amber-400/50 bg-amber-400/10 px-4 py-2 text-[17px] font-extrabold text-amber-700 dark:text-amber-300">
+            {L("Tổng", "Total")}: {tasks.length} {L("nhiệm vụ", "tasks")}
+          </div>
+          <p className="mt-2.5 text-[16px] text-slate-500 dark:text-slate-400">
+            {L("Hoàn thành nhiệm vụ và nhận xu", "Complete tasks and earn coins")}
           </p>
-
-          <div className="mt-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-600">
-                {t("tk.todayProgress")}
-              </span>
-              <span className="text-slate-400">
-                {t("tk.plays", { done: totalDone, total: totalLimit })}
-              </span>
-            </div>
-            <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all"
-                style={{ width: `${overallPct}%` }}
-              />
-            </div>
-          </div>
-
-          {(isAdmin || profile.risk_score > 0) && (
-            <div
-              className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${
-                isAdmin
-                  ? "bg-purple-100 text-purple-700"
-                  : isBlocked
-                  ? "bg-rose-100 text-rose-700"
-                  : "bg-amber-100 text-amber-700"
-              }`}
-            >
-              {isAdmin
-                ? t("tk.adminBadge")
-                : isBlocked
-                ? t("tk.riskBlocked", { n: profile.risk_score })
-                : t("tk.risk", { n: profile.risk_score })}
-            </div>
-          )}
-
-          {userLevel && userLevel.task_bonus > 0 && (
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-3 py-2">
-              <TrendingUp size={14} className="shrink-0 text-amber-600" />
-              <p className="text-xs font-semibold text-amber-700">
-                {t("tk.levelBonus", {
-                  level: userLevel.level,
-                  pct: userLevel.task_bonus,
-                })}
-              </p>
-            </div>
-          )}
-
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <StatPill
-              value={availableCount}
-              label={t("tk.stAvail")}
-              icon={Zap}
-              bg="bg-emerald-50"
-              valueColor="text-emerald-700"
-              iconColor="text-emerald-500"
-            />
-            <StatPill
-              value={profile.tasks_completed_today || 0}
-              label={t("tk.stDone")}
-              icon={Trophy}
-              bg="bg-cyan-50"
-              valueColor="text-cyan-700"
-              iconColor="text-cyan-500"
-            />
-            <StatPill
-              value={profile.coins_earned_today || 0}
-              label={t("tk.stCoin")}
-              icon={Coins}
-              bg="bg-amber-50"
-              valueColor="text-amber-700"
-              iconColor="text-amber-500"
-            />
-          </div>
         </div>
 
-        {isBlocked && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center">
-            <p className="text-sm font-semibold text-rose-700">
-              {t("tk.lockedTitle")}
-            </p>
-            <p className="mt-1 text-xs text-rose-600">{t("tk.lockedSub")}</p>
+        <Pill tone="amber">
+          {L("Tổng có thể kiếm", "You can still earn")}:{" "}
+          <b className="text-amber-600 dark:text-amber-300">{fmt(potentialCoins)} xu</b>{" "}
+          <span className="text-[14px] opacity-80">(≈ {fmt(potentialCoins)}đ)</span>
+        </Pill>
+        <Pill>
+          {L("Hôm nay", "Today")}:{" "}
+          <b className="text-emerald-600 dark:text-emerald-400">
+            {fmt(profile.tasks_completed_today || 0)} {L("nhiệm vụ", "tasks")}
+          </b>{" "}
+          <span className="text-[14px] text-slate-500 dark:text-slate-400">
+            (+{fmt(profile.coins_earned_today || 0)} xu)
+          </span>
+        </Pill>
+
+        <button
+          type="button"
+          onClick={() => navigate("/tasks/history")}
+          className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-slate-200 bg-white py-4 text-[18px] font-bold text-slate-900 transition active:scale-[0.98] dark:border-white/10 dark:bg-[#0d1117] dark:text-white"
+        >
+          <History size={20} />
+          {L("Lịch sử vượt link", "Task history")}
+        </button>
+
+        {(isAdmin || profile.risk_score > 0) && (
+          <div
+            className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+              isAdmin
+                ? "bg-purple-100 text-purple-700"
+                : isBlocked
+                ? "bg-rose-100 text-rose-700"
+                : "bg-amber-100 text-amber-700"
+            }`}
+          >
+            {isAdmin
+              ? t("tk.adminBadge")
+              : isBlocked
+              ? t("tk.riskBlocked", { n: profile.risk_score })
+              : t("tk.risk", { n: profile.risk_score })}
           </div>
         )}
 
-        {/* Chọn loại nhiệm vụ: Link rút gọn của nhà cung cấp / Taskvn */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-full border border-emerald-100 bg-white p-1.5">
-          <button
-            type="button"
-            onClick={() => setCategory("links")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2.5 text-[13px] font-bold transition ${
-              category === "links"
-                ? "bg-gradient-to-r from-emerald-500 to-emerald-400 text-white"
-                : "text-slate-600 hover:bg-emerald-50"
-            }`}
+        {userLevel && userLevel.task_bonus > 0 && (
+          <DCard className="flex items-center gap-3 border-amber-400/40 p-4">
+            <TrendingUp size={22} className="shrink-0 text-amber-500" />
+            <p className="text-[15px] font-bold text-amber-700 dark:text-amber-300">
+              {t("tk.levelBonus", {
+                level: userLevel.level,
+                pct: userLevel.task_bonus,
+              })}
+            </p>
+          </DCard>
+        )}
+
+        {isBlocked && (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center dark:border-rose-500/30 dark:bg-rose-500/10">
+            <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">
+              {t("tk.lockedTitle")}
+            </p>
+            <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{t("tk.lockedSub")}</p>
+          </div>
+        )}
+
+        <DCard className="p-4 text-[16px] leading-7">
+          <b className="text-amber-600 dark:text-amber-300">{L("Lưu ý", "Note")}:</b>{" "}
+          {L(
+            'Nhấn "Nhận link" → Mở link và hoàn thành → Hệ thống sẽ ghi nhận xu tự động. (Tỷ giá: 1 xu = 1đ)',
+            'Tap "Get link" → open the link and finish → coins are credited automatically. (Rate: 1 coin = 1 VND)'
+          )}
+        </DCard>
+
+        {/* ===== Bộ lọc ===== */}
+        <div className="-mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1">
+          <FilterChip
+            active={filter === "all"}
+            onClick={() => setFilter("all")}
+            icon={LayoutGrid}
+            count={tasks.length}
           >
-            <ListChecks size={14} />
-            Link rút gọn
-          </button>
-          <button
-            type="button"
-            onClick={() => setCategory("taskvn")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2.5 text-[13px] font-bold transition ${
-              category === "taskvn"
-                ? "bg-gradient-to-r from-emerald-500 to-emerald-400 text-white"
-                : "text-slate-600 hover:bg-emerald-50"
-            }`}
+            {L("Tất cả", "All")}
+          </FilterChip>
+          <FilterChip
+            active={filter === "main"}
+            onClick={() => setFilter("main")}
+            icon={ListChecks}
+            count={tasks.length}
           >
-            <Zap size={14} />
-            Nhiệm vụ Taskvn
-          </button>
+            {L("Nhiệm vụ chính", "Main tasks")}
+          </FilterChip>
+          <FilterChip
+            active={filter === "hot"}
+            onClick={() => setFilter("hot")}
+            icon={Flame}
+            count={hotCount}
+          >
+            Hot
+          </FilterChip>
+          <FilterChip
+            active={filter === "offer"}
+            onClick={() => setFilter("offer")}
+            icon={Globe}
+          >
+            Offerwall
+          </FilterChip>
         </div>
 
-        {/* ===== Loại 1: Link rút gọn của nhà cung cấp ===== */}
-        {category === "links" && (
+        {showMain && (
           <>
-            {/* Tìm kiếm + Tab */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-4 py-3">
-                <Search size={16} className="shrink-0 text-slate-400" />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t("tk.searchPh")}
-                  className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Chip
-                  active={activeTab === "hot"}
-                  onClick={() => setActiveTab("hot")}
-                  icon={Flame}
-                  count={hotCount}
-                >
-                  {t("tk.tabHot")}
-                </Chip>
-                <Chip
-                  active={activeTab === "all"}
-                  onClick={() => setActiveTab("all")}
-                  icon={ListChecks}
-                  count={tasks.length}
-                >
-                  {t("tk.tabAll")}
-                </Chip>
-                <Chip
-                  active={activeTab === "history"}
-                  onClick={() => setActiveTab("history")}
-                  icon={History}
-                >
-                  {t("tk.tabHistory")}
-                </Chip>
-                {activeTab !== "history" && (
-                  <button
-                    onClick={() => setOnlyAvail((v) => !v)}
-                    className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${
-                      onlyAvail
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                        : "border-emerald-100 bg-white text-slate-500"
-                    }`}
-                  >
-                    {t("tk.onlyAvail")}
-                  </button>
-                )}
-              </div>
-
-              {checkingIp && activeTab !== "history" && (
-                <p className="flex items-center gap-1.5 text-[12px] text-slate-400">
-                  <Loader2 size={12} className="animate-spin" /> {t("tk.checking")}
-                </p>
-              )}
+            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-white/10 dark:bg-[#0d1117]">
+              <Search size={18} className="shrink-0 text-slate-400" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={L("Tìm kiếm nhiệm vụ...", "Search tasks...")}
+                className="w-full bg-transparent text-[16px] outline-none placeholder:text-slate-400"
+              />
             </div>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-[16px] font-semibold outline-none dark:border-white/10 dark:bg-[#0d1117] dark:text-white"
+            >
+              <option value="default">{L("Mặc định", "Default")}</option>
+              <option value="reward">{L("Thưởng cao nhất", "Highest reward")}</option>
+              <option value="left">{L("Còn nhiều lượt nhất", "Most runs left")}</option>
+            </select>
 
-            {/* Tab Hot / Tất cả */}
-            {activeTab !== "history" && (
-              <>
-                {loading && (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                      <TaskCardSkeleton key={i} />
-                    ))}
-                  </div>
-                )}
-
-                {!loading && filteredTasks.length === 0 && (
-                  <EmptyState
-                    title={t("tk.emptyTitle")}
-                    sub={t("tk.emptySub")}
-                  />
-                )}
-
-                {!loading && filteredTasks.length > 0 && (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {filteredTasks.map((task) => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        boosted={getBoostedReward(task.reward_coins)}
-                        isThisStarting={startingTaskId === task.id}
-                        isBlocked={isBlocked}
-                        busy={isLoading || checkingIp}
-                        onStart={handleStart}
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {/* Link rút gọn Layma (phục vụ xác minh nguồn) — xóa khối này khi Layma đã duyệt xong */}
-                <p className="px-2 pt-2 text-center text-[12px] text-slate-400">
-                  Link rút gọn Layma:{" "}
-                  <a
-                    href="https://layma.net/9jaKc8473"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-emerald-600 underline"
-                  >
-                    layma.net/9jaKc8473
-                  </a>
-                </p>
-              </>
+            {checkingIp && (
+              <p className="flex items-center gap-1.5 text-[12px] text-slate-400">
+                <Loader2 size={12} className="animate-spin" /> {t("tk.checking")}
+              </p>
             )}
 
-            {/* Tab Lịch sử */}
-            {activeTab === "history" &&
-              (historyLoading ? (
-                <HistorySkeleton />
-              ) : (
-                <HistoryList history={history} />
-              ))}
+            <SectionTitle>{L("Nhiệm vụ chính", "Main tasks")}</SectionTitle>
+
+            {loading && (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <TaskSkeleton key={i} />
+                ))}
+              </div>
+            )}
+
+            {!loading && filteredTasks.length === 0 && (
+              <EmptyState title={t("tk.emptyTitle")} sub={t("tk.emptySub")} />
+            )}
+
+            {!loading && filteredTasks.length > 0 && (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {filteredTasks.map((task) => (
+                  <MainTaskCard
+                    key={task.id}
+                    task={task}
+                    boosted={getBoostedReward(task.reward_coins)}
+                    starting={startingTaskId === task.id}
+                    blocked={isBlocked}
+                    busy={isLoading || checkingIp}
+                    onStart={handleStart}
+                    pinned={pinned.includes(task.id)}
+                    onPin={togglePin}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Link rút gọn Layma (phục vụ xác minh nguồn) — xóa khối này khi Layma đã duyệt xong */}
+            <p className="px-2 pt-2 text-center text-[12px] text-slate-400">
+              Link rút gọn Layma:{" "}
+              <a
+                href="https://layma.net/9jaKc8473"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-accent-600 underline dark:text-accent-400"
+              >
+                layma.net/9jaKc8473
+              </a>
+            </p>
           </>
         )}
 
-        {/* ===== Loại 2: Nhiệm vụ TASKVN (Vượt link + QC). Xu được cộng tự động qua Postback ===== */}
-        {category === "taskvn" && user?.id && !isBlocked && (
-          <section className="rounded-[2rem] border border-emerald-100 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_2px_8px_-2px_rgba(15,23,42,0.07)]">
-            <h2 className="mb-3 px-1 text-base font-extrabold text-slate-900">
-              Nhiệm vụ Taskvn
-            </h2>
-            <TaskvnFrame userId={user.id} />
-          </section>
+        {/* ===== Offerwall (Taskvn): xu được cộng tự động qua Postback ===== */}
+        {showOffer && (
+          <>
+            <SectionTitle>{L("Nhiệm vụ Offerwall", "Offerwall tasks")}</SectionTitle>
+            {user?.id && !isBlocked && (
+              <DCard className="p-3">
+                {offerShown ? (
+                  <TaskvnFrame userId={user.id} />
+                ) : (
+                  <div className="px-2 py-3 text-center">
+                    <p className="text-[15px] text-slate-500 dark:text-slate-400">
+                      {L(
+                        "Nhiệm vụ vượt link và quảng cáo từ Taskvn. Xu được cộng tự động.",
+                        "Link and ad tasks from Taskvn. Coins are credited automatically."
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setOfferOpen(true)}
+                      className="mt-3 w-full rounded-2xl bg-yellow-400 py-3.5 text-[17px] font-extrabold text-slate-900 transition active:scale-[0.98]"
+                    >
+                      {L("Xem nhiệm vụ Offerwall", "View offerwall tasks")}
+                    </button>
+                  </div>
+                )}
+              </DCard>
+            )}
+          </>
         )}
       </main>
 
       <BottomNav />
     </div>
   );
-                }
+}
