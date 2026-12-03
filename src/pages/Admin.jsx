@@ -22,6 +22,7 @@ const UsersTab = lazy(() =>
   import("../pages/AdminUsersTab").then((m) => ({ default: m.UsersTab }))
 );
 const BroadcastForm = lazy(() => import("../components/admin/BroadcastForm"));
+const PageNoticesTab = lazy(() => import("../components/admin/PageNoticesTab"));
 
 // ---- Fallback khi đang load tab ----
 function TabLoading() {
@@ -36,7 +37,7 @@ function TabLoading() {
 const VALID_TABS = [
   "home", "orders", "game-orders", "card-orders", "withdrawals",
   "support", "posts", "roblox-orders", "lienquan-orders",
-  "playtogether-orders", "freefire-orders", "users", "notify",
+  "playtogether-orders", "freefire-orders", "users", "notify", "page-notices",
 ];
 
 function readTabFromUrl() {
@@ -137,6 +138,7 @@ export default function Admin() {
     "freefire-orders": <FreeFireOrdersTab />,
     users: <UsersTab />,
     notify: <BroadcastForm />,
+    "page-notices": <PageNoticesTab />,
   };
 
   const currentTab = TABS[activeTab] ?? TABS.home;
@@ -208,4 +210,4 @@ export default function Admin() {
       </div>
     </div>
   );
-    }
+}

@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
  * =======================================================*/
 import GuideWelcomeModal from "./components/GuideWelcomeModal.jsx";
 import AppearanceLayer from "./components/AppearanceLayer.jsx";
+import PageNoticePopup from "./components/PageNoticePopup.jsx";
 
 import CloudVIPLanding from "./CloudVIPLanding.jsx";
 import Login from "./pages/Login.jsx";
@@ -240,6 +241,7 @@ export default function App() {
         {/* Overlays — giữ nguyên vị trí như code gốc của bạn */}
         <VersionChecker />
         <GuideWelcomeModal />
+        <PageNoticePopup />
         <AppearanceLayer />
         <DeviceChecker />
         <SessionGuard />
