@@ -1,11 +1,12 @@
 // src/pages/Leaderboard.jsx — bảng xếp hạng (bấm avatar/tên để xem trang cá nhân)
 // - Giao diện mới: 2 chế độ (Làm nhiệm vụ / Tổng Coin) + bộ lọc thời gian, 3 thẻ top (có ảnh bìa người dùng),
-//   thẻ "Top hiện tại của bạn", bảng Top 10 và phần hướng dẫn thu gọn.
+//   thẻ "Top hiện tại của bạn" (3 ô: Thứ hạng / đã kiếm / Chỉ tiêu có thanh tiến độ), bảng Top 10 và phần hướng dẫn thu gọn.
 //   Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
-// - LbAvatar vẫn được export cho PublicProfile.jsx dùng (thêm userId => hiện khung avatar đã mua)
+// - CHỈ TIÊU: sửa số ở hằng số TARGETS bên dưới (theo chế độ + khung thời gian). "Tất cả thời gian" không có chỉ tiêu.
+// - LbAvatar vẫn được export cho PublicProfile.jsx / ProfileCard.jsx dùng (thêm userId => hiện khung avatar đã mua)
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown, Crown, Info } from "lucide-react";
+import { Check, ChevronDown, Crown, Info } from "lucide-react";
 
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -25,6 +26,14 @@ const PERIODS = [
   { key: "last_month", label: "Tháng trước", text: "tháng trước" },
   { key: "all", label: "Tất cả thời gian", text: "mọi thời gian" },
 ];
+
+// CHỈ TIÊU tối thiểu (sửa số ở đây): coins = số Coin kiếm được, tasks = số lượt nhiệm vụ hoàn thành. Không có key = không có chỉ tiêu
+const TARGETS = {
+  coins: { week: 1000, last_week: 1000, month: 4000, last_month: 4000 },
+  tasks: { week: 10, last_week: 10, month: 40, last_month: 40 },
+};
+const targetOf = (mode, period) => TARGETS[mode]?.[period] || 0;
+
 const POLL_MS = 10000;
 const TOP_N = 10;
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
@@ -70,6 +79,17 @@ function Card({ className = "", children }) {
   );
 }
 
+/* Nhãn xanh "Đạt chỉ tiêu" (hiện ở thẻ top 3 và bảng Top 10) */
+function TargetPill({ className = "" }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border border-emerald-500/60 bg-emerald-50 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 ${className}`}
+    >
+      <Check size={12} strokeWidth={3} /> Đạt chỉ tiêu
+    </span>
+  );
+}
+
 /* Giá trị hiển thị theo chế độ */
 function Value({ mode, v, className = "" }) {
   return mode === "tasks" ? (
@@ -90,12 +110,13 @@ const PODIUM = {
   3: { border: "border-orange-500/80", badge: "from-orange-300 to-orange-600", ring: "ring-orange-400" },
 };
 
-function PodiumCard({ user, rank, mode, onOpen }) {
+function PodiumCard({ user, rank, mode, target, onOpen }) {
   const [coverOk, setCoverOk] = useState(true);
   if (!user) return null;
   const s = PODIUM[rank];
   const name = nameOf(user);
   const showCover = Boolean(user.cover_url) && coverOk;
+  const reached = target > 0 && Number(user.value || 0) >= target;
 
   return (
     <div className={`overflow-hidden rounded-xl border ${s.border} bg-black`}>
@@ -157,8 +178,11 @@ function PodiumCard({ user, rank, mode, onOpen }) {
           {user.is_verified === true && <VerifiedBadge size={14} />}
         </span>
         <Value mode={mode} v={user.value} className="block text-[18px] font-black leading-tight text-yellow-300" />
-        <span className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
-          {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
+        <span className="mt-0.5 flex items-center justify-center gap-2">
+          <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+            {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
+          </span>
+          {reached && <TargetPill />}
         </span>
       </button>
     </div>
@@ -166,8 +190,9 @@ function PodiumCard({ user, rank, mode, onOpen }) {
 }
 
 /* ---------- Dòng trong bảng Top 10 ---------- */
-function Row({ user, mode, mine, onOpen }) {
+function Row({ user, mode, target, mine, onOpen }) {
   const name = nameOf(user);
+  const reached = target > 0 && Number(user.value || 0) >= target;
   const rankColor =
     user.rank === 1
       ? "text-amber-400"
@@ -196,7 +221,7 @@ function Row({ user, mode, mine, onOpen }) {
           )}
         </span>
       </span>
-      <span className="text-right">
+      <span className="flex flex-col items-end text-right">
         {mode === "tasks" ? (
           <span className="text-[17px] font-extrabold text-slate-900 dark:text-white">{fmt(user.value)}</span>
         ) : (
@@ -207,6 +232,7 @@ function Row({ user, mode, mine, onOpen }) {
             <span className="block text-[12.5px] text-slate-500 dark:text-slate-400">(≈ {fmt(user.value)}đ)</span>
           </>
         )}
+        {reached && <TargetPill className="mt-1" />}
       </span>
     </button>
   );
@@ -291,6 +317,25 @@ export default function Leaderboard() {
   const tenth = items.length >= TOP_N ? Number(items[TOP_N - 1]?.value || 0) : 0;
   const need = me && me.rank > TOP_N ? Math.max(1, tenth - Number(me.value || 0) + 1) : 0;
 
+  // chỉ tiêu của chế độ + khung thời gian đang xem (0 = không có)
+  const target = targetOf(mode, period);
+  const myValue = me ? Number(me.value || 0) : 0;
+  const reached = target > 0 && myValue >= target;
+  const pct = target > 0 ? Math.min(100, Math.round((myValue / target) * 100)) : 0;
+  const gap = target > 0 ? Math.max(0, target - myValue) : 0;
+
+  const rankText = !me
+    ? "Bạn chưa có thành tích trong khoảng thời gian này. Làm nhiệm vụ để lên bảng xếp hạng!"
+    : me.rank <= TOP_N
+    ? `Bạn đang ở vị trí #${me.rank} — trong Top ${TOP_N}. Giữ vững phong độ nhé!`
+    : `Bạn đang ở vị trí #${me.rank}. Cần ${verb} ${fmt(need)} ${unit} nữa để chen chân vào Top ${TOP_N}.`;
+  const targetText =
+    target > 0 && me
+      ? reached
+        ? ` Bạn đã đạt chỉ tiêu ${p.text} (tối thiểu ${fmt(target)} ${unit}).`
+        : ` Cần ${verb} ${fmt(gap)} ${unit} nữa để đạt chỉ tiêu ${p.text} (tối thiểu ${fmt(target)} ${unit}).`
+      : "";
+
   return (
     <div className="min-h-screen bg-[#f6f8fa] pb-32 text-slate-900 dark:bg-[#080c12] dark:text-white">
       <TopHeader />
@@ -356,12 +401,12 @@ export default function Leaderboard() {
           <>
             {/* Top 3 */}
             <div className="space-y-2.5">
-              <PodiumCard key={items[0]?.id} user={items[0]} rank={1} mode={mode} onOpen={openUser} />
-              <PodiumCard key={items[1]?.id} user={items[1]} rank={2} mode={mode} onOpen={openUser} />
-              <PodiumCard key={items[2]?.id} user={items[2]} rank={3} mode={mode} onOpen={openUser} />
+              <PodiumCard key={items[0]?.id} user={items[0]} rank={1} mode={mode} target={target} onOpen={openUser} />
+              <PodiumCard key={items[1]?.id} user={items[1]} rank={2} mode={mode} target={target} onOpen={openUser} />
+              <PodiumCard key={items[2]?.id} user={items[2]} rank={3} mode={mode} target={target} onOpen={openUser} />
             </div>
 
-            {/* Top hiện tại của bạn */}
+            {/* Top hiện tại của bạn: 3 ô (Thứ hạng / Đã kiếm / Chỉ tiêu có thanh tiến độ) */}
             {myId && (
               <Card className="border-amber-400/40 p-4">
                 <div className="flex items-baseline justify-between gap-2">
@@ -384,32 +429,64 @@ export default function Leaderboard() {
                   </div>
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  <div className="rounded-2xl border border-amber-400/60 bg-amber-50 py-3 text-center dark:bg-amber-400/10">
+                <div className={`mt-3 grid gap-2 ${target > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
+                  {/* Ô 1: thứ hạng */}
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-400/60 bg-amber-50 px-1.5 py-3 text-center dark:bg-amber-400/10">
                     <p className="text-[28px] font-black leading-tight text-amber-600 dark:text-yellow-300">
                       {me ? `#${me.rank}` : "—"}
                     </p>
-                    <p className="text-[13px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Thứ hạng
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 py-3 text-center dark:border-white/10 dark:bg-black">
+
+                  {/* Ô 2: đã kiếm / đã hoàn thành */}
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-1.5 py-3 text-center dark:border-white/10 dark:bg-black">
                     <p className="text-[24px] font-black leading-tight">
-                      {me ? fmt(me.value) : 0}
-                      <span className="ml-1 text-[14px] font-bold text-slate-500 dark:text-slate-400">{unit}</span>
+                      {fmt(myValue)}
+                      <span className="ml-1 text-[13px] font-bold text-slate-500 dark:text-slate-400">{unit}</span>
                     </p>
-                    <p className="text-[13px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {mode === "coins" && (
+                      <p className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">(≈ {fmt(myValue)}đ)</p>
+                    )}
+                    <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       {mode === "tasks" ? "Hoàn thành" : "Kiếm được"} {p.text}
                     </p>
                   </div>
+
+                  {/* Ô 3: chỉ tiêu + thanh tiến độ (chỉ hiện khi khung thời gian này có chỉ tiêu) */}
+                  {target > 0 && (
+                    <div
+                      className={`flex flex-col items-center justify-center rounded-2xl border px-1.5 py-3 text-center ${
+                        reached
+                          ? "border-emerald-500/60 bg-emerald-50 dark:bg-emerald-500/10"
+                          : "border-rose-500/50 bg-rose-50 dark:bg-rose-500/10"
+                      }`}
+                    >
+                      <p
+                        className={`text-[22px] font-black leading-tight ${
+                          reached ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {fmt(myValue)}
+                        <span className="text-[15px] font-bold"> / {fmt(target)}</span>
+                      </p>
+                      <p className="mt-1 text-[11.5px] font-bold uppercase leading-tight tracking-wider text-slate-500 dark:text-slate-400">
+                        {reached ? "Đạt chỉ tiêu" : "Chưa đạt chỉ tiêu"}
+                      </p>
+                      <div className="mt-2 h-1.5 w-[80%] overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                        <div
+                          className={`h-full rounded-full ${reached ? "bg-emerald-500" : "bg-rose-500"}`}
+                          style={{ width: `${Math.max(pct, myValue > 0 ? 4 : 0)}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <p className="mt-3 text-[15.5px] leading-6 text-slate-600 dark:text-slate-300">
-                  {!me
-                    ? "Bạn chưa có thành tích trong khoảng thời gian này. Làm nhiệm vụ để lên bảng xếp hạng!"
-                    : me.rank <= TOP_N
-                    ? `Bạn đang ở vị trí #${me.rank} — trong Top ${TOP_N}. Giữ vững phong độ nhé!`
-                    : `Bạn đang ở vị trí #${me.rank}. Cần ${verb} ${fmt(need)} ${unit} nữa để chen chân vào Top ${TOP_N}.`}
+                  {rankText}
+                  {targetText}
                 </p>
                 {!me && (
                   <button
@@ -438,7 +515,7 @@ export default function Leaderboard() {
                 <span className="text-right">{mode === "tasks" ? "Lượt hoàn thành" : "Coin kiếm được"}</span>
               </div>
               {items.map((u) => (
-                <Row key={u.id} user={u} mode={mode} mine={u.id === myId} onOpen={openUser} />
+                <Row key={u.id} user={u} mode={mode} target={target} mine={u.id === myId} onOpen={openUser} />
               ))}
             </Card>
           </>
@@ -476,6 +553,10 @@ export default function Leaderboard() {
                 [
                   "Khung thời gian lọc:",
                   " Bạn có thể xem thành tích theo Tuần này, Tuần trước, Tháng này, Tháng trước hoặc Tất cả thời gian. Tuần tính theo 7 ngày gần nhất, tháng tính theo 30 ngày gần nhất.",
+                ],
+                [
+                  "Chỉ tiêu:",
+                  " Mỗi khung thời gian (trừ Tất cả thời gian) có một mức tối thiểu. Người chơi đạt mức này sẽ có nhãn Đạt chỉ tiêu; thanh tiến độ trong thẻ \"Top hiện tại của bạn\" cho biết bạn còn thiếu bao nhiêu.",
                 ],
                 [
                   "Xem trang cá nhân:",
