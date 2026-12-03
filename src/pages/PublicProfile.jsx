@@ -40,6 +40,7 @@ import TopHeader from "../components/TopHeader.jsx";
 import FollowList, { FollowCounts } from "../components/profile/FollowList.jsx";
 import { GH_BTN, GH_INK, GH_LINE, GhTabs } from "../components/profile/GhProfile.jsx";
 import { LbAvatar } from "./Leaderboard.jsx";
+import { CosmeticEffect } from "../components/cosmetics/Cosmetics.jsx";
 
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 const compact = (n) => {
@@ -408,7 +409,7 @@ export default function PublicProfile() {
   const overview = data && (
     <div className="space-y-5 px-4 pt-4">
       {/* ===== Thẻ hồ sơ ===== */}
-      <section className={`${CARD} overflow-hidden`}>
+      <section className={`${CARD} relative overflow-hidden`}>
         {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng */}
         <div className="relative h-28 bg-slate-200 dark:bg-zinc-800">
           {d.cover_url && (
@@ -514,6 +515,8 @@ export default function PublicProfile() {
             </InfoRow>
           </div>
         </div>
+        {/* hiệu ứng hồ sơ đang dùng: giống hệt phần "Xem trước" ở trang Tùy chỉnh hồ sơ */}
+        <CosmeticEffect userId={userId} count={16} />
       </section>
 
       {/* ===== Chỉ số hoạt động ===== */}
