@@ -1,11 +1,11 @@
-// src/components/PageNoticePopup.jsx — popup "Thông báo" riêng cho từng trang (admin viết ở Admin → Thông báo trang)
+// src/components/PageNoticePopup.jsx — popup "Thông báo" riêng cho từng trang (admin viết ở Admin → Thông báo theo trang)
 // - Gắn 1 lần trong App.jsx; tự lấy thông báo đang bật của trang hiện tại (bảng page_notices), thông báo "all" hiện ở mọi trang.
-// - "Đã hiểu" / nút X: không hiện lại trong phiên này (mở lại tab/app mới sẽ hiện lại). "Tắt trong hôm nay": ẩn đến hết ngày (giờ Việt Nam).
+// - "Đã hiểu" / nút X / chạm ra ngoài: không hiện lại trong phiên này. "Tắt trong hôm nay": ẩn đến hết ngày (giờ Việt Nam).
 // - Admin sửa nội dung thì thông báo hiện lại cho mọi người (việc đã hiểu gắn theo lần sửa cuối).
-// - Không dùng backdrop-blur (nặng trên điện thoại).
+// - Giao diện: thẻ trắng gọn, tông xanh giống các popup khác của web; mobile hiện sát đáy như bottom sheet. Không dùng backdrop-blur (nặng trên điện thoại).
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Calendar, Megaphone, X } from "lucide-react";
+import { Megaphone, X } from "lucide-react";
 import { supabase } from "../lib/supabaseClient.js";
 import { isNoticeHidden, pageKeyOf } from "../lib/noticePages.js";
 
@@ -67,70 +67,70 @@ export default function PageNoticePopup() {
     setNotice(null);
   };
 
-  // khóa cuộn trang nền + đóng bằng phím Esc khi popup đang mở
+  // đóng bằng phím Esc khi popup đang mở
   useEffect(() => {
     if (!notice) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const onKey = (e) => {
       if (e.key === "Escape") close();
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [notice, close]);
 
   if (!notice) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 px-4"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/45 px-3 pb-[max(env(safe-area-inset-bottom),12px)] sm:items-center sm:pb-3"
       role="dialog"
       aria-modal="true"
       aria-label={notice.title}
       onClick={close}
     >
       <div
-        className="relative w-full max-w-md rounded-[28px] border border-yellow-400/40 bg-[#111214] p-5 text-white"
+        className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Đóng"
-          className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white active:scale-95"
-        >
-          <X size={20} />
-        </button>
+        <div className="h-1 bg-gradient-to-r from-sky-400 to-blue-600" />
 
-        <div className="flex items-center gap-3 pr-12">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-yellow-400/40 bg-yellow-400/10 text-yellow-300">
-            <Megaphone size={22} />
-          </span>
-          <h2 className="min-w-0 break-words text-[21px] font-extrabold leading-tight">{notice.title}</h2>
-        </div>
+        <div className="px-4 pb-3 pt-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-50 text-blue-600">
+              <Megaphone size={16} />
+            </span>
+            <h2 className="min-w-0 flex-1 break-words text-[16px] font-bold leading-snug text-slate-900">
+              {notice.title}
+            </h2>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Đóng"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 active:bg-slate-100"
+            >
+              <X size={18} />
+            </button>
+          </div>
 
-        <div className="mt-4 max-h-[45vh] overflow-y-auto rounded-2xl border border-white/10 bg-black/40 px-4 py-3.5">
-          <p className="whitespace-pre-line break-words text-[16px] leading-7 text-zinc-100">{notice.body}</p>
-        </div>
+          <p className="mt-2.5 max-h-[40vh] overflow-y-auto whitespace-pre-line break-words text-[14px] leading-6 text-slate-600">
+            {notice.body}
+          </p>
 
-        <div className="mt-4 grid grid-cols-[1fr_auto] gap-3">
-          <button
-            type="button"
-            onClick={hideToday}
-            className="flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-[15px] font-semibold text-zinc-300 active:scale-[0.98]"
-          >
-            <Calendar size={17} /> Tắt trong hôm nay
-          </button>
-          <button
-            type="button"
-            onClick={close}
-            className="rounded-2xl bg-yellow-300 px-7 py-3 text-[16px] font-extrabold text-slate-900 active:scale-[0.98]"
-          >
-            Đã hiểu
-          </button>
+          <div className="mt-3.5 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={hideToday}
+              className="py-2 text-[13px] font-medium text-slate-400 active:text-slate-600"
+            >
+              Tắt trong hôm nay
+            </button>
+            <button
+              type="button"
+              onClick={close}
+              className="rounded-full bg-gradient-to-r from-sky-400 to-blue-600 px-6 py-2 text-[14px] font-bold text-white shadow-sm shadow-sky-500/30 active:scale-95"
+            >
+              Đã hiểu
+            </button>
+          </div>
         </div>
       </div>
     </div>
