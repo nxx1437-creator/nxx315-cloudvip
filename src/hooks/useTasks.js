@@ -32,6 +32,7 @@ export default function useTasks(userId) {
 
       const timesMap = {}; // task_id -> [thời điểm hoàn thành, tăng dần]
       const doneEver = new Set(); // task_id đã từng hoàn thành (dùng cho nhiệm vụ chỉ làm 1 lần)
+      const pendingReview = new Set(); // task_id đang có lượt chờ admin duyệt
       let completed = 0;
 
       if (userId) {
@@ -57,6 +58,18 @@ export default function useTasks(userId) {
             (timesMap[c.task_id] = timesMap[c.task_id] || []).push(c.completed_at);
             completed += 1;
           });
+
+        // Lượt đang chờ admin duyệt: chỉ để hiện ghi chú trên thẻ nhiệm vụ, lỗi thì bỏ qua
+        try {
+          const { data: pendRows } = await supabase
+            .from("task_tokens")
+            .select("task_id")
+            .eq("user_id", userId)
+            .eq("status", "pending_review");
+          (pendRows || []).forEach((r) => pendingReview.add(r.task_id));
+        } catch {
+          /* bỏ qua */
+        }
 
         // Tính streak (chuỗi ngày liên tiếp)
         const uniqueDays = new Set(
@@ -117,6 +130,7 @@ export default function useTasks(userId) {
           completedToday: done, // = số lượt trong 24 giờ qua
           remainingToday: remaining,
           nextRefillAt,
+          pendingReview: pendingReview.has(t.id),
         };
       });
 
@@ -137,4 +151,4 @@ export default function useTasks(userId) {
   }, [reload]);
 
   return { tasks, loading, completedToday, reload };
-                  }
+}

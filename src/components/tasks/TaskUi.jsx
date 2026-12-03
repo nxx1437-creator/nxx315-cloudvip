@@ -124,6 +124,11 @@ export function MainTaskCard({ task, boosted, starting, blocked, busy, onStart, 
             <p className="mt-0.5 text-[14px] text-slate-500">
               {en ? "Complete to earn coins" : "Hoàn thành nhận thưởng"}
             </p>
+            {task.pendingReview && (
+              <p className="mt-0.5 text-[13px] font-semibold text-amber-600">
+                {en ? "Waiting for admin review" : "Đang chờ admin duyệt"}
+              </p>
+            )}
             {task.provider === "TASKDAILY" && (
               <p className="mt-0.5 text-[13px] font-semibold text-amber-600">{t("tk.taskdailyNote")}</p>
             )}
@@ -183,7 +188,7 @@ export function MainTaskCard({ task, boosted, starting, blocked, busy, onStart, 
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
           <div
-            className="h-full rounded-full bg-emerald-500 transition-all"
+            className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -192,7 +197,7 @@ export function MainTaskCard({ task, boosted, starting, blocked, busy, onStart, 
           type="button"
           onClick={() => onStart(task)}
           disabled={done || starting || blocked || busy}
-          className="mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-[16px] font-extrabold text-white shadow-sm shadow-emerald-600/25 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-[16px] font-extrabold text-white shadow-md shadow-emerald-500/30 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {starting ? <Loader2 size={18} className="animate-spin" /> : <Link2 size={18} />}
           {label}
