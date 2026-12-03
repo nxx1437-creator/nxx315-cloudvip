@@ -21,13 +21,12 @@ import IpBlockedScreen from "../components/tasks/IpBlockedScreen.jsx";
 import TaskvnFrame from "../components/tasks/TaskvnFrame.jsx";
 import { EmptyState } from "../components/tasks/TaskParts.jsx";
 import {
-  Pill,
+  TCard,
   SectionTitle,
   FilterChip,
   MainTaskCard,
   TaskSkeleton,
 } from "../components/tasks/TaskUi.jsx";
-import { DCard } from "../components/home/HomeStatsParts.jsx";
 import { supabase } from "../lib/supabaseClient.js";
 import {
   SUPABASE_URL,
@@ -489,25 +488,25 @@ export default function Tasks() {
     <div className="relative min-h-screen bg-[#f3f6fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white">
       {toast && (
         <div
-          className={`fixed left-1/2 top-4 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl ${
+          className={`fixed left-1/2 top-4 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-center gap-2.5 rounded-xl border px-3.5 py-2.5 shadow-xl ${
             toast.type === "error"
               ? "border-rose-200 bg-white text-rose-700 dark:border-rose-500/40 dark:bg-[#12161d] dark:text-rose-300"
               : "border-emerald-200 bg-white text-emerald-700 dark:border-emerald-500/40 dark:bg-[#12161d] dark:text-emerald-300"
           }`}
         >
-          {toast.type === "error" ? <XCircle size={19} /> : <CheckCircle2 size={19} />}
-          <p className="text-sm font-semibold">{toast.message}</p>
+          {toast.type === "error" ? <XCircle size={18} /> : <CheckCircle2 size={18} />}
+          <p className="text-[13px] font-semibold">{toast.message}</p>
         </div>
       )}
 
       {readyLink && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 px-4 pb-6 backdrop-blur-sm sm:items-center">
-          <div className="w-full max-w-sm rounded-[2rem] bg-white p-6 text-center shadow-2xl dark:bg-[#0d1117] dark:text-white">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-500/10">
-              <CheckCircle2 size={28} className="text-emerald-500" />
+          <div className="w-full max-w-sm rounded-3xl bg-white p-5 text-center shadow-2xl dark:bg-[#0d1117] dark:text-white">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-500/10">
+              <CheckCircle2 size={24} className="text-emerald-500" />
             </div>
-            <h3 className="mt-4 text-lg font-bold">Nhiệm vụ đã sẵn sàng</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+            <h3 className="mt-3 text-[17px] font-bold">Nhiệm vụ đã sẵn sàng</h3>
+            <p className="mt-1.5 text-[13.5px] leading-6 text-slate-500 dark:text-slate-400">
               Trình duyệt đã chặn tự mở tab mới. Bấm nút bên dưới để mở nhiệm vụ{" "}
               {readyLink.task?.provider || ""}.
             </p>
@@ -521,13 +520,13 @@ export default function Tasks() {
                   reload();
                 }, 800);
               }}
-              className="mt-5 block rounded-full bg-gradient-to-r from-rose-500 to-orange-500 py-3 text-[15px] font-bold text-white"
+              className="mt-4 block rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 py-2.5 text-[14px] font-bold text-white"
             >
               Mở nhiệm vụ
             </a>
             <button
               onClick={() => setReadyLink(null)}
-              className="mt-2 w-full rounded-full py-3 text-[14px] font-semibold text-slate-500 dark:text-slate-400"
+              className="mt-1.5 w-full rounded-xl py-2.5 text-[13px] font-semibold text-slate-500 dark:text-slate-400"
             >
               Đóng
             </button>
@@ -537,14 +536,14 @@ export default function Tasks() {
 
       {isLoading && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 px-6 backdrop-blur-sm">
-          <div className="w-full max-w-xs rounded-[2rem] bg-white p-6 text-center shadow-2xl dark:bg-[#0d1117] dark:text-white">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 dark:bg-orange-500/10">
-              <Loader2 size={26} className="animate-spin text-orange-500" />
+          <div className="w-full max-w-xs rounded-3xl bg-white p-5 text-center shadow-2xl dark:bg-[#0d1117] dark:text-white">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 dark:bg-orange-500/10">
+              <Loader2 size={24} className="animate-spin text-orange-500" />
             </div>
-            <h3 className="mt-4 text-base font-bold">
+            <h3 className="mt-3 text-[15px] font-bold">
               {slowNotice ? "Đang chậm hơn bình thường…" : t("tk.m.creating")}
             </h3>
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1.5 text-[13px] text-slate-500 dark:text-slate-400">
               {slowNotice
                 ? "Nhà cung cấp đang tạo link hơi lâu, bạn đợi thêm chút nhé. Quá 25 giây mình sẽ báo để bạn thử lại."
                 : t("tk.m.creatingSub")}
@@ -552,7 +551,7 @@ export default function Tasks() {
             {slowNotice && (
               <button
                 onClick={handleCancelStart}
-                className="mt-4 w-full rounded-full border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 dark:border-white/15 dark:text-slate-300"
+                className="mt-3 w-full rounded-xl border border-slate-200 py-2 text-[13px] font-semibold text-slate-600 dark:border-white/15 dark:text-slate-300"
               >
                 Hủy
               </button>
@@ -563,47 +562,54 @@ export default function Tasks() {
 
       <TopHeader />
 
-      <main className="relative mx-auto max-w-md space-y-3 px-3.5 py-3 md:max-w-3xl">
+      <main className="relative mx-auto max-w-md space-y-2.5 px-3 py-2.5 md:max-w-3xl">
         {/* ===== Đầu trang ===== */}
-        <div>
-          <h1 className="text-[34px] font-black leading-[1.1] tracking-tight">
-            {L("Nhiệm vụ hàng ngày", "Daily tasks")}
-          </h1>
-          <div className="mt-3 inline-flex rounded-full border border-amber-400/50 bg-amber-400/10 px-4 py-2 text-[17px] font-extrabold text-amber-700 dark:text-amber-300">
-            {L("Tổng", "Total")}: {tasks.length} {L("nhiệm vụ", "tasks")}
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-[22px] font-extrabold leading-tight tracking-tight">
+              {L("Nhiệm vụ hàng ngày", "Daily tasks")}
+            </h1>
+            <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
+              {L("Hoàn thành nhiệm vụ và nhận xu", "Complete tasks and earn coins")} · {tasks.length}{" "}
+              {L("nhiệm vụ", "tasks")}
+            </p>
           </div>
-          <p className="mt-2.5 text-[16px] text-slate-500 dark:text-slate-400">
-            {L("Hoàn thành nhiệm vụ và nhận xu", "Complete tasks and earn coins")}
-          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/tasks/history")}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold transition active:scale-95 dark:border-white/10 dark:bg-[#0d1117]"
+          >
+            <History size={15} />
+            {L("Lịch sử", "History")}
+          </button>
         </div>
 
-        <Pill tone="amber">
-          {L("Tổng có thể kiếm", "You can still earn")}:{" "}
-          <b className="text-amber-600 dark:text-amber-300">{fmt(potentialCoins)} xu</b>{" "}
-          <span className="text-[14px] opacity-80">(≈ {fmt(potentialCoins)}đ)</span>
-        </Pill>
-        <Pill>
-          {L("Hôm nay", "Today")}:{" "}
-          <b className="text-emerald-600 dark:text-emerald-400">
-            {fmt(profile.tasks_completed_today || 0)} {L("nhiệm vụ", "tasks")}
-          </b>{" "}
-          <span className="text-[14px] text-slate-500 dark:text-slate-400">
-            (+{fmt(profile.coins_earned_today || 0)} xu)
-          </span>
-        </Pill>
-
-        <button
-          type="button"
-          onClick={() => navigate("/tasks/history")}
-          className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-slate-200 bg-white py-4 text-[18px] font-bold text-slate-900 transition active:scale-[0.98] dark:border-white/10 dark:bg-[#0d1117] dark:text-white"
-        >
-          <History size={20} />
-          {L("Lịch sử vượt link", "Task history")}
-        </button>
+        {/* Thống kê gọn trong một thẻ */}
+        <TCard className="grid grid-cols-2 divide-x divide-slate-200 dark:divide-white/10">
+          <div className="px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {L("Có thể kiếm", "Can earn")}
+            </p>
+            <p className="mt-0.5 text-[17px] font-extrabold leading-tight text-amber-600 dark:text-amber-300">
+              {fmt(potentialCoins)} <span className="text-[12px] font-semibold opacity-70">xu</span>
+            </p>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {L("Hôm nay", "Today")}
+            </p>
+            <p className="mt-0.5 text-[17px] font-extrabold leading-tight text-emerald-600 dark:text-emerald-400">
+              {fmt(profile.tasks_completed_today || 0)}{" "}
+              <span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">
+                {L("NV", "tasks")} · +{fmt(profile.coins_earned_today || 0)} xu
+              </span>
+            </p>
+          </div>
+        </TCard>
 
         {(isAdmin || profile.risk_score > 0) && (
           <div
-            className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+            className={`rounded-xl px-3 py-1.5 text-[12px] font-semibold ${
               isAdmin
                 ? "bg-purple-100 text-purple-700"
                 : isBlocked
@@ -620,36 +626,36 @@ export default function Tasks() {
         )}
 
         {userLevel && userLevel.task_bonus > 0 && (
-          <DCard className="flex items-center gap-3 border-amber-400/40 p-4">
-            <TrendingUp size={22} className="shrink-0 text-amber-500" />
-            <p className="text-[15px] font-bold text-amber-700 dark:text-amber-300">
+          <TCard className="flex items-center gap-2.5 border-amber-400/40 px-3 py-2">
+            <TrendingUp size={17} className="shrink-0 text-amber-500" />
+            <p className="text-[12.5px] font-bold text-amber-700 dark:text-amber-300">
               {t("tk.levelBonus", {
                 level: userLevel.level,
                 pct: userLevel.task_bonus,
               })}
             </p>
-          </DCard>
+          </TCard>
         )}
 
         {isBlocked && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center dark:border-rose-500/30 dark:bg-rose-500/10">
-            <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-center dark:border-rose-500/30 dark:bg-rose-500/10">
+            <p className="text-[13px] font-semibold text-rose-700 dark:text-rose-300">
               {t("tk.lockedTitle")}
             </p>
-            <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{t("tk.lockedSub")}</p>
+            <p className="mt-0.5 text-[12px] text-rose-600 dark:text-rose-400">{t("tk.lockedSub")}</p>
           </div>
         )}
 
-        <DCard className="p-4 text-[16px] leading-7">
+        <p className="px-1 text-[12px] leading-5 text-slate-500 dark:text-slate-400">
           <b className="text-amber-600 dark:text-amber-300">{L("Lưu ý", "Note")}:</b>{" "}
           {L(
-            'Nhấn "Nhận link" → Mở link và hoàn thành → Hệ thống sẽ ghi nhận xu tự động. (Tỷ giá: 1 xu = 1đ)',
-            'Tap "Get link" → open the link and finish → coins are credited automatically. (Rate: 1 coin = 1 VND)'
+            'Nhấn "Nhận link" → mở link và hoàn thành → xu được cộng tự động. (1 xu = 1đ)',
+            'Tap "Get link" → open the link and finish → coins are credited automatically. (1 coin = 1 VND)'
           )}
-        </DCard>
+        </p>
 
         {/* ===== Bộ lọc ===== */}
-        <div className="-mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1">
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5">
           <FilterChip
             active={filter === "all"}
             onClick={() => setFilter("all")}
@@ -685,35 +691,37 @@ export default function Tasks() {
 
         {showMain && (
           <>
-            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-white/10 dark:bg-[#0d1117]">
-              <Search size={18} className="shrink-0 text-slate-400" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={L("Tìm kiếm nhiệm vụ...", "Search tasks...")}
-                className="w-full bg-transparent text-[16px] outline-none placeholder:text-slate-400"
-              />
+            <div className="flex gap-2">
+              <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 dark:border-white/10 dark:bg-[#0d1117]">
+                <Search size={16} className="shrink-0 text-slate-400" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={L("Tìm nhiệm vụ...", "Search tasks...")}
+                  className="w-full bg-transparent text-[14px] outline-none placeholder:text-slate-400"
+                />
+              </div>
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                className="h-10 w-[124px] shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 text-[13px] font-semibold outline-none dark:border-white/10 dark:bg-[#0d1117] dark:text-white"
+              >
+                <option value="default">{L("Mặc định", "Default")}</option>
+                <option value="reward">{L("Thưởng cao", "Top reward")}</option>
+                <option value="left">{L("Nhiều lượt", "Most runs")}</option>
+              </select>
             </div>
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-              className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-[16px] font-semibold outline-none dark:border-white/10 dark:bg-[#0d1117] dark:text-white"
-            >
-              <option value="default">{L("Mặc định", "Default")}</option>
-              <option value="reward">{L("Thưởng cao nhất", "Highest reward")}</option>
-              <option value="left">{L("Còn nhiều lượt nhất", "Most runs left")}</option>
-            </select>
 
             {checkingIp && (
-              <p className="flex items-center gap-1.5 text-[12px] text-slate-400">
-                <Loader2 size={12} className="animate-spin" /> {t("tk.checking")}
+              <p className="flex items-center gap-1.5 text-[11.5px] text-slate-400">
+                <Loader2 size={11} className="animate-spin" /> {t("tk.checking")}
               </p>
             )}
 
             <SectionTitle>{L("Nhiệm vụ chính", "Main tasks")}</SectionTitle>
 
             {loading && (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <TaskSkeleton key={i} />
                 ))}
@@ -725,7 +733,7 @@ export default function Tasks() {
             )}
 
             {!loading && filteredTasks.length > 0 && (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                 {filteredTasks.map((task) => (
                   <MainTaskCard
                     key={task.id}
@@ -743,7 +751,7 @@ export default function Tasks() {
             )}
 
             {/* Link rút gọn Layma (phục vụ xác minh nguồn) — xóa khối này khi Layma đã duyệt xong */}
-            <p className="px-2 pt-2 text-center text-[12px] text-slate-400">
+            <p className="px-2 pt-1 text-center text-[11.5px] text-slate-400">
               Link rút gọn Layma:{" "}
               <a
                 href="https://layma.net/9jaKc8473"
@@ -762,12 +770,12 @@ export default function Tasks() {
           <>
             <SectionTitle>{L("Nhiệm vụ Offerwall", "Offerwall tasks")}</SectionTitle>
             {user?.id && !isBlocked && (
-              <DCard className="p-3">
+              <TCard className="p-2.5">
                 {offerShown ? (
                   <TaskvnFrame userId={user.id} />
                 ) : (
-                  <div className="px-2 py-3 text-center">
-                    <p className="text-[15px] text-slate-500 dark:text-slate-400">
+                  <div className="px-1.5 py-2 text-center">
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
                       {L(
                         "Nhiệm vụ vượt link và quảng cáo từ Taskvn. Xu được cộng tự động.",
                         "Link and ad tasks from Taskvn. Coins are credited automatically."
@@ -776,13 +784,13 @@ export default function Tasks() {
                     <button
                       type="button"
                       onClick={() => setOfferOpen(true)}
-                      className="mt-3 w-full rounded-2xl bg-yellow-400 py-3.5 text-[17px] font-extrabold text-slate-900 transition active:scale-[0.98]"
+                      className="mt-2.5 h-10 w-full rounded-xl bg-yellow-400 text-[14px] font-bold text-slate-900 transition active:scale-[0.98]"
                     >
                       {L("Xem nhiệm vụ Offerwall", "View offerwall tasks")}
                     </button>
                   </div>
                 )}
-              </DCard>
+              </TCard>
             )}
           </>
         )}
