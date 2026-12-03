@@ -273,6 +273,7 @@ export default function Tasks() {
     (s, x) => s + x.remainingToday * getBoostedReward(x.reward_coins || 0).finalReward,
     0
   );
+  const runsLeft = tasks.reduce((s, x) => s + (x.remainingToday || 0), 0);
   const hotCount = tasks.filter((x) => x.is_hot).length;
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
   const levelBonus = userLevel?.task_bonus || 0;
@@ -489,6 +490,16 @@ export default function Tasks() {
 
   return (
     <div className="relative min-h-screen bg-[#f8fafc] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#0b1120] dark:text-white">
+      {/* Vầng sáng mềm ở đầu trang (chỉ hiện ở giao diện Đen) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 hidden h-[440px] dark:block"
+        style={{
+          background:
+            "radial-gradient(420px 260px at 12% 0, rgba(16,185,129,0.16), transparent 70%), radial-gradient(380px 240px at 92% 120px, rgba(245,158,11,0.10), transparent 70%)",
+        }}
+      />
+
       {toast && (
         <div
           className={`fixed left-1/2 top-4 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl ${
@@ -584,13 +595,17 @@ export default function Tasks() {
           <b className="text-amber-600">{fmt(potentialCoins)} xu</b>{" "}
           <span className="text-[13px] text-slate-500">(≈ {fmt(potentialCoins)}đ)</span>
         </Pill>
-        <Pill>
-          {L("Hôm nay", "Today")}:{" "}
-          <b className="text-emerald-600">
-            {fmt(profile.tasks_completed_today || 0)} {L("nhiệm vụ", "tasks")}
-          </b>{" "}
-          <span className="text-[13px] text-slate-500">(+{fmt(profile.coins_earned_today || 0)} xu)</span>
-        </Pill>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Pill>
+            {L("Hôm nay", "Today")}:{" "}
+            <b className="text-emerald-600">+{fmt(profile.coins_earned_today || 0)} xu</b>
+          </Pill>
+          <Pill>
+            {L("Còn lại", "Left")}:{" "}
+            <b className="text-sky-600">{fmt(runsLeft)}</b>{" "}
+            <span className="text-[13px] text-slate-500">{L("lượt", "runs")}</span>
+          </Pill>
+        </div>
 
         <button
           type="button"
