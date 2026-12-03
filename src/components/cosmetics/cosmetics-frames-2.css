@@ -1,0 +1,21 @@
+/* 4 khung avatar mới (ảnh trong bucket game_logos). Cách căn: lỗ tròn của khung được ánh xạ vào ô avatar
+   (lỗ nhỏ hơn avatar ~3% để mép avatar chui nhẹ dưới viền khung, không hở). Số liệu đo trên ảnh gốc.
+   Ô avatar = 100%; left/top/width/height tính theo % ô avatar. */
+
+/* Sweet Kitty Heart (484x479): lỗ tròn tâm (260,239.5), đường kính 289 */
+.cx-frame-img[src*="Kitty"]{inset:auto;left:-37.27%;top:-30.39%;width:162.45%;height:160.77%}
+
+/* Dark Victorian Rose (735x680): lỗ tâm (357,352.5), đường kính 465 */
+.cx-frame-img[src*="Victorian"]{inset:auto;left:-24.47%;top:-23.53%;width:153.32%;height:141.85%}
+
+/* Fluffy Bunny (734x734): lỗ tâm (354,354), đường kính 415; tai thỏ phủ lên đỉnh đầu avatar.
+   Tên file có chữ "Bunny" nên dính luật của Bunny Hug Frame trong cosmetics.css (thu nhỏ avatar 62%) -> gỡ ở đây. */
+.cx-frame-img[src*="Fluffy"]{inset:auto;left:-32.74%;top:-32.74%;width:171.56%;height:171.56%}
+:has(> .cx-frame-img[src*="Fluffy"]) img:not(.cx-frame-img){transform:none!important;box-shadow:none!important}
+
+/* Coquette Bow (736x688): ruột trái tim hồng ĐẶC (không xuyên thấu) nên avatar phải nằm TRÊN khung, như SkullPile.
+   Avatar tròn lấp vào hình tròn nội tiếp của trái tim: tâm (367,377), đường kính 420. */
+.cx-frame-img[src*="Coquette"]{inset:auto;left:-37.38%;top:-39.76%;width:175.24%;height:163.81%;z-index:0}
+:has(> .cx-frame-img[src*="Coquette"]){background:transparent!important;box-shadow:none!important}
+:has(> .cx-frame-img[src*="Coquette"])>:is(.cx-img,img:not(.cx-frame-img)){position:relative;z-index:1;box-shadow:none!important}
+:has(> .cx-frame-img[src*="Coquette"])>span.absolute{z-index:2}

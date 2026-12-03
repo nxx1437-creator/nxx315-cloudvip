@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabaseClient.js";
 import "./cosmetics.css";
+import "./cosmetics-frames-2.css";
 
 const cache = new Map(); // userId -> hàng cosmetics | null
 const pending = new Set();
