@@ -1,13 +1,13 @@
 // src/pages/PublicProfile.jsx — hồ sơ của người khác: /u/:userId
 // Giao diện "Hồ sơ thành tích" (bản mỏng): tiêu đề + tìm người dùng → thẻ hồ sơ →
 // Chỉ số hoạt động → Phân bổ thu nhập → Bộ sưu tập huy hiệu.
+// THẺ HỒ SƠ nằm ở components/profile/ProfileCard.jsx — DÙNG CHUNG với trang cá nhân của chính mình (ProfileDetailScreen.jsx),
+// nên muốn đổi giao diện thẻ thì sửa bên đó (hai bên sẽ luôn giống nhau).
 // Nền có 2 chế độ TRẮNG / ĐEN theo chế độ giao diện của web (useTheme); có nút mặt trời/mặt trăng ngay trên trang để đổi nhanh.
 // ID của người dùng = @username (vd @DucPhuc), không phải UUID. Tìm kiếm hiện danh sách thả xuống ngay dưới ô tìm.
 // Nút "Tìm" luôn giữ nguyên chữ "Tìm" (không đổi thành "…" khi đang tìm) và dùng màu chủ đạo của web (accent).
 // Thông báo "Đã copy ID" / "Đã copy liên kết" là thẻ nổi ở trên đầu (icon tick xanh + nội dung + nút X), giống web mẫu.
 // Đầu trang dùng TopHeader bản mặc định (thanh xanh mint), không dùng bản "gh".
-// Thẻ hồ sơ giống web mẫu: avatar to đè lên ảnh bìa, BÊN CẠNH avatar là tên + @username cùng một hàng, nhãn vai trò (Thành viên) ngay dưới tên.
-// Ảnh bìa mờ dần về đúng màu nền thẻ ở mép dưới nên tên không bị ảnh bìa che.
 // Hiệu năng: KHÔNG dùng backdrop-blur / blur toàn màn hình / bóng đổ lớn (rất nặng trên điện thoại).
 // Riêng tư: hiện "Số dư hiện tại" (balance) trừ khi người dùng tắt ở Cài đặt → Quyền riêng tư (profiles.show_balance,
 // server trả balance = null + balance_hidden = true); KHÔNG hiện lịch sử rút tiền.
@@ -39,27 +39,19 @@ import { getBadges } from "../lib/profileBadges.js";
 import TopHeader from "../components/TopHeader.jsx";
 import FollowList, { FollowCounts } from "../components/profile/FollowList.jsx";
 import { GH_BTN, GH_INK, GH_LINE, GhTabs } from "../components/profile/GhProfile.jsx";
+import ProfileCard, {
+  CARD,
+  GOLD,
+  ICON_BOX,
+  INK,
+  MONO,
+  MUTED,
+  OUTLINE_BTN,
+  ProfileInfoRows,
+  compact,
+  fmt,
+} from "../components/profile/ProfileCard.jsx";
 import { LbAvatar } from "./Leaderboard.jsx";
-import { CosmeticEffect } from "../components/cosmetics/Cosmetics.jsx";
-
-const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
-const compact = (n) => {
-  const v = Number(n || 0);
-  if (v >= 1e6) return `${(v / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
-  if (v >= 1e3) return `${(v / 1e3).toFixed(1).replace(/\.0$/, "")}k`;
-  return fmt(v);
-};
-
-// Bảng màu: tối = theo ảnh mẫu (thẻ gần đen, viền trắng 10%, vàng #fde047); sáng = thẻ trắng, viền xám nhạt, vàng đậm hơn cho dễ đọc
-const CARD = "rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#101216]";
-const MUTED = "text-slate-500 dark:text-zinc-400";
-const INK = "text-slate-900 dark:text-white";
-const GOLD = "text-amber-600 dark:text-yellow-300";
-const MONO = "font-mono tabular-nums";
-const ICON_BOX =
-  "flex shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-50 text-amber-600 dark:border-yellow-400/30 dark:bg-yellow-400/[0.06] dark:text-yellow-300";
-const OUTLINE_BTN =
-  "border border-slate-200 bg-slate-50 text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-white";
 
 const INCOME = [
   { key: "tasks", label: "Vượt link", color: "bg-yellow-400" },
@@ -68,22 +60,6 @@ const INCOME = [
   { key: "minigame", label: "Mini game", color: "bg-violet-400" },
   { key: "other", label: "Khác", color: "bg-orange-500" },
 ];
-
-function roleLabel(d) {
-  if (d.role === "admin") return "Quản trị viên";
-  if (d.role === "moderator") return "Điều hành viên";
-  if (d.is_official) return "Chính thức";
-  return "Thành viên";
-}
-
-function InfoRow({ label, children }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
-      <span className={`text-[13.5px] ${MUTED}`}>{label}</span>
-      <span className={`min-w-0 truncate text-right text-[14px] font-semibold ${INK}`}>{children}</span>
-    </div>
-  );
-}
 
 function SectionTitle({ icon: Icon, children, hint }) {
   return (
@@ -300,9 +276,6 @@ export default function PublicProfile() {
   const d = data || {};
   const handle = d.username ? `@${d.username}` : ""; // "ID" của người dùng
   const lifetime = Number(d.lifetime_coins || 0);
-  // số dư hiện tại: server trả null khi người dùng đã tắt trong Quyền riêng tư
-  const balanceHidden = d.balance_hidden === true || d.balance === null || d.balance === undefined;
-  const joinedDays = d.joined_at ? Math.max(0, Math.floor((Date.now() - new Date(d.joined_at).getTime()) / 864e5)) : 0;
   const income = d.income || {};
   const incomeTotal = INCOME.reduce((s, x) => s + Number(income[x.key] || 0), 0);
   const allBadges = data ? getBadges(data) : [];
@@ -408,116 +381,41 @@ export default function PublicProfile() {
 
   const overview = data && (
     <div className="space-y-5 px-4 pt-4">
-      {/* ===== Thẻ hồ sơ ===== */}
-      <section className={`${CARD} relative overflow-hidden`}>
-        {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng */}
-        <div className="relative h-28 bg-slate-200 dark:bg-zinc-800">
-          {d.cover_url && (
-            <img
-              src={d.cover_url}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-              className="h-full w-full object-cover"
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white dark:to-[#101216]" />
-          {/* lớp mờ thêm ở mép dưới: về đúng màu thẻ để tên đứng cạnh avatar luôn dễ đọc */}
-          <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent dark:from-[#101216]" />
+      {/* ===== Thẻ hồ sơ (dùng chung với trang cá nhân của chính mình) ===== */}
+      <ProfileCard userId={userId} d={d}>
+        <div className="mt-3.5 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => copyText(handle || userId, "Đã copy ID:")}
+            className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-semibold active:scale-[0.98] ${OUTLINE_BTN}`}
+          >
+            <Copy size={16} /> Copy ID
+          </button>
+          <button
+            type="button"
+            onClick={share}
+            className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-semibold active:scale-[0.98] ${OUTLINE_BTN}`}
+          >
+            <Share2 size={16} /> Chia sẻ
+          </button>
         </div>
 
-        <div className="px-4 pb-4">
-          {/* giống web mẫu: avatar đè lên ảnh bìa, BÊN CẠNH là tên + @username cùng hàng, nhãn vai trò ngay dưới (relative z-10 để nổi trên ảnh bìa) */}
-          <div className="relative z-10 -mt-10 flex items-start gap-3.5">
-            <LbAvatar
-              src={d.avatar_url}
-              name={d.name}
-              size="h-[80px] w-[80px]"
-              text="text-2xl"
-              ring="ring-[3px] ring-white dark:ring-[#101216]"
-              userId={userId}
-              frameW={4}
-            />
-            <div className="min-w-0 flex-1 pt-[30px]">
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0">
-                <h2 className={`flex min-w-0 max-w-full items-center gap-1.5 text-[21px] font-bold leading-tight ${INK}`}>
-                  <span className="truncate">{d.name}</span>
-                  {d.is_verified === true && <BadgeCheck size={18} className="shrink-0 text-sky-500" />}
-                </h2>
-                {handle && <span className={`min-w-0 max-w-full truncate text-[13px] ${MONO} ${MUTED}`}>{handle}</span>}
-              </div>
-              <span className="mt-1.5 inline-block rounded-full border border-sky-300 bg-sky-50 px-3 py-0.5 text-[12.5px] font-semibold text-sky-700 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-300">
-                {roleLabel(d)}
-              </span>
-            </div>
-          </div>
-
-          {d.headline && <p className="mt-2.5 text-[13.5px] text-slate-600 dark:text-zinc-300">{d.headline}</p>}
-
-          <div className="mt-3.5 grid grid-cols-2 gap-2">
+        {follow && (
+          <div className="mt-3 space-y-3">
+            <FollowCounts followers={follow.followers} following={follow.following} onOpen={openList} />
             <button
               type="button"
-              onClick={() => copyText(handle || userId, "Đã copy ID:")}
-              className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-semibold active:scale-[0.98] ${OUTLINE_BTN}`}
+              onClick={() => applyFollow(!follow.is_following)}
+              disabled={followBusy}
+              className={`${GH_BTN} w-full !transition-none active:!scale-100`}
             >
-              <Copy size={16} /> Copy ID
-            </button>
-            <button
-              type="button"
-              onClick={share}
-              className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-semibold active:scale-[0.98] ${OUTLINE_BTN}`}
-            >
-              <Share2 size={16} /> Chia sẻ
+              {follow.is_following ? "Bỏ theo dõi" : "Theo dõi"}
             </button>
           </div>
+        )}
 
-          {follow && (
-            <div className="mt-3 space-y-3">
-              <FollowCounts followers={follow.followers} following={follow.following} onOpen={openList} />
-              <button
-                type="button"
-                onClick={() => applyFollow(!follow.is_following)}
-                disabled={followBusy}
-                className={`${GH_BTN} w-full !transition-none active:!scale-100`}
-              >
-                {follow.is_following ? "Bỏ theo dõi" : "Theo dõi"}
-              </button>
-            </div>
-          )}
-
-          <div className="mt-3.5 space-y-2">
-            <InfoRow label="Số dư hiện tại">
-              {balanceHidden ? (
-                <span className={`text-[13px] font-medium ${MUTED}`}>Đã ẩn</span>
-              ) : (
-                <span className={`${MONO} ${GOLD}`}>{fmt(d.balance)} Coin</span>
-              )}
-            </InfoRow>
-            <InfoRow label="Tổng coin đã kiếm">
-              <span className={`${MONO} ${GOLD}`}>{fmt(lifetime)} Coin</span>
-            </InfoRow>
-            <InfoRow label="Tham gia">
-              <span className={MONO}>
-                {d.joined_at ? new Date(d.joined_at).toLocaleDateString("vi-VN") : "—"} ({fmt(joinedDays)} ngày)
-              </span>
-            </InfoRow>
-            <InfoRow label="Top Kiếm Coin">
-              <span className={GOLD}>{d.rank_coins ? `#${fmt(d.rank_coins)} toàn server` : "—"}</span>
-            </InfoRow>
-            <InfoRow label="Top Vượt Link">
-              <span className="text-sky-600 dark:text-sky-400">
-                {d.rank_tasks ? `#${fmt(d.rank_tasks)} toàn server` : "—"}
-              </span>
-            </InfoRow>
-          </div>
-        </div>
-        {/* hiệu ứng hồ sơ đang dùng: giống hệt phần "Xem trước" ở trang Tùy chỉnh hồ sơ */}
-        <CosmeticEffect userId={userId} count={16} />
-      </section>
+        <ProfileInfoRows d={d} />
+      </ProfileCard>
 
       {/* ===== Chỉ số hoạt động ===== */}
       <section>
