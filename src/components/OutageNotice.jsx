@@ -5,23 +5,12 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 //   Các thanh menu cố định của web tự trượt lên sát mép trên khi thanh thông báo trôi khỏi màn hình.
 // - Gọn: icon phẳng nhỏ, chữ nhỏ, ít khoảng đệm; sọc đỏ chỉ hiện nhẹ ở bên trái rồi mờ dần.
 // - Hiện sau khi trang tải xong (load + font), có chốt chặn 3 giây để không bao giờ bị mất.
-// - Bấm X: ẩn trên MỌI trang đến hết ngày hôm nay (giờ Việt Nam), sang ngày mới hiện lại. Lưu bằng localStorage.
+// - Không có nút đóng và không lưu gì vào máy: tải lại trang là thanh hiện lại.
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
 // - Tự ẩn sau thời điểm ENDS. Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
 const ZALO_GROUP = "https://zalo.me/g/zej5md2g8dcl5kaiig4u";
-const DISMISS_KEY = "outage_notice_hidden_v2";
 const MAX_WAIT_MS = 3000;
-
-const vnToday = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-
-const readClosed = () => {
-  try {
-    return localStorage.getItem(DISMISS_KEY) === vnToday();
-  } catch {
-    return false;
-  }
-};
 
 // --outage-h   = chiều cao đầy đủ của thanh (đẩy nội dung trang xuống)
 // --outage-vis = phần thanh còn nhìn thấy trên màn hình (đẩy các thanh cố định xuống đúng bằng đó)
@@ -43,47 +32,30 @@ body{padding-top:var(--outage-h,0px)}
   -webkit-mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.45) 16%,transparent 45%);
   mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.45) 16%,transparent 45%);
 }
-.outage-in{position:relative;max-width:1100px;margin:0 auto;padding:8px 8px 8px 12px;display:flex;align-items:flex-start;gap:10px}
+.outage-in{position:relative;max-width:1100px;margin:0 auto;padding:8px 12px;display:flex;align-items:flex-start;gap:10px}
 .outage-ico{flex:none;width:24px;height:24px;margin-top:1px;border-radius:7px;display:grid;place-items:center;background:#dc3a24}
 .outage-body{flex:1;min-width:0}
 .outage-title{margin:0;font-size:13.5px;font-weight:600;line-height:1.3;color:#111827}
 .outage-msg{margin:1px 0 0;font-size:12.5px;line-height:1.4;color:#6b7280}
 .outage-link{color:#111827;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;white-space:nowrap}
 .outage-link:hover{opacity:.7}
-.outage-x{
-  flex:none;width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:#9ca3af;
-  display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s;
-}
-.outage-x:hover{background:rgba(0,0,0,.06);color:#111827}
 html.dark .outage-bar{background:#17120f;border-bottom-color:#4a2a26}
 html.dark .outage-bar::before{
   background:repeating-linear-gradient(135deg,rgba(238,74,51,.13) 0,rgba(238,74,51,.13) 6px,transparent 6px,transparent 12px);
 }
 html.dark .outage-title,html.dark .outage-link{color:#f3f4f6}
 html.dark .outage-msg{color:#a8a29e}
-html.dark .outage-x{color:#a8a29e}
-html.dark .outage-x:hover{background:rgba(255,255,255,.08);color:#f3f4f6}
 @media (prefers-reduced-motion:reduce){.outage-bar{animation:none}}
 `;
 
 export default function OutageNotice() {
   const [active] = useState(() => Date.now() < ENDS);
-  const [closed, setClosed] = useState(readClosed);
   const [ready, setReady] = useState(false);
   const ref = useRef(null);
 
-  // Đồng bộ: đóng ở tab này thì các tab khác cũng ẩn theo
-  useEffect(() => {
-    const onStorage = (e) => {
-      if (e.key === DISMISS_KEY) setClosed(readClosed());
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
   // Chờ trang tải xong (load + font) rồi mới hiện thanh; tối đa chờ MAX_WAIT_MS thì hiện luôn
   useEffect(() => {
-    if (!active || closed) return undefined;
+    if (!active) return undefined;
     let dead = false;
     const timers = [];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -106,9 +78,9 @@ export default function OutageNotice() {
       timers.forEach(clearTimeout);
       window.removeEventListener("load", afterLoad);
     };
-  }, [active, closed]);
+  }, [active]);
 
-  const show = active && !closed && ready;
+  const show = active && ready;
 
   // Đo chiều cao thanh + theo dõi cuộn trang để các thanh cố định trượt lên khi thanh thông báo trôi mất
   useLayoutEffect(() => {
@@ -146,15 +118,6 @@ export default function OutageNotice() {
     };
   }, [show]);
 
-  const close = () => {
-    try {
-      localStorage.setItem(DISMISS_KEY, vnToday());
-    } catch {
-      /* bỏ qua */
-    }
-    setClosed(true);
-  };
-
   if (!show) return null;
 
   return (
@@ -180,12 +143,6 @@ export default function OutageNotice() {
               </a>
             </p>
           </div>
-
-          <button type="button" className="outage-x" onClick={close} aria-label="Đóng thông báo">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
         </div>
       </div>
     </>
