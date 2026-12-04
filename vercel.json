@@ -35,6 +35,15 @@
       ]
     },
     {
+      "source": "/(.*)\\.(jpg|jpeg|png|gif|webp|mp4)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
