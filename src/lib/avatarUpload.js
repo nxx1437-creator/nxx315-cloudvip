@@ -1,4 +1,5 @@
 import { supabase } from "./supabaseClient.js";
+import { compressImage } from "./imageCompress.js";
 
 const MAX_SIZE = 2 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -69,6 +70,8 @@ export async function checkAvatarUploadLimit(userId) {
 
 /**
  * Upload avatar — có giới hạn 2 lần/ngày
+ * Ảnh được thu nhỏ còn 400×400 (cắt vuông giữa) trước khi tải lên → chỉ vài chục KB,
+ * mỗi lần đổi ảnh dùng tên file mới nên cache trình duyệt giữ được 1 năm mà không bị ảnh cũ.
  */
 export async function uploadAvatar(userId, file) {
   // 1. Check limit
@@ -93,13 +96,14 @@ export async function uploadAvatar(userId, file) {
     console.warn("Không xóa được file cũ:", err);
   }
 
-  // 3. Upload file mới
-  const fileName = `${userId}/avatar.jpg`;
+  // 3. Nén ảnh rồi upload file mới (tên mới mỗi lần)
+  const small = await compressImage(file, { maxSide: 400, quality: 0.85, square: true });
+  const fileName = `${userId}/avatar-${Date.now()}.jpg`;
 
   const { error: uploadError } = await supabase.storage
     .from("avatars")
-    .upload(fileName, file, {
-      cacheControl: "3600",
+    .upload(fileName, small, {
+      cacheControl: "31536000",
       upsert: true,
       contentType: "image/jpeg",
     });

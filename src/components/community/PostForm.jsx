@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { Image as ImageIcon, X, Loader2, Send } from "lucide-react";
 import { supabase } from "../../lib/supabaseClient";
 import { createPost, checkCanPost } from "../../lib/community";
+import { compressImage } from "../../lib/imageCompress";
 import useProfile from "../../hooks/useProfile";
 
 export default function PostForm({ onPostCreated }) {
@@ -82,17 +83,20 @@ export default function PostForm({ onPostCreated }) {
         return;
       }
 
-      // 2. Upload ảnh (nếu có)
+      // 2. Upload ảnh (nếu có) — nén còn tối đa 1280px trước khi tải lên để nhẹ băng thông
       let imageUrl = null;
       if (imageFile) {
-        const fileExt = imageFile.name.split(".").pop() || "jpg";
+        const small = await compressImage(imageFile, { maxSide: 1280, quality: 0.82 });
+        const keptOriginal = small === imageFile;
+        const fileExt = keptOriginal ? imageFile.name.split(".").pop() || "jpg" : "jpg";
         const fileName = `${profile.id}/${Date.now()}.${fileExt}`;
 
         const { error: uploadError } = await supabase.storage
           .from("community-images")
-          .upload(fileName, imageFile, {
-            cacheControl: "3600",
+          .upload(fileName, small, {
+            cacheControl: "31536000",
             upsert: false,
+            contentType: keptOriginal ? imageFile.type : "image/jpeg",
           });
 
         if (uploadError) {
@@ -248,4 +252,4 @@ export default function PostForm({ onPostCreated }) {
       </form>
     </div>
   );
-              }
+}
