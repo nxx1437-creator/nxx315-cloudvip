@@ -3,7 +3,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 // Thanh thông báo lỗi hệ thống tạm thời ở trên cùng trang (kiểu thanh cảnh báo của Supabase).
 // - Nằm theo trang: kéo xuống thì thanh trôi lên mất cùng nội dung, không dính cố định.
 //   Các thanh menu cố định của web tự trượt lên sát mép trên khi thanh thông báo trôi khỏi màn hình.
-// - Gọn: icon phẳng nhỏ, chữ nhỏ, ít khoảng đệm; sọc đỏ chỉ hiện nhẹ ở bên trái rồi mờ dần.
+// - Phông chữ Plus Jakarta Sans (hình học, mềm, có đủ dấu tiếng Việt) giống cảm giác chữ của Supabase;
+//   tải sớm ngay khi web khởi động, thanh chỉ hiện khi chữ đã sẵn sàng nên không bị nháy đổi phông.
 // - Hiện sau khi trang tải xong (load + font), có chốt chặn 3 giây để không bao giờ bị mất.
 // - Không có nút đóng và không lưu gì vào máy: tải lại trang là thanh hiện lại.
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
@@ -11,6 +12,31 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
 const ZALO_GROUP = "https://zalo.me/g/zej5md2g8dcl5kaiig4u";
 const MAX_WAIT_MS = 3000;
+const FONT_HREF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap";
+
+// Tải phông 1 lần, trả về promise xong khi chữ tiếng Việt đã dùng được (hoặc lỗi thì bỏ qua)
+let fontP = null;
+function ensureFont() {
+  if (fontP) return fontP;
+  fontP = new Promise((resolve) => {
+    if (typeof document === "undefined") return resolve();
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = FONT_HREF;
+    l.onload = () => resolve();
+    l.onerror = () => resolve();
+    document.head.appendChild(l);
+  }).then(() => {
+    const f = typeof document !== "undefined" ? document.fonts : null;
+    if (!f || !f.load) return undefined;
+    return Promise.all([
+      f.load('500 14px "Plus Jakarta Sans"', "Hệ thống đang gặp lỗi nghiêm trọng"),
+      f.load('400 13px "Plus Jakarta Sans"', "Đăng nhập và nhiệm vụ tạm chưa dùng được"),
+    ]).catch(() => {});
+  });
+  return fontP;
+}
+if (typeof window !== "undefined") ensureFont(); // bắt đầu tải ngay khi file này được nạp
 
 // --outage-h   = chiều cao đầy đủ của thanh (đẩy nội dung trang xuống)
 // --outage-vis = phần thanh còn nhìn thấy trên màn hình (đẩy các thanh cố định xuống đúng bằng đó)
@@ -23,21 +49,22 @@ body{padding-top:var(--outage-h,0px)}
   position:absolute;top:0;left:0;right:0;z-index:2147483000;box-sizing:border-box;overflow:hidden;
   background:#fff;
   border-bottom:1px solid #f1d4d0;
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  font-family:"Plus Jakarta Sans","Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-synthesis:none;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   animation:outageIn .4s ease-out both;
 }
 .outage-bar::before{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(135deg,rgba(220,58,36,.09) 0,rgba(220,58,36,.09) 6px,transparent 6px,transparent 12px);
+  background:repeating-linear-gradient(135deg,rgba(220,58,36,.07) 0,rgba(220,58,36,.07) 6px,transparent 6px,transparent 12px);
   -webkit-mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.45) 16%,transparent 45%);
   mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.45) 16%,transparent 45%);
 }
-.outage-in{position:relative;max-width:1100px;margin:0 auto;padding:8px 12px;display:flex;align-items:flex-start;gap:10px}
+.outage-in{position:relative;max-width:1100px;margin:0 auto;padding:9px 12px;display:flex;align-items:flex-start;gap:11px}
 .outage-ico{flex:none;width:24px;height:24px;margin-top:1px;border-radius:7px;display:grid;place-items:center;background:#dc3a24}
 .outage-body{flex:1;min-width:0}
-.outage-title{margin:0;font-size:13.5px;font-weight:600;line-height:1.3;color:#111827}
-.outage-msg{margin:1px 0 0;font-size:12.5px;line-height:1.4;color:#6b7280}
-.outage-link{color:#111827;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;white-space:nowrap}
+.outage-title{margin:0;font-size:14px;font-weight:500;line-height:1.35;letter-spacing:0;color:#1c1c1c}
+.outage-msg{margin:2px 0 0;font-size:12.5px;font-weight:400;line-height:1.5;letter-spacing:0;color:#6b6b6b}
+.outage-link{color:#1c1c1c;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;white-space:nowrap}
 .outage-link:hover{opacity:.7}
 html.dark .outage-bar{background:#17120f;border-bottom-color:#4a2a26}
 html.dark .outage-bar::before{
@@ -65,8 +92,7 @@ export default function OutageNotice() {
     const afterLoad = () => {
       const go = () => later(reveal, 250);
       const f = typeof document !== "undefined" ? document.fonts : null;
-      if (f && f.ready) f.ready.then(go, go);
-      else go();
+      Promise.all([ensureFont(), f && f.ready]).then(go, go);
     };
 
     later(reveal, MAX_WAIT_MS); // chốt chặn: không bao giờ bị mất thanh
