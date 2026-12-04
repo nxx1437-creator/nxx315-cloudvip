@@ -2,6 +2,7 @@ import "./lib/appTheme.js"; // áp dụng giao diện trắng/đen ngay khi tả
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
+import OutageNotice from "./components/OutageNotice.jsx";
 import "./index.css";
 import "./styles/darkModeExtra.css";
 import "./styles/darkSkeleton.css";
@@ -49,6 +50,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ErrorBoundary>
       <App />
+      <OutageNotice />
     </ErrorBoundary>
   </React.StrictMode>
 );
