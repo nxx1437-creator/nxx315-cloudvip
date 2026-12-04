@@ -1,12 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // Thanh thông báo lỗi hệ thống tạm thời, cố định ở trên cùng mọi trang (kiểu thanh cảnh báo của Supabase).
-// - CHỈ hiện sau khi trang đã tải xong (sự kiện load + font) rồi mới trượt xuống nhẹ nhàng.
+// - Hiện sau khi trang tải xong (sự kiện load + font) rồi mới trượt xuống nhẹ nhàng.
+//   Có "chốt chặn" 3 giây: dù trang tải chưa xong (video/ảnh nặng) thì thanh vẫn hiện, không bao giờ bị mất.
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
 // - Tự ẩn sau thời điểm ENDS. Có nút X để đóng (nhớ trong phiên). Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
 const ZALO_GROUP = "https://zalo.me/g/zej5md2g8dcl5kaiig4u";
 const DISMISS_KEY = "outage_notice_closed_v1";
+const MAX_WAIT_MS = 3000;
 
 const readClosed = () => {
   try {
@@ -69,26 +71,30 @@ export default function OutageNotice() {
   const [ready, setReady] = useState(false);
   const ref = useRef(null);
 
-  // Chờ trang tải xong (load + font) rồi mới hiện thanh
+  // Chờ trang tải xong (load + font) rồi mới hiện thanh; tối đa chờ MAX_WAIT_MS thì hiện luôn
   useEffect(() => {
     if (!active || closed) return undefined;
     let dead = false;
-    let t;
-    const done = () => {
-      if (dead) return;
-      t = setTimeout(() => !dead && setReady(true), 250);
+    const timers = [];
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    const reveal = () => {
+      if (!dead) setReady(true);
     };
-    const waitFonts = () => {
+    const afterLoad = () => {
+      const go = () => later(reveal, 250);
       const f = typeof document !== "undefined" ? document.fonts : null;
-      if (f && f.ready) f.ready.then(done, done);
-      else done();
+      if (f && f.ready) f.ready.then(go, go);
+      else go();
     };
-    if (document.readyState === "complete") waitFonts();
-    else window.addEventListener("load", waitFonts, { once: true });
+
+    later(reveal, MAX_WAIT_MS); // chốt chặn: không bao giờ bị mất thanh
+    if (document.readyState === "complete") afterLoad();
+    else window.addEventListener("load", afterLoad, { once: true });
+
     return () => {
       dead = true;
-      clearTimeout(t);
-      window.removeEventListener("load", waitFonts);
+      timers.forEach(clearTimeout);
+      window.removeEventListener("load", afterLoad);
     };
   }, [active, closed]);
 
