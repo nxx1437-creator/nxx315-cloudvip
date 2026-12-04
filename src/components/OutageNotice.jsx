@@ -3,6 +3,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 // Thanh thông báo lỗi hệ thống tạm thời, cố định ở trên cùng mọi trang (kiểu thanh cảnh báo của Supabase).
 // - Hiện sau khi trang tải xong (sự kiện load + font) rồi mới trượt xuống nhẹ nhàng.
 //   Có "chốt chặn" 3 giây: dù trang tải chưa xong (video/ảnh nặng) thì thanh vẫn hiện, không bao giờ bị mất.
+// - Sọc chéo đỏ chỉ hiện nhẹ ở bên trái rồi mờ dần, phần còn lại nền trắng sạch (giống Supabase).
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
 // - Tự ẩn sau thời điểm ENDS. Có nút X để đóng (nhớ trong phiên). Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
@@ -24,15 +25,21 @@ body{padding-top:var(--outage-h,0px);transition:padding-top .35s cubic-bezier(.2
 .og .nav{top:var(--outage-h,0px)!important}
 @keyframes outageDown{from{opacity:0;transform:translate3d(0,-100%,0)}to{opacity:1;transform:none}}
 .outage-bar{
-  position:fixed;top:0;left:0;right:0;z-index:2147483000;box-sizing:border-box;
-  background-color:#fdf3f1;
-  background-image:repeating-linear-gradient(135deg,#fff 0,#fff 8px,#fdf3f1 8px,#fdf3f1 16px);
+  position:fixed;top:0;left:0;right:0;z-index:2147483000;box-sizing:border-box;overflow:hidden;
+  background:#fff;
   border-bottom:1px solid #f4c7c3;
-  box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 6px 18px -10px rgba(220,58,36,.35);
+  box-shadow:0 6px 18px -10px rgba(220,58,36,.3);
   font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   animation:outageDown .55s cubic-bezier(.22,1,.36,1) both;
 }
-.outage-in{max-width:1100px;margin:0 auto;padding:11px 12px 11px 14px;display:flex;align-items:flex-start;gap:12px}
+/* sọc chéo đỏ nhạt, chỉ đậm ở mép trái rồi mờ hẳn */
+.outage-bar::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(220,58,36,.13) 0,rgba(220,58,36,.13) 6px,transparent 6px,transparent 12px);
+  -webkit-mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.5) 18%,transparent 52%);
+  mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.5) 18%,transparent 52%);
+}
+.outage-in{position:relative;max-width:1100px;margin:0 auto;padding:11px 12px 11px 14px;display:flex;align-items:flex-start;gap:12px}
 .outage-ico{
   flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
   background:linear-gradient(180deg,#ee4a33,#d3351f);
@@ -50,10 +57,12 @@ body{padding-top:var(--outage-h,0px);transition:padding-top .35s cubic-bezier(.2
 .outage-x:hover{background:rgba(0,0,0,.06);color:#111827}
 .outage-x:active{transform:scale(.94)}
 html.dark .outage-bar{
-  background-color:#1a1412;
-  background-image:repeating-linear-gradient(135deg,#17120f 0,#17120f 8px,#1f1613 8px,#1f1613 16px);
+  background:#17120f;
   border-bottom-color:#4a2a26;
   box-shadow:0 6px 18px -10px rgba(0,0,0,.7);
+}
+html.dark .outage-bar::before{
+  background:repeating-linear-gradient(135deg,rgba(238,74,51,.16) 0,rgba(238,74,51,.16) 6px,transparent 6px,transparent 12px);
 }
 html.dark .outage-title,html.dark .outage-link{color:#f3f4f6}
 html.dark .outage-msg{color:#a8a29e}
