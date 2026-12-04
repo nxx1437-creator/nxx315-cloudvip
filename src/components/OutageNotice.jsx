@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 
-// Thanh thông báo lỗi hệ thống tạm thời, hiện ở trên cùng mọi trang (giống thanh "Services restricted" của Supabase).
+// Thanh thông báo lỗi hệ thống tạm thời, cố định ở trên cùng mọi trang (kiểu thanh "Services restricted" của Supabase).
 // KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
 // Tự ẩn sau thời điểm ENDS. Muốn tắt sớm: xóa dòng <OutageNotice /> trong src/main.jsx.
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
@@ -39,10 +39,14 @@ export default function OutageNotice() {
         body{padding-top:var(--outage-h,0px)}
         .fixed.top-0,.sticky.top-0{top:var(--outage-h,0px)!important}
         .og .nav{top:var(--outage-h,0px)!important}
+        @keyframes outageRise{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:none}}
+        .outage-bar{animation:outageRise .5s cubic-bezier(.22,1,.36,1) both}
+        @media (prefers-reduced-motion:reduce){.outage-bar{animation:none}}
       `}</style>
       <div
         ref={ref}
         role="alert"
+        className="outage-bar"
         style={{
           position: "fixed",
           top: 0,
@@ -51,50 +55,50 @@ export default function OutageNotice() {
           zIndex: 2147483000,
           display: "flex",
           alignItems: "flex-start",
-          gap: 12,
-          padding: "10px 14px",
-          background: "#fff7f5",
-          borderBottom: "1px solid #fecaca",
-          color: "#1f2937",
+          gap: 10,
+          padding: "9px 12px",
+          background:
+            "repeating-linear-gradient(135deg,#fff 0,#fff 7px,#fdf3f1 7px,#fdf3f1 14px)",
+          borderBottom: "1px solid #f4c7c3",
+          color: "#6b7280",
           fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
-          fontSize: 13,
-          lineHeight: 1.45,
-          boxShadow: "0 2px 10px rgba(0,0,0,.12)",
+          fontSize: 12.5,
+          lineHeight: 1.4,
         }}
       >
         <span
           aria-hidden="true"
           style={{
             flexShrink: 0,
-            width: 28,
-            height: 28,
-            borderRadius: 8,
-            background: "#dc2626",
-            color: "#fff",
+            width: 24,
+            height: 24,
+            borderRadius: 7,
+            background: "#dc3a24",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontWeight: 800,
-            fontSize: 16,
           }}
         >
-          !
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3 2 20h20L12 3z" />
+            <path d="M12 10v4" />
+            <path d="M12 17.2v.1" />
+          </svg>
         </span>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, color: "#b91c1c" }}>
+          <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.25, color: "#111827" }}>
             Hệ thống đang gặp lỗi nghiêm trọng
           </div>
-          <div style={{ marginTop: 2 }}>
-            Máy chủ dữ liệu của web đang bị giới hạn, nên đăng nhập, đăng ký, nhiệm vụ và đổi
-            thưởng chưa dùng được. Chúng tôi đang xử lý, dự kiến hoạt động lại khoảng{" "}
-            <b>18/12/2026</b>. Xu, tài khoản và lịch sử của bạn vẫn được giữ nguyên, không bị mất.{" "}
+          <div style={{ marginTop: 1 }}>
+            Đăng nhập và nhiệm vụ tạm chưa dùng được, dự kiến mở lại khoảng 18/12/2026. Xu và
+            tài khoản của bạn vẫn được giữ nguyên.{" "}
             <a
               href={ZALO_GROUP}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: "#0068ff", fontWeight: 600, textDecoration: "underline" }}
+              style={{ color: "#111827", textDecoration: "underline", textUnderlineOffset: 2 }}
             >
-              Hỗ trợ qua nhóm Zalo
+              Hỗ trợ qua Zalo
             </a>
           </div>
         </div>
