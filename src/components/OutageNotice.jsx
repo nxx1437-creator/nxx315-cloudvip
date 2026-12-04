@@ -4,16 +4,19 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 // - Hiện sau khi trang tải xong (sự kiện load + font) rồi mới trượt xuống nhẹ nhàng.
 //   Có "chốt chặn" 3 giây: dù trang tải chưa xong (video/ảnh nặng) thì thanh vẫn hiện, không bao giờ bị mất.
 // - Sọc chéo đỏ chỉ hiện nhẹ ở bên trái rồi mờ dần, phần còn lại nền trắng sạch (giống Supabase).
+// - Bấm X: ẩn trên MỌI trang đến hết ngày hôm nay (giờ Việt Nam), sang ngày mới hiện lại. Lưu bằng localStorage.
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
-// - Tự ẩn sau thời điểm ENDS. Có nút X để đóng (nhớ trong phiên). Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
+// - Tự ẩn sau thời điểm ENDS. Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
 const ZALO_GROUP = "https://zalo.me/g/zej5md2g8dcl5kaiig4u";
-const DISMISS_KEY = "outage_notice_closed_v1";
+const DISMISS_KEY = "outage_notice_hidden_v2"; // đổi khóa mới để xóa trạng thái "đã đóng" cũ còn kẹt trong trình duyệt
 const MAX_WAIT_MS = 3000;
+
+const vnToday = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 const readClosed = () => {
   try {
-    return sessionStorage.getItem(DISMISS_KEY) === "1";
+    return localStorage.getItem(DISMISS_KEY) === vnToday();
   } catch {
     return false;
   }
@@ -80,6 +83,15 @@ export default function OutageNotice() {
   const [ready, setReady] = useState(false);
   const ref = useRef(null);
 
+  // Đồng bộ: đóng ở tab này thì các tab khác cũng ẩn theo
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === DISMISS_KEY) setClosed(readClosed());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   // Chờ trang tải xong (load + font) rồi mới hiện thanh; tối đa chờ MAX_WAIT_MS thì hiện luôn
   useEffect(() => {
     if (!active || closed) return undefined;
@@ -132,7 +144,7 @@ export default function OutageNotice() {
 
   const close = () => {
     try {
-      sessionStorage.setItem(DISMISS_KEY, "1");
+      localStorage.setItem(DISMISS_KEY, vnToday());
     } catch {
       /* bỏ qua */
     }
