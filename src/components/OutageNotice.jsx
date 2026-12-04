@@ -4,6 +4,7 @@ import React, { useState } from "react";
 // Tự ẩn sau thời điểm ENDS. Muốn tắt sớm: xóa dòng <OutageNotice /> trong src/main.jsx.
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
 const KEY = "outage_notice_closed_v1";
+const ZALO_GROUP = "https://zalo.me/g/zej5md2g8dcl5kaiig4u";
 
 export default function OutageNotice() {
   const [open, setOpen] = useState(() => {
@@ -81,18 +82,37 @@ export default function OutageNotice() {
           Xu, tài khoản và lịch sử của bạn vẫn được giữ nguyên, không bị mất.
           Bạn chưa cần làm gì, cứ quay lại sau nhé.
         </p>
-        <button
-          onClick={close}
+        <a
+          href={ZALO_GROUP}
+          target="_blank"
+          rel="noopener noreferrer"
           style={{
             marginTop: 16,
-            width: "100%",
-            border: 0,
+            display: "block",
+            textAlign: "center",
+            textDecoration: "none",
             borderRadius: 12,
             padding: "11px 0",
             fontSize: 14,
             fontWeight: 600,
-            background: "#fff",
-            color: "#0f1115",
+            background: "#0068ff",
+            color: "#fff",
+          }}
+        >
+          Cần hỗ trợ? Vào nhóm Zalo
+        </a>
+        <button
+          onClick={close}
+          style={{
+            marginTop: 10,
+            width: "100%",
+            border: "1px solid rgba(255,255,255,.18)",
+            borderRadius: 12,
+            padding: "11px 0",
+            fontSize: 14,
+            fontWeight: 600,
+            background: "transparent",
+            color: "#f1f5f9",
             cursor: "pointer",
           }}
         >
