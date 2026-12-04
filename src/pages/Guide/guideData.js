@@ -27,7 +27,7 @@
 
 // Dán link video hướng dẫn tạo Gamepass vào đây (.mp4 trên Supabase Storage hoặc link YouTube).
 // Để trống = bài hiện "video đang cập nhật".
-const GAMEPASS_VIDEO = "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos/huong-dan-tao-gamepass.mp4";
+const GAMEPASS_VIDEO = "";
 
 export const GUIDE_ARTICLES = [
   {
