@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 
-// Thanh thông báo bảo trì tạm thời, hiện ở trên cùng mọi trang (giống thanh "Services restricted" của Supabase).
+// Thanh thông báo lỗi hệ thống tạm thời, hiện ở trên cùng mọi trang (giống thanh "Services restricted" của Supabase).
 // KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
 // Tự ẩn sau thời điểm ENDS. Muốn tắt sớm: xóa dòng <OutageNotice /> trong src/main.jsx.
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
@@ -81,12 +81,12 @@ export default function OutageNotice() {
           !
         </span>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, color: "#111827" }}>
-            Hệ thống đang bảo trì
+          <div style={{ fontWeight: 700, fontSize: 14, color: "#b91c1c" }}>
+            Hệ thống đang gặp lỗi nghiêm trọng
           </div>
           <div style={{ marginTop: 2 }}>
-            Máy chủ dữ liệu tạm thời quá tải nên đăng nhập, đăng ký, nhiệm vụ và đổi thưởng
-            chưa dùng được. Dự kiến hoạt động lại khoảng{" "}
+            Máy chủ dữ liệu của web đang bị giới hạn, nên đăng nhập, đăng ký, nhiệm vụ và đổi
+            thưởng chưa dùng được. Chúng tôi đang xử lý, dự kiến hoạt động lại khoảng{" "}
             <b>18/12/2026</b>. Xu, tài khoản và lịch sử của bạn vẫn được giữ nguyên, không bị mất.{" "}
             <a
               href={ZALO_GROUP}
