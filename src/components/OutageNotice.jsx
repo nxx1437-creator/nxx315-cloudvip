@@ -3,6 +3,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 // Thanh thông báo hệ thống tạm thời ở trên cùng trang (kiểu thanh cảnh báo của Supabase).
 // - Nằm theo trang: kéo xuống thì thanh trôi lên mất cùng nội dung, không dính cố định.
 //   Thanh menu "sticky" của web tự dính mép trên khi cuộn qua; thanh "fixed" thì được đẩy xuống đúng bằng phần thanh còn thấy.
+// - Lớp (z-index) THẤP: menu trượt, hộp thoại, popup... đều đè lên được thanh này, không bị thanh che mất phần đầu.
+// - Máy tính: thanh tự lùi sang phải đúng bằng bề rộng menu bên trái đang gắn cố định (không bị menu đè).
 // - Phông chữ Plus Jakarta Sans (hình học, mềm, có đủ dấu tiếng Việt) giống cảm giác chữ của Supabase;
 //   tải sớm ngay khi web khởi động, thanh chỉ hiện khi chữ đã sẵn sàng nên không bị nháy đổi phông.
 // - Hiện sau khi trang tải xong (load + font), có chốt chặn 3 giây để không bao giờ bị mất.
@@ -38,8 +40,9 @@ function ensureFont() {
 }
 if (typeof window !== "undefined") ensureFont(); // bắt đầu tải ngay khi file này được nạp
 
-// --outage-h   = chiều cao đầy đủ của thanh (đẩy nội dung trang xuống)
-// --outage-vis = phần thanh còn nhìn thấy trên màn hình (đẩy các thanh fixed xuống đúng bằng đó)
+// --outage-h    = chiều cao đầy đủ của thanh (đẩy nội dung trang xuống)
+// --outage-vis  = phần thanh còn nhìn thấy trên màn hình (đẩy các thanh fixed xuống đúng bằng đó)
+// --outage-left = bề rộng menu trái đang gắn cố định trên máy tính (thanh lùi sang phải để không bị menu đè)
 // LƯU Ý: KHÔNG ép "top" cho thanh sticky. Thanh sticky nằm sẵn dưới thanh thông báo nhờ body padding,
 // cuộn xuống tới mép trên thì tự dính ở top:0. Ép top cho sticky làm nó bị lệch gấp đôi.
 const CSS = `
@@ -48,7 +51,7 @@ body{padding-top:var(--outage-h,0px)}
 .og .nav{top:var(--outage-vis,0px)!important}
 @keyframes outageIn{from{opacity:0;transform:translate3d(0,-8px,0)}to{opacity:1;transform:none}}
 .outage-bar{
-  position:absolute;top:0;left:0;right:0;z-index:2147483000;box-sizing:border-box;overflow:hidden;
+  position:absolute;top:0;left:var(--outage-left,0px);right:0;z-index:20;box-sizing:border-box;overflow:hidden;
   background:#fff;
   border-bottom:1px solid #f1d4d0;
   font-family:"Plus Jakarta Sans","Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -122,8 +125,10 @@ export default function OutageNotice() {
       const h = el.offsetHeight;
       const y = window.scrollY || window.pageYOffset || 0;
       const vis = Math.min(h, Math.max(0, h - y));
+      const pl = parseFloat(window.getComputedStyle(document.body).paddingLeft) || 0;
       root.style.setProperty("--outage-h", `${h}px`);
       root.style.setProperty("--outage-vis", `${vis}px`);
+      root.style.setProperty("--outage-left", `${pl}px`);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(apply);
@@ -133,6 +138,7 @@ export default function OutageNotice() {
     if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver(apply);
       ro.observe(el);
+      ro.observe(document.body); // menu trái đóng/mở làm body đổi padding → cập nhật lại
     }
     window.addEventListener("resize", apply);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -143,6 +149,7 @@ export default function OutageNotice() {
       window.removeEventListener("scroll", onScroll);
       root.style.removeProperty("--outage-h");
       root.style.removeProperty("--outage-vis");
+      root.style.removeProperty("--outage-left");
     };
   }, [show]);
 
