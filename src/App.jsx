@@ -1,5 +1,5 @@
-import React, { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import React, { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 
 /* =========================================================
  * STATIC IMPORTS
@@ -113,12 +113,27 @@ import CardExchange from "./pages/CardExchange.jsx";
 const NotFound = lazy(() => import("./pages/NotFoundPage.jsx"));
 
 /* =========================================================
+ * Chuyển sang trang mới (bấm menu / liên kết) thì cuộn về đầu trang,
+ * để thấy thanh thông báo trên cùng. Bấm nút Quay lại của trình duyệt
+ * thì vẫn giữ nguyên vị trí cuộn cũ. Đổi query (?tab=...) không làm cuộn.
+ * =======================================================*/
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  const navType = useNavigationType();
+  useEffect(() => {
+    if (navType !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navType]);
+  return null;
+}
+
+/* =========================================================
  * APP
  * =======================================================*/
 export default function App() {
   return (
     <BanGate>
       <BrowserRouter>
+        <ScrollToTop />
         <ErrorBoundary>
           <MaintenanceGate>
             <Suspense fallback={<PageLoader />}>
