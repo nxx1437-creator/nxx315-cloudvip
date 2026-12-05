@@ -1,8 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-// Thanh thông báo lỗi hệ thống tạm thời ở trên cùng trang (kiểu thanh cảnh báo của Supabase).
+// Thanh thông báo hệ thống tạm thời ở trên cùng trang (kiểu thanh cảnh báo của Supabase).
 // - Nằm theo trang: kéo xuống thì thanh trôi lên mất cùng nội dung, không dính cố định.
-//   Các thanh menu cố định của web tự trượt lên sát mép trên khi thanh thông báo trôi khỏi màn hình.
+//   Thanh menu "sticky" của web tự dính mép trên khi cuộn qua; thanh "fixed" thì được đẩy xuống đúng bằng phần thanh còn thấy.
 // - Phông chữ Plus Jakarta Sans (hình học, mềm, có đủ dấu tiếng Việt) giống cảm giác chữ của Supabase;
 //   tải sớm ngay khi web khởi động, thanh chỉ hiện khi chữ đã sẵn sàng nên không bị nháy đổi phông.
 // - Hiện sau khi trang tải xong (load + font), có chốt chặn 3 giây để không bao giờ bị mất.
@@ -30,8 +30,8 @@ function ensureFont() {
     const f = typeof document !== "undefined" ? document.fonts : null;
     if (!f || !f.load) return undefined;
     return Promise.all([
-      f.load('500 14px "Plus Jakarta Sans"', "Hệ thống đang gặp lỗi nghiêm trọng"),
-      f.load('400 13px "Plus Jakarta Sans"', "Đăng nhập và nhiệm vụ tạm chưa dùng được"),
+      f.load('500 14px "Plus Jakarta Sans"', "Hệ thống đang được khắc phục"),
+      f.load('400 13px "Plus Jakarta Sans"', "Trang đăng nhập và đăng ký đã sửa xong"),
     ]).catch(() => {});
   });
   return fontP;
@@ -39,10 +39,12 @@ function ensureFont() {
 if (typeof window !== "undefined") ensureFont(); // bắt đầu tải ngay khi file này được nạp
 
 // --outage-h   = chiều cao đầy đủ của thanh (đẩy nội dung trang xuống)
-// --outage-vis = phần thanh còn nhìn thấy trên màn hình (đẩy các thanh cố định xuống đúng bằng đó)
+// --outage-vis = phần thanh còn nhìn thấy trên màn hình (đẩy các thanh fixed xuống đúng bằng đó)
+// LƯU Ý: KHÔNG ép "top" cho thanh sticky. Thanh sticky nằm sẵn dưới thanh thông báo nhờ body padding,
+// cuộn xuống tới mép trên thì tự dính ở top:0. Ép top cho sticky làm nó bị lệch gấp đôi.
 const CSS = `
 body{padding-top:var(--outage-h,0px)}
-.fixed.top-0,.sticky.top-0{top:var(--outage-vis,0px)!important}
+.fixed.top-0{top:var(--outage-vis,0px)!important}
 .og .nav{top:var(--outage-vis,0px)!important}
 @keyframes outageIn{from{opacity:0;transform:translate3d(0,-8px,0)}to{opacity:1;transform:none}}
 .outage-bar{
@@ -108,7 +110,7 @@ export default function OutageNotice() {
 
   const show = active && ready;
 
-  // Đo chiều cao thanh + theo dõi cuộn trang để các thanh cố định trượt lên khi thanh thông báo trôi mất
+  // Đo chiều cao thanh + theo dõi cuộn trang để các thanh fixed trượt lên khi thanh thông báo trôi mất
   useLayoutEffect(() => {
     if (!show) return undefined;
     const el = ref.current;
@@ -160,10 +162,10 @@ export default function OutageNotice() {
           </span>
 
           <div className="outage-body">
-            <p className="outage-title">Hệ thống đang gặp lỗi nghiêm trọng</p>
+            <p className="outage-title">Hệ thống đang được khắc phục</p>
             <p className="outage-msg">
-              Đăng nhập và nhiệm vụ tạm chưa dùng được, dự kiến mở lại khoảng 18/12/2026. Xu và
-              tài khoản vẫn được giữ nguyên.{" "}
+              Trang đăng nhập và đăng ký đã sửa xong. Các chức năng còn lại tạm chưa dùng được, dự
+              kiến mở lại khoảng 18/12/2026. Xu và tài khoản vẫn được giữ nguyên.{" "}
               <a className="outage-link" href={ZALO_GROUP} target="_blank" rel="noopener noreferrer">
                 Hỗ trợ qua Zalo
               </a>
