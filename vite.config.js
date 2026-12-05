@@ -5,9 +5,40 @@ import { VitePWA } from "vite-plugin-pwa";
 // Mã build, đổi mỗi lần build/deploy
 const BUILD_ID = Date.now().toString(36);
 
+// ============================================================
+// CHUYỂN SANG DỰ ÁN SUPABASE MỚI (Halo)
+// Dự án cũ (Cloud1) đang bị khóa. Địa chỉ + khóa công khai (publishable key, an toàn để lộ ở frontend).
+// Mọi chỗ trong src/ còn ghi địa chỉ cũ sẽ được đổi sang địa chỉ mới lúc build,
+// TRỪ đường dẫn ảnh Storage (/storage/...) vẫn giữ nguyên địa chỉ cũ vì ảnh chưa chuyển sang dự án mới.
+// ============================================================
+const OLD_URL = "https://rwglwovohbyqmbbzdvdj.supabase.co";
+const NEW_URL = "https://npuisbtdyejdlpqffibw.supabase.co";
+const NEW_KEY = "sb_publishable_1UYvOgcmuZ6wH-rOXAiCNQ_SGWvc0Yr";
+
 export default defineConfig({
-  define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
+  define: {
+    __BUILD_ID__: JSON.stringify(BUILD_ID),
+    "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(NEW_URL),
+    "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify(NEW_KEY),
+  },
   plugins: [
+    {
+      name: "swap-supabase-project",
+      enforce: "pre",
+      transform(code, id) {
+        if (!id.includes("/src/") || !/\.(jsx?|tsx?)$/.test(id)) return null;
+        if (!code.includes("rwglwovohbyqmbbzdvdj") && !code.includes("${SUPABASE_URL}/storage")) {
+          return null;
+        }
+        // 1) ảnh Storage dựng bằng ${SUPABASE_URL}/storage... → giữ địa chỉ cũ
+        let out = code.split("${SUPABASE_URL}/storage").join(OLD_URL + "/storage");
+        // 2) bảo vệ đường dẫn Storage cũ, đổi các địa chỉ còn lại sang dự án mới
+        out = out.split(OLD_URL + "/storage").join("@@OLD_STORAGE@@");
+        out = out.split(OLD_URL).join(NEW_URL);
+        out = out.split("@@OLD_STORAGE@@").join(OLD_URL + "/storage");
+        return { code: out, map: null };
+      },
+    },
     react(),
     {
       name: "emit-version",
@@ -70,7 +101,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/rwglwovohbyqmbbzdvdj\.supabase\.co\/.*/i,
+            urlPattern: /^https:\/\/(rwglwovohbyqmbbzdvdj|npuisbtdyejdlpqffibw)\.supabase\.co\/.*/i,
             handler: "NetworkFirst",
             options: {
               cacheName: "supabase-api",
