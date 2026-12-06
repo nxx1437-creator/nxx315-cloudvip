@@ -1,5 +1,7 @@
-// Ảnh đại diện bị lỗi (ví dụ file nằm ở Storage đang bị khóa) → tự thay bằng avatar mặc định,
-// thay vì hiện icon ảnh vỡ. Chạy toàn cục cho mọi <img> lấy từ bucket "avatars".
+// Ảnh lấy từ bucket "avatars" bị lỗi tải (ví dụ file nằm ở Storage đang bị khóa):
+// - avatar → tự thay bằng avatar mặc định
+// - ảnh nền trang chủ (home-bg) → ẩn đi, không hiện icon ảnh vỡ
+// Chạy toàn cục cho mọi <img>.
 const DEFAULT_AVATAR =
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
@@ -20,6 +22,10 @@ if (typeof document !== "undefined") {
       if (!/\/storage\/v1\/object\/public\/avatars\//.test(src)) return;
       el.dataset.avFallback = "1";
       el.removeAttribute("srcset");
+      if (/\/home-bg-/.test(src)) {
+        el.style.visibility = "hidden"; // ảnh nền hỏng: ẩn đi
+        return;
+      }
       el.src = DEFAULT_AVATAR;
     },
     true // lỗi tải ảnh không nổi bọt, phải bắt ở pha capture
