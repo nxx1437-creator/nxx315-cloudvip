@@ -1,4 +1,5 @@
 import "./lib/appTheme.js"; // áp dụng giao diện trắng/đen ngay khi tải trang (trước khi vẽ), để tải lại không bị về trắng
+import "./lib/avatarFallback.js"; // avatar lỗi tải → tự dùng avatar mặc định
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
