@@ -1,6 +1,6 @@
 import React from "react";
 import {
-  CreditCard, Crosshair, FileText, Flame, Gamepad2, Gift, LayoutDashboard,
+  CreditCard, Crosshair, FileText, Flame, Gamepad2, Gift, HardDrive, LayoutDashboard,
   MessageCircle, Bell, Megaphone, Package, Trophy, Users, Wallet,
 } from "lucide-react";
 
@@ -36,6 +36,7 @@ export const MENU_GROUPS = [
       { id: "users", label: "Tài khoản", icon: Users },
       { id: "notify", label: "Gửi thông báo", icon: Bell },
       { id: "page-notices", label: "Thông báo theo trang", icon: Megaphone },
+      { id: "storage-cleanup", label: "Dọn ảnh Storage", icon: HardDrive },
     ],
   },
 ];
