@@ -33,7 +33,7 @@ function ensureFont() {
     if (!f || !f.load) return undefined;
     return Promise.all([
       f.load('500 14px "Plus Jakarta Sans"', "Hệ thống đang được khắc phục"),
-      f.load('400 13px "Plus Jakarta Sans"', "Trang đăng nhập và đăng ký đã sửa xong"),
+      f.load('400 13px "Plus Jakarta Sans"', "Đăng nhập, đăng ký tài khoản và trang nhiệm vụ đã sửa xong"),
     ]).catch(() => {});
   });
   return fontP;
@@ -171,8 +171,9 @@ export default function OutageNotice() {
           <div className="outage-body">
             <p className="outage-title">Hệ thống đang được khắc phục</p>
             <p className="outage-msg">
-              Trang đăng nhập và đăng ký đã sửa xong. Các chức năng còn lại tạm chưa dùng được, dự
-              kiến mở lại khoảng 18/12/2026. Xu và tài khoản vẫn được giữ nguyên.{" "}
+              Đăng nhập, đăng ký tài khoản và trang nhiệm vụ đã sửa xong. Các chức năng còn lại tạm
+              chưa dùng được, dự kiến mở lại khoảng 18/12/2026. Xu và tài khoản vẫn được giữ
+              nguyên.{" "}
               <a className="outage-link" href={ZALO_GROUP} target="_blank" rel="noopener noreferrer">
                 Hỗ trợ qua Zalo
               </a>
