@@ -1,8 +1,9 @@
 // Nén / thu nhỏ ảnh ngay trên máy người dùng TRƯỚC khi tải lên Supabase Storage.
 // Mục đích: ảnh nhẹ (vài chục KB thay vì vài MB) để không đốt băng thông "Cached Egress" của Supabase.
 // - maxSide: cạnh dài nhất sau khi thu nhỏ (px)
-// - quality: chất lượng JPEG 0..1
+// - quality: chất lượng 0..1
 // - square: true = cắt giữa thành hình vuông (dùng cho avatar)
+// - type: "image/jpeg" (mặc định, nền trắng) hoặc "image/webp" (giữ nền trong suốt, dùng cho logo/vật phẩm)
 
 function loadImage(file) {
   return new Promise((resolve, reject) => {
@@ -20,7 +21,10 @@ function loadImage(file) {
   });
 }
 
-export async function compressImage(file, { maxSide = 1280, quality = 0.82, square = false } = {}) {
+export async function compressImage(
+  file,
+  { maxSide = 1280, quality = 0.82, square = false, type = "image/jpeg" } = {}
+) {
   const img = await loadImage(file);
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
@@ -45,14 +49,16 @@ export async function compressImage(file, { maxSide = 1280, quality = 0.82, squa
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#fff"; // ảnh PNG trong suốt → nền trắng khi chuyển sang JPEG
-  ctx.fillRect(0, 0, w, h);
+  if (type === "image/jpeg") {
+    ctx.fillStyle = "#fff"; // ảnh PNG trong suốt → nền trắng khi chuyển sang JPEG
+    ctx.fillRect(0, 0, w, h);
+  }
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
 
-  const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", quality));
+  const blob = await new Promise((r) => canvas.toBlob(r, type, quality));
   if (!blob) throw new Error("Không thể xử lý ảnh.");
 
   // Ảnh JPEG gốc đã nhỏ hơn bản nén (và không cần cắt vuông) thì giữ nguyên
-  if (!square && file.type === "image/jpeg" && file.size <= blob.size) return file;
+  if (!square && type === "image/jpeg" && file.type === "image/jpeg" && file.size <= blob.size) return file;
   return blob;
 }
