@@ -23,6 +23,7 @@ const UsersTab = lazy(() =>
 );
 const BroadcastForm = lazy(() => import("../components/admin/BroadcastForm"));
 const PageNoticesTab = lazy(() => import("../components/admin/PageNoticesTab"));
+const StorageCleanupTab = lazy(() => import("../components/admin/StorageCleanupTab"));
 
 // ---- Fallback khi đang load tab ----
 function TabLoading() {
@@ -38,6 +39,7 @@ const VALID_TABS = [
   "home", "orders", "game-orders", "card-orders", "withdrawals",
   "support", "posts", "roblox-orders", "lienquan-orders",
   "playtogether-orders", "freefire-orders", "users", "notify", "page-notices",
+  "storage-cleanup",
 ];
 
 function readTabFromUrl() {
@@ -139,6 +141,7 @@ export default function Admin() {
     users: <UsersTab />,
     notify: <BroadcastForm />,
     "page-notices": <PageNoticesTab />,
+    "storage-cleanup": <StorageCleanupTab />,
   };
 
   const currentTab = TABS[activeTab] ?? TABS.home;
