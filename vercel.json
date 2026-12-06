@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/taskvn-postback",
-      "destination": "https://rwglwovohbyqmbbzdvdj.supabase.co/functions/v1/taskvn-postback"
+      "destination": "https://npuisbtdyejdlpqffibw.supabase.co/functions/v1/taskvn-postback"
     },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
