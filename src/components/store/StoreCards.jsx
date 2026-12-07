@@ -47,7 +47,8 @@ function HotDot() {
 }
 
 // ===== Thẻ Nổi bật (kiểu thẻ stream Kick) =====
-// Khung ngang, ôm sát ảnh: ảnh giữ nguyên tỉ lệ ở trên, thông tin game nằm ngay dưới.
+// Khung ngang, ảnh cố định tỉ lệ 16:9 (cắt phủ đầy) để mọi thẻ cao bằng nhau,
+// thông tin game nằm ngay dưới ảnh.
 function FeaturedCard({ item, onClick }) {
   const { t, lang } = useI18n();
   const [failed, setFailed] = useState(false);
@@ -58,20 +59,20 @@ function FeaturedCard({ item, onClick }) {
     <button
       type="button"
       onClick={() => onClick(item)}
-      className="relative w-[92%] max-w-[400px] shrink-0 snap-start self-start overflow-hidden rounded-2xl bg-[#14161a] text-left shadow-sm transition active:scale-[0.99]"
+      className="relative w-[92%] max-w-[400px] shrink-0 snap-start overflow-hidden rounded-2xl bg-[#14161a] text-left shadow-sm transition active:scale-[0.99]"
     >
-      <div className="relative w-full">
+      <div className="relative aspect-[16/9] w-full overflow-hidden">
         {!failed ? (
           <img
             src={getImageUrl(item.image)}
             alt={game.name}
             draggable={false}
             loading="lazy"
-            className="block h-auto w-full"
+            className="block h-full w-full object-cover"
             onError={() => setFailed(true)}
           />
         ) : (
-          <div className="aspect-[16/9] w-full bg-[#14161a]" />
+          <div className="h-full w-full bg-[#14161a]" />
         )}
 
         <div className="absolute left-3 top-3 flex items-center gap-1.5">
@@ -133,7 +134,7 @@ export function FeaturedRow({ games = GAMES, navigate, onTitleClick }) {
         rest={en ? "for you" : "dành cho bạn"}
         onClick={onTitleClick}
       />
-      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 items-stretch gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => (
           <FeaturedCard
             key={item.image}
