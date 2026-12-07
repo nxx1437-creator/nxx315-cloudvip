@@ -2,6 +2,7 @@
 // - Giao diện mới: 2 chế độ (Làm nhiệm vụ / Tổng Coin) + bộ lọc thời gian, 3 thẻ top (có ảnh bìa người dùng),
 //   thẻ "Top hiện tại của bạn" (3 ô: Thứ hạng / đã kiếm / Chỉ tiêu có thanh tiến độ), bảng Top 10 và phần hướng dẫn thu gọn.
 //   Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
+// - Mỗi lần vào trang, mặc định mở tab "Tổng Coin" (đổi ở useState của mode trong component Leaderboard).
 // - CHỈ TIÊU: sửa số ở hằng số TARGETS bên dưới (theo chế độ + khung thời gian). "Tất cả thời gian" không có chỉ tiêu.
 // - PHẦN THƯỞNG đua top tuần: sửa số ở hằng số PRIZES. Chỉ áp dụng bảng Tổng Coin, khung Tuần này / Tuần trước.
 //   Hạng nào đạt chỉ tiêu mới được nhận thưởng, chưa đạt thì không có (thưởng không dồn xuống hạng dưới).
@@ -291,7 +292,8 @@ export default function Leaderboard() {
   const { session } = useSession();
   const myId = session?.user?.id;
 
-  const [mode, setMode] = useState("tasks");
+  // Mỗi lần vào bảng xếp hạng mặc định mở tab "Tổng Coin"
+  const [mode, setMode] = useState("coins");
   const [period, setPeriod] = useState("week");
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState({ items: [], me: null, total: 0 });
