@@ -4,12 +4,12 @@
 //   Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
 // - Mỗi lần vào trang, mặc định mở tab "Tổng Coin" (đổi ở useState của mode trong component Leaderboard).
 // - CHỈ TIÊU: sửa số ở hằng số TARGETS bên dưới (theo chế độ + khung thời gian). "Tất cả thời gian" không có chỉ tiêu.
-// - PHẦN THƯỞNG đua top tuần: sửa số ở hằng số PRIZES. Chỉ áp dụng bảng Tổng Coin, khung Tuần này / Tuần trước.
-//   Hạng nào đạt chỉ tiêu mới được nhận thưởng, chưa đạt thì không có (thưởng không dồn xuống hạng dưới).
+// - PHẦN THƯỞNG đua top tuần: sửa số ở hằng số PRIZES. Chỉ hiện ở bảng Tổng Coin, khung "Tuần này" (kèm đồng hồ đếm ngược
+//   đến 0h thứ Hai giờ Việt Nam). Hạng nào đạt chỉ tiêu mới được nhận thưởng, chưa đạt thì không có (không dồn xuống hạng dưới).
 // - LbAvatar vẫn được export cho PublicProfile.jsx / ProfileCard.jsx dùng (thêm userId => hiện khung avatar đã mua)
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronDown, Crown, Info } from "lucide-react";
+import { Check, ChevronDown, Crown, Info, Trophy } from "lucide-react";
 
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -37,14 +37,23 @@ const TARGETS = {
 };
 const targetOf = (mode, period) => TARGETS[mode]?.[period] || 0;
 
-// PHẦN THƯỞNG đua top tuần (đơn vị: xu). Chỉ hiện ở bảng Tổng Coin, khung Tuần này / Tuần trước
+// PHẦN THƯỞNG đua top tuần (đơn vị: xu). Chỉ hiện ở bảng Tổng Coin, khung "Tuần này"
 const PRIZES = { 1: 25000, 2: 15000, 3: 10000 };
-const hasPrize = (mode, period) => mode === "coins" && (period === "week" || period === "last_week");
+const hasPrize = (mode, period) => mode === "coins" && period === "week";
 
 const POLL_MS = 10000;
 const TOP_N = 10;
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 const nameOf = (u) => u?.display_name || u?.username || "Người dùng";
+
+/* Số mili-giây còn lại đến 0h thứ Hai tới (giờ Việt Nam, UTC+7, không có giờ mùa hè) */
+const VN_OFFSET_MS = 7 * 3600 * 1000;
+function msToNextMonday() {
+  const vn = new Date(Date.now() + VN_OFFSET_MS); // đọc bằng getUTC* = giờ Việt Nam
+  const daysUntil = ((8 - vn.getUTCDay()) % 7) || 7; // Chủ nhật=1 ngày, thứ Hai=7 ngày
+  const target = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() + daysUntil) - VN_OFFSET_MS;
+  return Math.max(0, target - Date.now());
+}
 
 /* ---------- Avatar có chữ cái dự phòng (+ khung đã mua nếu có userId) ---------- */
 export function LbAvatar({ src, name, size = "h-12 w-12", text = "text-base", ring = "", userId, frameW = 3 }) {
@@ -97,33 +106,54 @@ function TargetPill({ className = "" }) {
   );
 }
 
-/* Khung "Phần thưởng đua top tuần": Top 1/2/3 + chỉ tiêu */
-function PrizeBanner({ target, text }) {
+/* Đồng hồ đếm ngược đến lúc reset bảng tuần (0h thứ Hai giờ Việt Nam) */
+function WeekCountdown() {
+  const [left, setLeft] = useState(msToNextMonday);
+  useEffect(() => {
+    const id = setInterval(() => setLeft(msToNextMonday()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const s = Math.floor(left / 1000);
+  const d = Math.floor(s / 86400);
+  const pad = (n) => String(n).padStart(2, "0");
+  const clock = `${pad(Math.floor((s % 86400) / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
   return (
-    <Card className="p-4">
-      <h2 className="text-[18px] font-extrabold leading-snug">Phần thưởng đua top {text}</h2>
-      <div className="mt-3 space-y-2">
+    <span className="inline-block rounded-full border border-amber-400/50 bg-amber-50 px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums text-amber-700 dark:bg-amber-400/10 dark:text-yellow-300">
+      Còn {d > 0 ? `${d} ngày ` : ""}
+      {clock}
+    </span>
+  );
+}
+
+/* Khung "Phần thưởng đua top tuần" (gọn): tiêu đề + đếm ngược, Top 1/2/3, chỉ tiêu */
+function PrizeBanner({ target }) {
+  return (
+    <Card className="px-3.5 py-3 !rounded-2xl">
+      <h2 className="flex items-center gap-1.5 text-[14.5px] font-extrabold leading-tight">
+        <Trophy size={15} className="shrink-0 text-amber-500" />
+        Phần thưởng đua top tuần
+      </h2>
+      <div className="mt-1.5">
+        <WeekCountdown />
+      </div>
+      <div className="mt-2 space-y-1">
         {[1, 2, 3].map((r) => (
           <div
             key={r}
-            className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-black"
+            className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[13px] dark:border-white/10 dark:bg-black"
           >
-            <span className="text-[15.5px] font-bold">Top {r}</span>
-            <span className="text-[15.5px] font-extrabold text-yellow-600 dark:text-yellow-300">
-              {fmt(PRIZES[r])} xu
+            <span className="font-bold">Top {r}</span>
+            <span className="font-extrabold text-yellow-600 dark:text-yellow-300">
+              {fmt(PRIZES[r])} xu{" "}
+              <span className="text-[11px] font-semibold opacity-70">(≈ {fmt(PRIZES[r])}đ)</span>
             </span>
           </div>
         ))}
       </div>
-      <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-50 p-3 dark:bg-amber-400/10">
-        <p className="text-[14.5px] font-bold text-amber-700 dark:text-amber-300">
-          Chỉ tiêu: ≥ {fmt(target)} xu/tuần
-        </p>
-        <p className="mt-1 text-[14px] leading-snug text-slate-600 dark:text-slate-300">
-          Top 1, 2, 3 phải kiếm tối thiểu {fmt(target)} xu mới được nhận thưởng. Hạng nào chưa đạt chỉ tiêu thì không có
-          thưởng.
-        </p>
-      </div>
+      <p className="mt-2 rounded-lg border border-amber-400/40 bg-amber-50 px-2.5 py-1.5 text-[12px] leading-snug text-slate-600 dark:bg-amber-400/10 dark:text-slate-300">
+        <b className="text-amber-700 dark:text-amber-300">Chỉ tiêu: ≥ {fmt(target)} xu/tuần.</b> Top 1, 2, 3 đạt chỉ tiêu
+        mới nhận thưởng, chưa đạt thì không có.
+      </p>
     </Card>
   );
 }
@@ -438,8 +468,8 @@ export default function Leaderboard() {
           </div>
         </Card>
 
-        {/* Phần thưởng đua top tuần (chỉ bảng Tổng Coin, Tuần này / Tuần trước) */}
-        {prizeOn && <PrizeBanner target={target} text={p.text} />}
+        {/* Phần thưởng đua top tuần (chỉ bảng Tổng Coin, khung "Tuần này") */}
+        {prizeOn && <PrizeBanner target={target} />}
 
         {loading ? (
           <div className="space-y-2.5">
@@ -610,7 +640,7 @@ export default function Leaderboard() {
                 ],
                 [
                   "Chỉ tiêu và thưởng:",
-                  ` Mỗi khung thời gian (trừ Tất cả thời gian) có một mức tối thiểu. Người chơi đạt mức này sẽ có nhãn Đạt chỉ tiêu; thanh tiến độ trong thẻ "Top hiện tại của bạn" cho biết bạn còn thiếu bao nhiêu. Ở bảng Tổng Coin theo tuần, Top 1 / 2 / 3 đạt chỉ tiêu ${fmt(
+                  ` Mỗi khung thời gian (trừ Tất cả thời gian) có một mức tối thiểu. Người chơi đạt mức này sẽ có nhãn Đạt chỉ tiêu; thanh tiến độ trong thẻ "Top hiện tại của bạn" cho biết bạn còn thiếu bao nhiêu. Ở bảng Tổng Coin tuần này, Top 1 / 2 / 3 đạt chỉ tiêu ${fmt(
                     TARGETS.coins.week
                   )} xu sẽ nhận thưởng ${fmt(PRIZES[1])} / ${fmt(PRIZES[2])} / ${fmt(
                     PRIZES[3]
