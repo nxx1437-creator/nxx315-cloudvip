@@ -3,10 +3,12 @@
 //   thẻ "Top hiện tại của bạn" (3 ô: Thứ hạng / đã kiếm / Chỉ tiêu có thanh tiến độ), bảng Top 10 và phần hướng dẫn thu gọn.
 //   Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
 // - CHỈ TIÊU: sửa số ở hằng số TARGETS bên dưới (theo chế độ + khung thời gian). "Tất cả thời gian" không có chỉ tiêu.
+// - PHẦN THƯỞNG ĐUA TOP: sửa số ở hằng số PRIZES bên dưới. Top 1/2/3 phải ĐẠT CHỈ TIÊU mới nhận thưởng, không đạt thì không có thưởng.
+//   (Chỉ HIỂN THỊ trên bảng xếp hạng — việc cộng Coin thưởng cho người thắng chưa tự động.)
 // - LbAvatar vẫn được export cho PublicProfile.jsx / ProfileCard.jsx dùng (thêm userId => hiện khung avatar đã mua)
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronDown, Crown, Info } from "lucide-react";
+import { Check, ChevronDown, Crown, Info, Trophy } from "lucide-react";
 
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -29,10 +31,35 @@ const PERIODS = [
 
 // CHỈ TIÊU tối thiểu (sửa số ở đây): coins = số Coin kiếm được, tasks = số lượt nhiệm vụ hoàn thành. Không có key = không có chỉ tiêu
 const TARGETS = {
-  coins: { week: 1000, last_week: 1000, month: 4000, last_month: 4000 },
+  coins: { week: 25000, last_week: 25000, month: 4000, last_month: 4000 },
   tasks: { week: 10, last_week: 10, month: 40, last_month: 40 },
 };
 const targetOf = (mode, period) => TARGETS[mode]?.[period] || 0;
+
+// PHẦN THƯỞNG đua top (sửa số ở đây): { hạng: số Coin thưởng }. Không có key = không có thưởng.
+const WEEK_PRIZES = { 1: 25000, 2: 15000, 3: 10000 };
+const PRIZES = {
+  coins: { week: WEEK_PRIZES, last_week: WEEK_PRIZES },
+};
+const prizesOf = (mode, period) => PRIZES[mode]?.[period] || null;
+
+// Đếm ngược tới 0h thứ 2 tiếp theo (giờ Việt Nam, UTC+7, không có giờ mùa hè)
+const VN_OFFSET_MS = 7 * 3600 * 1000;
+function msUntilNextMondayVN(now = Date.now()) {
+  const vn = new Date(now + VN_OFFSET_MS); // đọc bằng getUTC* để ra giờ VN
+  const dow = vn.getUTCDay(); // 0 = Chủ nhật
+  const daysToMonday = (8 - dow) % 7 || 7;
+  const nextMonday = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() + daysToMonday) - VN_OFFSET_MS;
+  return nextMonday - now;
+}
+function fmtCountdown(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(s / 86400);
+  const hh = String(Math.floor((s % 86400) / 3600)).padStart(2, "0");
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${d} ngày ${hh}:${mm}:${ss}`;
+}
 
 const POLL_MS = 10000;
 const TOP_N = 10;
@@ -90,6 +117,76 @@ function TargetPill({ className = "" }) {
   );
 }
 
+/* Nhãn vàng "Nhận X Coin" — hạng này đạt chỉ tiêu nên nhận thưởng */
+function PrizePill({ amount, className = "" }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border border-yellow-400/70 bg-yellow-50 px-2 py-0.5 text-[11.5px] font-bold text-yellow-700 dark:bg-yellow-400/10 dark:text-yellow-300 ${className}`}
+    >
+      <Trophy size={12} strokeWidth={2.5} /> Nhận {fmt(amount)} Coin
+    </span>
+  );
+}
+
+/* Nhãn đỏ "Chưa đạt chỉ tiêu — không nhận thưởng" */
+function NoPrizePill({ className = "" }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border border-rose-500/60 bg-rose-50 px-2 py-0.5 text-[11.5px] font-bold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400 ${className}`}
+    >
+      Chưa đạt chỉ tiêu · không nhận thưởng
+    </span>
+  );
+}
+
+/* Khung "Phần thưởng đua top" (chỉ hiện ở khung thời gian có thưởng). Đếm ngược chỉ cho "Tuần này". */
+function PrizeBox({ prizes, target, unit, title, showCountdown }) {
+  const [left, setLeft] = useState(() => msUntilNextMondayVN());
+  useEffect(() => {
+    if (!showCountdown) return undefined;
+    setLeft(msUntilNextMondayVN());
+    const id = setInterval(() => setLeft(msUntilNextMondayVN()), 1000);
+    return () => clearInterval(id);
+  }, [showCountdown]);
+
+  return (
+    <Card className="p-4">
+      <h2 className="flex items-center gap-2 text-[18px] font-extrabold leading-snug">
+        <Trophy size={18} className="shrink-0 text-amber-500 dark:text-yellow-300" />
+        {title}
+      </h2>
+      {showCountdown && (
+        <span className="mt-2 inline-block rounded-full border border-yellow-400/70 bg-yellow-50 px-3 py-1 text-[14px] font-bold text-yellow-700 dark:bg-yellow-400/10 dark:text-yellow-300">
+          Còn {fmtCountdown(left)}
+        </span>
+      )}
+      <div className="mt-3 space-y-2">
+        {[1, 2, 3].map((r) =>
+          prizes[r] ? (
+            <div
+              key={r}
+              className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-black"
+            >
+              <span className="text-[16px] font-extrabold">Top {r}</span>
+              <span className="text-[16px] font-black text-amber-600 dark:text-yellow-300">
+                {fmt(prizes[r])} {unit}
+              </span>
+            </div>
+          ) : null
+        )}
+      </div>
+      <div className="mt-3 rounded-2xl border border-amber-400/40 bg-amber-50 p-3.5 dark:bg-amber-400/5">
+        <p className="text-[15px] font-extrabold text-amber-700 dark:text-yellow-300">
+          Chỉ tiêu: ≥ {fmt(target)} {unit}/tuần
+        </p>
+        <p className="mt-1 text-[14px] leading-5 text-slate-600 dark:text-slate-300">
+          Hạng nào đạt chỉ tiêu thì nhận thưởng của hạng đó. Hạng nào chưa đạt chỉ tiêu thì không nhận thưởng.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
 /* Giá trị hiển thị theo chế độ */
 function Value({ mode, v, className = "" }) {
   return mode === "tasks" ? (
@@ -110,7 +207,7 @@ const PODIUM = {
   3: { border: "border-orange-500/80", badge: "from-orange-300 to-orange-600", ring: "ring-orange-400" },
 };
 
-function PodiumCard({ user, rank, mode, target, onOpen }) {
+function PodiumCard({ user, rank, mode, target, prize, onOpen }) {
   const [coverOk, setCoverOk] = useState(true);
   if (!user) return null;
   const s = PODIUM[rank];
@@ -178,11 +275,12 @@ function PodiumCard({ user, rank, mode, target, onOpen }) {
           {user.is_verified === true && <VerifiedBadge size={14} />}
         </span>
         <Value mode={mode} v={user.value} className="block text-[18px] font-black leading-tight text-yellow-300" />
-        <span className="mt-0.5 flex items-center justify-center gap-2">
+        <span className="mt-0.5 flex flex-wrap items-center justify-center gap-2">
           <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
             {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
           </span>
           {reached && <TargetPill />}
+          {prize ? reached ? <PrizePill amount={prize} /> : <NoPrizePill /> : null}
         </span>
       </button>
     </div>
@@ -190,7 +288,7 @@ function PodiumCard({ user, rank, mode, target, onOpen }) {
 }
 
 /* ---------- Dòng trong bảng Top 10 ---------- */
-function Row({ user, mode, target, mine, onOpen }) {
+function Row({ user, mode, target, prize, mine, onOpen }) {
   const name = nameOf(user);
   const reached = target > 0 && Number(user.value || 0) >= target;
   const rankColor =
@@ -233,6 +331,13 @@ function Row({ user, mode, target, mine, onOpen }) {
           </>
         )}
         {reached && <TargetPill className="mt-1" />}
+        {prize ? (
+          reached ? (
+            <PrizePill amount={prize} className="mt-1" />
+          ) : (
+            <NoPrizePill className="mt-1" />
+          )
+        ) : null}
       </span>
     </button>
   );
@@ -319,6 +424,8 @@ export default function Leaderboard() {
 
   // chỉ tiêu của chế độ + khung thời gian đang xem (0 = không có)
   const target = targetOf(mode, period);
+  // phần thưởng đua top của chế độ + khung thời gian đang xem (null = không có)
+  const prizes = target > 0 ? prizesOf(mode, period) : null;
   const myValue = me ? Number(me.value || 0) : 0;
   const reached = target > 0 && myValue >= target;
   const pct = target > 0 ? Math.min(100, Math.round((myValue / target) * 100)) : 0;
@@ -387,6 +494,17 @@ export default function Leaderboard() {
           </div>
         </Card>
 
+        {/* Phần thưởng đua top tuần (chỉ hiện ở bảng Coin theo tuần) */}
+        {prizes && (
+          <PrizeBox
+            prizes={prizes}
+            target={target}
+            unit={unit}
+            title={period === "week" ? "Phần thưởng đua top tuần" : "Phần thưởng đua top tuần trước"}
+            showCountdown={period === "week"}
+          />
+        )}
+
         {loading ? (
           <div className="space-y-2.5">
             <div className="h-32 animate-pulse rounded-xl bg-black/80" />
@@ -401,9 +519,33 @@ export default function Leaderboard() {
           <>
             {/* Top 3 */}
             <div className="space-y-2.5">
-              <PodiumCard key={items[0]?.id} user={items[0]} rank={1} mode={mode} target={target} onOpen={openUser} />
-              <PodiumCard key={items[1]?.id} user={items[1]} rank={2} mode={mode} target={target} onOpen={openUser} />
-              <PodiumCard key={items[2]?.id} user={items[2]} rank={3} mode={mode} target={target} onOpen={openUser} />
+              <PodiumCard
+                key={items[0]?.id}
+                user={items[0]}
+                rank={1}
+                mode={mode}
+                target={target}
+                prize={prizes?.[1]}
+                onOpen={openUser}
+              />
+              <PodiumCard
+                key={items[1]?.id}
+                user={items[1]}
+                rank={2}
+                mode={mode}
+                target={target}
+                prize={prizes?.[2]}
+                onOpen={openUser}
+              />
+              <PodiumCard
+                key={items[2]?.id}
+                user={items[2]}
+                rank={3}
+                mode={mode}
+                target={target}
+                prize={prizes?.[3]}
+                onOpen={openUser}
+              />
             </div>
 
             {/* Top hiện tại của bạn: 3 ô (Thứ hạng / Đã kiếm / Chỉ tiêu có thanh tiến độ) */}
@@ -515,7 +657,15 @@ export default function Leaderboard() {
                 <span className="text-right">{mode === "tasks" ? "Lượt hoàn thành" : "Coin kiếm được"}</span>
               </div>
               {items.map((u) => (
-                <Row key={u.id} user={u} mode={mode} target={target} mine={u.id === myId} onOpen={openUser} />
+                <Row
+                  key={u.id}
+                  user={u}
+                  mode={mode}
+                  target={target}
+                  prize={prizes?.[u.rank]}
+                  mine={u.id === myId}
+                  onOpen={openUser}
+                />
               ))}
             </Card>
           </>
@@ -552,11 +702,15 @@ export default function Leaderboard() {
                 ],
                 [
                   "Khung thời gian lọc:",
-                  " Bạn có thể xem thành tích theo Tuần này, Tuần trước, Tháng này, Tháng trước hoặc Tất cả thời gian. Tuần tính theo 7 ngày gần nhất, tháng tính theo 30 ngày gần nhất.",
+                  " Bạn có thể xem thành tích theo Tuần này, Tuần trước, Tháng này, Tháng trước hoặc Tất cả thời gian. Tuần tính từ 0h thứ 2 (giờ Việt Nam) và tự reset về 0 vào thứ 2 tiếp theo, tháng tính theo 30 ngày gần nhất.",
                 ],
                 [
                   "Chỉ tiêu:",
                   " Mỗi khung thời gian (trừ Tất cả thời gian) có một mức tối thiểu. Người chơi đạt mức này sẽ có nhãn Đạt chỉ tiêu; thanh tiến độ trong thẻ \"Top hiện tại của bạn\" cho biết bạn còn thiếu bao nhiêu.",
+                ],
+                [
+                  "Thưởng đua top tuần:",
+                  ` Ở bảng Tổng Coin theo tuần, Top 1 nhận ${fmt(WEEK_PRIZES[1])} Coin, Top 2 nhận ${fmt(WEEK_PRIZES[2])} Coin, Top 3 nhận ${fmt(WEEK_PRIZES[3])} Coin. Hạng nào đạt chỉ tiêu thì nhận thưởng của hạng đó; chưa đạt chỉ tiêu thì không nhận thưởng.`,
                 ],
                 [
                   "Xem trang cá nhân:",
