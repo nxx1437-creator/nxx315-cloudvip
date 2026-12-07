@@ -57,19 +57,29 @@ function FeaturedCard({ item, onClick }) {
     <button
       type="button"
       onClick={() => onClick(item)}
-      // ĐÃ SỬA: Đổi aspect-[4/3] thành aspect-square (1:1) để thẻ vuông vức hơn
-      // Đồng thời tăng chiều rộng lên w-[92%] để thẻ to hơn, chiếm trọn không gian hơn
+      // Thẻ vuông 1:1, rộng 92% để thẻ to hơn
       className="relative aspect-square w-[92%] max-w-[400px] shrink-0 snap-start overflow-hidden rounded-2xl bg-[#14161a] text-left shadow-sm transition active:scale-[0.99]"
     >
       {!failed && (
-        <img
-          src={getImageUrl(item.image)}
-          alt={game.name}
-          draggable={false}
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover"
-          onError={() => setFailed(true)}
-        />
+        <>
+          {/* Nền: chính ảnh đó phóng to và làm mờ, lấp kín thẻ */}
+          <img
+            src={getImageUrl(item.image)}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-xl"
+          />
+          {/* Ảnh chính: hiện đủ cả ảnh, không bị cắt hai bên */}
+          <img
+            src={getImageUrl(item.image)}
+            alt={game.name}
+            draggable={false}
+            loading="lazy"
+            className="absolute inset-x-0 top-0 h-[72%] w-full object-contain"
+            onError={() => setFailed(true)}
+          />
+        </>
       )}
 
       <div className="absolute left-3 top-3 flex items-center gap-1.5">
