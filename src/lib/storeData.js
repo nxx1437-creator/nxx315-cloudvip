@@ -3,15 +3,31 @@ const STORAGE_BUCKET = "game_logos";
 
 // Ảnh tự đặt bằng link: tên file gốc -> link ảnh trực tiếp.
 // Ảnh nào có ở đây thì dùng link này, không thì dùng Storage cũ.
+const COVER_FREE_FIRE = "https://i.postimg.cc/9f8Gq4Y4/b302457d4857148aedb837109781d46b.jpg";
+const COVER_PLAY_TOGETHER = "https://i.postimg.cc/3rsb0f36/aac404082ead91b1e6b3f4d87728bbb7.jpg";
+const COVER_LIEN_QUAN = "https://i.postimg.cc/RhkrCVDD/Khong-Co-Tieu-De83-20261207193824.png";
+const COVER_ROBLOX = "https://i.postimg.cc/V6KHvLdS/e4835de8902d76964fc74570f034eaa4.jpg";
+const COVER_PUBG = "https://i.postimg.cc/8Cmrh7dG/1ea2f6f00412e6e9fe31a0155736f586.jpg";
+
 const IMAGE_OVERRIDES = {
+  // Logo
   "free-fire.png": "https://i.postimg.cc/V6fjJqCt/35bb5af231507e04fa472687d360b560.jpg",
-  "cover-free-fire.png": "https://i.postimg.cc/9f8Gq4Y4/b302457d4857148aedb837109781d46b.jpg",
   "roblox.png": "https://i.postimg.cc/43kCRd9f/3fd94f4396a61a3b603a085e17bd2262.jpg",
-  "cover-roblox.png": "https://i.postimg.cc/V6KHvLdS/e4835de8902d76964fc74570f034eaa4.jpg",
   "lien-quan-mobile.png": "https://i.postimg.cc/vBPbyyyz/edc7c5fd981c44e2dfc533688f28d6c8.jpg",
-  "cover-lien-quan.png": "https://i.postimg.cc/RhkrCVDD/Khong-Co-Tieu-De83-20261207193824.png",
   "pubg-mobile-vn.png": "https://i.postimg.cc/L68vhppV/d700358872ea04fd5639226cd072d148.jpg",
-  "cover-pubg-mobile.png": "https://i.postimg.cc/8Cmrh7dG/1ea2f6f00412e6e9fe31a0155736f586.jpg",
+  "play-together-vng.png": "https://i.postimg.cc/mrBwNKnd/fe69c77723f3ffb1b6685413b4ffb924.jpg",
+  // Ảnh bìa
+  "cover-free-fire.png": COVER_FREE_FIRE,
+  "cover-play-together.png": COVER_PLAY_TOGETHER,
+  "cover-lien-quan.png": COVER_LIEN_QUAN,
+  "cover-roblox.png": COVER_ROBLOX,
+  "cover-pubg-mobile.png": COVER_PUBG,
+  // Banner "Nổi bật": dùng chung ảnh bìa
+  "store-banner-1.png": COVER_FREE_FIRE,
+  "store-banner-2.png": COVER_PLAY_TOGETHER,
+  "store-banner-3.png": COVER_LIEN_QUAN,
+  "store-banner-4.png": COVER_ROBLOX,
+  "store-banner-5.png": COVER_PUBG,
 };
 
 export const getImageUrl = (fileName) =>
