@@ -47,6 +47,7 @@ function HotDot() {
 }
 
 // ===== Thẻ Nổi bật (kiểu thẻ stream Kick) =====
+// Khung ngang, ôm sát ảnh: ảnh giữ nguyên tỉ lệ ở trên, thông tin game nằm ngay dưới.
 function FeaturedCard({ item, onClick }) {
   const { t, lang } = useI18n();
   const [failed, setFailed] = useState(false);
@@ -57,39 +58,31 @@ function FeaturedCard({ item, onClick }) {
     <button
       type="button"
       onClick={() => onClick(item)}
-      // Thẻ vuông 1:1, rộng 92% để thẻ to hơn
-      className="relative aspect-square w-[92%] max-w-[400px] shrink-0 snap-start overflow-hidden rounded-2xl bg-[#14161a] text-left shadow-sm transition active:scale-[0.99]"
+      className="relative w-[92%] max-w-[400px] shrink-0 snap-start self-start overflow-hidden rounded-2xl bg-[#14161a] text-left shadow-sm transition active:scale-[0.99]"
     >
-      {!failed && (
-        <>
-          {/* Nền: chính ảnh đó phóng to và làm mờ, lấp kín thẻ */}
-          <img
-            src={getImageUrl(item.image)}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-xl"
-          />
-          {/* Ảnh chính: hiện đủ cả ảnh, không bị cắt hai bên */}
+      <div className="relative w-full">
+        {!failed ? (
           <img
             src={getImageUrl(item.image)}
             alt={game.name}
             draggable={false}
             loading="lazy"
-            className="absolute inset-x-0 top-0 h-[72%] w-full object-contain"
+            className="block h-auto w-full"
             onError={() => setFailed(true)}
           />
-        </>
-      )}
+        ) : (
+          <div className="aspect-[16/9] w-full bg-[#14161a]" />
+        )}
 
-      <div className="absolute left-3 top-3 flex items-center gap-1.5">
-        <DotPill>{t(`st.cat.${game.category}`)}</DotPill>
-        {game.hot && <HotDot />}
+        <div className="absolute left-3 top-3 flex items-center gap-1.5">
+          <DotPill>{t(`st.cat.${game.category}`)}</DotPill>
+          {game.hot && <HotDot />}
+        </div>
       </div>
 
-      {/* Đáy: ảnh mờ dần vào nền tối đặc */}
-      <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-gradient-to-t from-[#14161a] via-[#14161a]/90 to-transparent px-3 pb-3.5 pt-24">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
+      {/* Thông tin game ngay dưới ảnh */}
+      <div className="flex items-center gap-3 px-3 py-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
           {!logoFailed ? (
             <img
               src={getImageUrl(game.logo)}
@@ -140,7 +133,7 @@ export function FeaturedRow({ games = GAMES, navigate, onTitleClick }) {
         rest={en ? "for you" : "dành cho bạn"}
         onClick={onTitleClick}
       />
-      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => (
           <FeaturedCard
             key={item.image}
