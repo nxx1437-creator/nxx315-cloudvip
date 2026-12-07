@@ -1,7 +1,21 @@
 export const SUPABASE_URL = "https://rwglwovohbyqmbbzdvdj.supabase.co";
 const STORAGE_BUCKET = "game_logos";
 
+// Ảnh tự đặt bằng link: tên file gốc -> link ảnh trực tiếp.
+// Ảnh nào có ở đây thì dùng link này, không thì dùng Storage cũ.
+const IMAGE_OVERRIDES = {
+  "free-fire.png": "https://i.postimg.cc/V6fjJqCt/35bb5af231507e04fa472687d360b560.jpg",
+  "cover-free-fire.png": "https://i.postimg.cc/9f8Gq4Y4/b302457d4857148aedb837109781d46b.jpg",
+  "roblox.png": "https://i.postimg.cc/43kCRd9f/3fd94f4396a61a3b603a085e17bd2262.jpg",
+  "cover-roblox.png": "https://i.postimg.cc/V6KHvLdS/e4835de8902d76964fc74570f034eaa4.jpg",
+  "lien-quan-mobile.png": "https://i.postimg.cc/vBPbyyyz/edc7c5fd981c44e2dfc533688f28d6c8.jpg",
+  "cover-lien-quan.png": "https://i.postimg.cc/RhkrCVDD/Khong-Co-Tieu-De83-20261207193824.png",
+  "pubg-mobile-vn.png": "https://i.postimg.cc/L68vhppV/d700358872ea04fd5639226cd072d148.jpg",
+  "cover-pubg-mobile.png": "https://i.postimg.cc/8Cmrh7dG/1ea2f6f00412e6e9fe31a0155736f586.jpg",
+};
+
 export const getImageUrl = (fileName) =>
+  IMAGE_OVERRIDES[fileName] ||
   `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${fileName}`;
 
 export const locale = (lang) => (lang === "en" ? "en-US" : "vi-VN");
@@ -220,4 +234,4 @@ export function getHistoryImage(order) {
   if (id.startsWith("vp-") || id.includes("valorant")) return getImageUrl("valorant.png");
 
   return getImageUrl("store-cute.png");
-        }
+}
