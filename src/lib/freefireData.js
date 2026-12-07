@@ -4,13 +4,13 @@ export const SUPABASE_STORAGE =
   "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos";
 
 export const FREEFIRE_BANNER =
-  "https://i.postimg.cc/zXRFmTRm/360ea6e8f89e333c28b933bdd375865d.jpg";
+  "https://i.postimg.cc/bvjh001N/IMG-20261207-202930.jpg";
 
 export const FREEFIRE_LOGO =
   "https://i.postimg.cc/V6fjJqCt/35bb5af231507e04fa472687d360b560.jpg";
 
 const IMG =
-  "https://i.postimg.cc/pLCZkRFm/7b56688f6af685a41d10ec608aa7507b.jpg";
+  "https://i.postimg.cc/x87rXL9P/IMG-20261207-202924.jpg";
 
 // Giá GỐC (chưa giảm theo ngày)
 const BASE_PACKAGES = [
