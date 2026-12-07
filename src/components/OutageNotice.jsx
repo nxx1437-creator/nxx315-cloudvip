@@ -8,13 +8,31 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 // - Phông chữ Plus Jakarta Sans (hình học, mềm, có đủ dấu tiếng Việt) giống cảm giác chữ của Supabase;
 //   tải sớm ngay khi web khởi động, thanh chỉ hiện khi chữ đã sẵn sàng nên không bị nháy đổi phông.
 // - Hiện sau khi trang tải xong (load + font), có chốt chặn 3 giây để không bao giờ bị mất.
-// - Không có nút đóng và không lưu gì vào máy: tải lại trang là thanh hiện lại.
+// - Có nút X để đóng. Trạng thái đóng chỉ nhớ trong phiên duyệt web hiện tại (sessionStorage):
+//   đóng tab / mở lại web thì thanh hiện lại.
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
 // - Tự ẩn sau thời điểm ENDS. Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
 const ZALO_GROUP = "https://zalo.me/g/zej5md2g8dcl5kaiig4u";
 const MAX_WAIT_MS = 3000;
 const FONT_HREF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap";
+const CLOSED_KEY = "outage-notice-closed";
+
+function readClosed() {
+  try {
+    return typeof sessionStorage !== "undefined" && sessionStorage.getItem(CLOSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeClosed() {
+  try {
+    sessionStorage.setItem(CLOSED_KEY, "1");
+  } catch {
+    /* bỏ qua */
+  }
+}
 
 // Tải phông 1 lần, trả về promise xong khi chữ tiếng Việt đã dùng được (hoặc lỗi thì bỏ qua)
 let fontP = null;
@@ -71,17 +89,22 @@ body{padding-top:var(--outage-h,0px)}
 .outage-msg{margin:2px 0 0;font-size:12.5px;font-weight:400;line-height:1.5;letter-spacing:0;color:#6b6b6b}
 .outage-link{color:#1c1c1c;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;white-space:nowrap}
 .outage-link:hover{opacity:.7}
+.outage-close{flex:none;width:28px;height:28px;margin:-2px -4px 0 0;padding:0;border:0;border-radius:8px;background:transparent;color:#6b6b6b;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.outage-close:hover{background:rgba(0,0,0,.06);color:#1c1c1c}
 html.dark .outage-bar{background:#17120f;border-bottom-color:#4a2a26}
 html.dark .outage-bar::before{
   background:repeating-linear-gradient(135deg,rgba(238,74,51,.13) 0,rgba(238,74,51,.13) 6px,transparent 6px,transparent 12px);
 }
 html.dark .outage-title,html.dark .outage-link{color:#f3f4f6}
 html.dark .outage-msg{color:#a8a29e}
+html.dark .outage-close{color:#a8a29e}
+html.dark .outage-close:hover{background:rgba(255,255,255,.1);color:#f3f4f6}
 @media (prefers-reduced-motion:reduce){.outage-bar{animation:none}}
 `;
 
 export default function OutageNotice() {
   const [active] = useState(() => Date.now() < ENDS);
+  const [closed, setClosed] = useState(readClosed);
   const [ready, setReady] = useState(false);
   const ref = useRef(null);
 
@@ -111,9 +134,10 @@ export default function OutageNotice() {
     };
   }, [active]);
 
-  const show = active && ready;
+  const show = active && ready && !closed;
 
   // Đo chiều cao thanh + theo dõi cuộn trang để các thanh fixed trượt lên khi thanh thông báo trôi mất
+  // (khi đóng thanh, cleanup bên dưới tự xóa các biến --outage-* nên trang trả về vị trí cũ)
   useLayoutEffect(() => {
     if (!show) return undefined;
     const el = ref.current;
@@ -155,6 +179,11 @@ export default function OutageNotice() {
 
   if (!show) return null;
 
+  const close = () => {
+    writeClosed();
+    setClosed(true);
+  };
+
   return (
     <>
       <style>{CSS}</style>
@@ -179,6 +208,13 @@ export default function OutageNotice() {
               </a>
             </p>
           </div>
+
+          <button type="button" className="outage-close" onClick={close} aria-label="Đóng thông báo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 6l12 12" />
+              <path d="M18 6 6 18" />
+            </svg>
+          </button>
         </div>
       </div>
     </>
