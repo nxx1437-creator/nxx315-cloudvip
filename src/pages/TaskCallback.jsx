@@ -11,7 +11,6 @@ import {
   Trophy,
 } from "lucide-react";
 import { supabase } from "../lib/supabaseClient.js";
-import StreakCelebration from "../components/StreakCelebration.jsx";
 
 const RECAPTCHA_SITE_KEY = "6LdDVZQtAAAAAPtq_OTF3sAMkjmUphIIQkRPbwWh";
 const CANCEL_TIMEOUT_SECONDS = 30;
@@ -34,7 +33,6 @@ export default function TaskCallback() {
   const [captchaReady, setCaptchaReady] = useState(false);
   const [redirectCountdown, setRedirectCountdown] = useState(5);
   const [userRank, setUserRank] = useState(null);
-  const [streakBusy, setStreakBusy] = useState(true);
   const [direct, setDirect] = useState(null); // { url } khi là nhiệm vụ like / đăng ký
   const [wait, setWait] = useState(15);
 
@@ -204,10 +202,9 @@ export default function TaskCallback() {
     loadRank();
   }, [state.status]);
 
-  // ✅ Auto redirect 5s (tạm dừng khi màn hình chuỗi ngày đang mở)
+  // ✅ Auto redirect 5s
   useEffect(() => {
     if (state.status !== "success" && state.status !== "pending_review") return;
-    if (state.status === "success" && streakBusy) return;
     setRedirectCountdown(5);
     redirectTimerRef.current = setInterval(() => {
       setRedirectCountdown((c) => {
@@ -220,7 +217,7 @@ export default function TaskCallback() {
       });
     }, 1000);
     return () => clearInterval(redirectTimerRef.current);
-  }, [state.status, navigate, streakBusy]);
+  }, [state.status, navigate]);
 
   // Cleanup
   useEffect(() => {
@@ -496,14 +493,6 @@ export default function TaskCallback() {
             </button>
           )}
       </div>
-
-      {/* 🔥 Màn hình chuỗi ngày + nhận xu điểm danh (chỉ hiện khi hôm nay chưa điểm danh) */}
-      {state.status === "success" && streakBusy && (
-        <StreakCelebration
-          taskReward={state.reward}
-          onDone={() => setStreakBusy(false)}
-        />
-      )}
     </div>
   );
-                                                   }
+}
