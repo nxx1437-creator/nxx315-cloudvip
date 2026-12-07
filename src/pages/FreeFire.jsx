@@ -1,37 +1,45 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { supabase } from "../lib/supabaseClient.js";
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
-import QuickTopUp from "../components/pay/QuickTopUp.jsx";
-import { PACKAGES, FREEFIRE_LOGO } from "../lib/freefireData.js";
-import { GAMES, getImageUrl } from "../lib/storeData.js";
-
-const FF_PATH = "/store/free-fire";
-
-const NOTES = [
-  "Điền chính xác UID Free Fire — Kim Cương sẽ được nạp trực tiếp vào tài khoản bạn khai báo.",
-  "Nạp nhầm tài khoản do khai báo sai thông tin sẽ KHÔNG được hoàn Coin.",
-  "Bấm \"Xác Nhận Nạp Game\" là hệ thống tạo đơn và trừ Coin trong ví ngay.",
-];
+import { PageShell } from "../components/pay/DimensionKit.jsx";
+import {
+  FreeFireHero,
+  PackageStep,
+  PaymentStep,
+} from "../components/freefire/FreeFireSteps.jsx";
+import UidStep from "../components/freefire/FreeFireUid.jsx";
+import { FREEFIRE_LOGO } from "../lib/freefireData.js";
 
 export default function FreeFire() {
   const navigate = useNavigate();
 
+  const [step, setStep] = useState("package");
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [uid, setUid] = useState("");
-  const [agreedTerms, setAgreedTerms] = useState(false);
+
+  const [order, setOrder] = useState(null);
+  const [creatingOrder, setCreatingOrder] = useState(false);
 
   const [profile, setProfile] = useState(null);
-  const [confirming, setConfirming] = useState(false);
-  const busyRef = useRef(false);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [paying, setPaying] = useState(false);
+  const payingRef = useRef(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
 
   useEffect(() => {
     loadProfile();
   }, []);
 
+  // Đổi bước thì cuộn lên đầu
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
+
   const loadProfile = async () => {
+    setLoadingProfile(true);
     try {
       const {
         data: { user },
@@ -48,56 +56,22 @@ export default function FreeFire() {
       setProfile(data);
     } catch (error) {
       console.error("Load coins error:", error);
+    } finally {
+      setLoadingProfile(false);
     }
   };
 
-  // Danh sách game trong ô "Chọn game"
-  const games = useMemo(() => {
-    const list = GAMES.map((g) => ({
-      name: g.name,
-      logo: getImageUrl(g.logo),
-      path: g.path,
-    }));
-    if (!list.some((g) => g.path === "/store/pubg-mobile")) {
-      list.push({
-        name: "PUBG Mobile VN",
-        logo: getImageUrl("pubg-mobile-vn.png"),
-        path: "/store/pubg-mobile",
-      });
+  const continueToPayment = async () => {
+    if (!selectedPackage) {
+      alert("Vui lòng chọn gói Kim Cương.");
+      return;
     }
-    return list;
-  }, []);
-
-  const packages = useMemo(
-    () =>
-      PACKAGES.map((p) => ({
-        id: p.id,
-        title: `${p.diamond.toLocaleString("vi-VN")} Kim Cương`,
-        cost: p.amount,
-        soldOut: p.soldOut,
-        raw: p,
-      })),
-    []
-  );
-
-  const handleConfirm = async () => {
-    if (busyRef.current) return;
-
-    if (!selectedPackage) return alert("Vui lòng chọn gói Kim Cương.");
-    if (!uid.trim()) return alert("Vui lòng nhập UID Free Fire.");
-
-    const coinBalance = Number(profile?.coins || 0);
-    const need = Number(selectedPackage.amount || 0);
-    if (coinBalance < need) {
-      return alert(
-        `Không đủ Coin.\n\nCần: ${need.toLocaleString(
-          "vi-VN"
-        )} Coin\nBạn có: ${coinBalance.toLocaleString("vi-VN")} Coin`
-      );
+    if (!uid.trim()) {
+      alert("Vui lòng nhập UID Free Fire.");
+      return;
     }
 
-    busyRef.current = true;
-    setConfirming(true);
+    setCreatingOrder(true);
 
     try {
       const {
@@ -108,7 +82,6 @@ export default function FreeFire() {
         return;
       }
 
-      // 1) Tạo đơn
       const { data, error } = await supabase.functions.invoke(
         "create-freefire-order",
         {
@@ -122,32 +95,55 @@ export default function FreeFire() {
 
       if (error) {
         let errorMessage = "Không thể tạo đơn hàng.";
+
         try {
           if (error.context && typeof error.context.json === "function") {
             const errorBody = await error.context.json();
-            if (errorBody?.error) errorMessage = errorBody.error;
+            if (errorBody?.error) {
+              errorMessage = errorBody.error;
+            }
           } else if (error.message && !error.message.includes("non-2xx")) {
             errorMessage = error.message;
           }
         } catch (parseErr) {
           console.warn("Cannot parse error body:", parseErr);
         }
+
         throw new Error(errorMessage);
       }
-      const order = data?.order;
-      if (!order?.id) throw new Error("Không nhận được đơn hàng.");
+      if (!data?.order) throw new Error("Không nhận được đơn hàng.");
 
-      // Giá thật do máy chủ quyết định: kiểm tra lại số dư theo giá đó
-      const requiredCoins = Number(order.amount || 0);
-      if (coinBalance < requiredCoins) {
-        throw new Error(
-          `Không đủ Coin.\n\nCần: ${requiredCoins.toLocaleString(
-            "vi-VN"
-          )} Coin\nBạn có: ${coinBalance.toLocaleString("vi-VN")} Coin`
-        );
-      }
+      setOrder(data.order);
+      setStep("payment");
+    } catch (error) {
+      console.error("Create Free Fire order:", error);
+      alert(error?.message || "Không thể tạo đơn. Hãy thử lại sau.");
+    } finally {
+      setCreatingOrder(false);
+    }
+  };
 
-      // 2) Trừ Coin
+  const handleCoinPayment = async () => {
+    if (payingRef.current) return;
+    if (!order?.id) return alert("Không tìm thấy đơn hàng.");
+    if (order.status !== "pending")
+      return alert("Đơn hàng này không còn ở trạng thái chờ thanh toán.");
+
+    const requiredCoins = Number(order.amount || 0);
+    const coinBalance = Number(profile?.coins || 0);
+
+    if (coinBalance < requiredCoins) {
+      return alert(
+        `Không đủ Coin.\n\nCần: ${requiredCoins.toLocaleString(
+          "vi-VN"
+        )} Coin\nBạn có: ${coinBalance.toLocaleString("vi-VN")} Coin`
+      );
+    }
+
+    payingRef.current = true;
+    setPaying(true);
+
+    try {
       const { data: paymentResult, error: paymentError } = await supabase.rpc(
         "pay_freefire_order_with_coins",
         { p_order_id: order.id }
@@ -185,46 +181,61 @@ export default function FreeFire() {
         },
       });
     } catch (error) {
-      console.error("Free Fire top-up:", error);
-      alert(error?.message || "Không thể nạp. Hãy thử lại sau.");
-      loadProfile();
+      alert(error?.message || "Không thể thanh toán bằng Coin.");
     } finally {
-      busyRef.current = false;
-      setConfirming(false);
+      payingRef.current = false;
+      setPaying(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#07080d]">
-      <TopHeader />
+    <div className="min-h-screen bg-white">
+      <PageShell>
+        <TopHeader />
 
-      <main className="mx-auto w-full max-w-3xl px-4 pb-32 pt-5 sm:pt-6">
-        <QuickTopUp
-          current={{ name: "Free Fire", logo: getImageUrl("free-fire.png") }}
-          games={games}
-          onSelectGame={(g) => {
-            if (g.path !== FF_PATH) navigate(g.path);
-          }}
-          uidLabel="ID người chơi (UID)"
-          uidPlaceholder="Nhập UID Free Fire..."
-          uidHint="Kiểm tra kỹ UID — nạp nhầm tài khoản sẽ không được hoàn Coin."
-          uidInputMode="numeric"
-          uid={uid}
-          setUid={setUid}
-          packages={packages}
-          selectedId={selectedPackage?.id}
-          onSelectPackage={(p) => setSelectedPackage(p.raw)}
-          balance={profile ? Number(profile.coins || 0) : null}
-          summaryGame="Free Fire"
-          notes={NOTES}
-          agreed={agreedTerms}
-          setAgreed={setAgreedTerms}
-          confirming={confirming}
-          onConfirm={handleConfirm}
-        />
-      </main>
+        <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:py-6">
+          <FreeFireHero onBack={() => navigate("/store")} />
 
-      <BottomNav />
+          <div className="mt-5" />
+
+          {step === "package" && (
+            <PackageStep
+              selectedPackage={selectedPackage}
+              setSelectedPackage={setSelectedPackage}
+              onContinue={() => setStep("uid")}
+              agreedTerms={agreedTerms}
+              setAgreedTerms={setAgreedTerms}
+            />
+          )}
+
+          {step === "uid" && (
+            <UidStep
+              uid={uid}
+              setUid={setUid}
+              selectedPackage={selectedPackage}
+              creatingOrder={creatingOrder}
+              onBack={() => setStep("package")}
+              onContinue={continueToPayment}
+            />
+          )}
+
+          {step === "payment" && (
+            <PaymentStep
+              selectedPackage={selectedPackage}
+              uid={uid}
+              order={order}
+              profile={profile}
+              loadingProfile={loadingProfile}
+              paying={paying}
+              onBack={() => setStep("uid")}
+              onCoinPayment={handleCoinPayment}
+              onEarn={() => navigate("/tasks")}
+            />
+          )}
+        </main>
+
+        <BottomNav />
+      </PageShell>
     </div>
   );
-}
+                     }
