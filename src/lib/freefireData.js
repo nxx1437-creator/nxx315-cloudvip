@@ -3,10 +3,14 @@ import { applyDiscount } from "./pricing.js";
 export const SUPABASE_STORAGE =
   "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos";
 
-export const FREEFIRE_BANNER = `${SUPABASE_STORAGE}/freefire-banner1.png`;
-export const FREEFIRE_LOGO = `${SUPABASE_STORAGE}/free-fire.png`;
+export const FREEFIRE_BANNER =
+  "https://i.postimg.cc/zXRFmTRm/360ea6e8f89e333c28b933bdd375865d.jpg";
 
-const IMG = `${SUPABASE_STORAGE}/kimcuong.png`;
+export const FREEFIRE_LOGO =
+  "https://i.postimg.cc/V6fjJqCt/35bb5af231507e04fa472687d360b560.jpg";
+
+const IMG =
+  "https://i.postimg.cc/pLCZkRFm/7b56688f6af685a41d10ec608aa7507b.jpg";
 
 // Giá GỐC (chưa giảm theo ngày)
 const BASE_PACKAGES = [
