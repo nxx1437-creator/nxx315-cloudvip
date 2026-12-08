@@ -4,7 +4,8 @@
     "minimumCacheTTL": 31536000,
     "remotePatterns": [
       { "protocol": "https", "hostname": "i.postimg.cc" },
-      { "protocol": "https", "hostname": "rwglwovohbyqmbbzdvdj.supabase.co" }
+      { "protocol": "https", "hostname": "rwglwovohbyqmbbzdvdj.supabase.co" },
+      { "protocol": "https", "hostname": "npuisbtdyejdlpqffibw.supabase.co" }
     ]
   },
   "rewrites": [
