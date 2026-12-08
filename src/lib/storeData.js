@@ -1,4 +1,4 @@
-export const SUPABASE_URL = "https://npuisbtdyejdlpqffibw.supabase.co";
+export const SUPABASE_URL = "https://npuisbtdyejdlpqffibw.supabase.co/storage/v1/object/public/game_logos";
 const STORAGE_BUCKET = "game_logos";
 
 // Ảnh dùng tên file trong Storage bucket, không còn link ngoài.
