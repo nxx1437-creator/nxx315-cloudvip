@@ -1,15 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { Check, CheckCircle2, Copy, Loader2, Zap } from "lucide-react";
+import { Check, Copy, Loader2 } from "lucide-react";
 
 import { supabase } from "../lib/supabaseClient.js";
-import TopHeader from "../components/TopHeader.jsx";
-import BottomNav from "../components/BottomNav.jsx";
-import {
-  PageShell,
-  Panel,
-  PillButton,
-} from "../components/pay/DimensionKit.jsx";
+import { PageShell } from "../components/pay/DimensionKit.jsx";
 
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 
@@ -27,13 +21,26 @@ function formatTime(value) {
   return `${time} - ${date}`;
 }
 
+// Hàng: nhãn xám bên trái, giá trị đen bên phải, ngăn cách bằng vạch mảnh
 function Row({ label, children }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3 text-[14px]">
-      <span className="shrink-0 text-gray-500">{label}</span>
-      <span className="min-w-0 break-all text-right font-semibold text-gray-900">
+    <div className="flex items-start justify-between gap-6 border-b border-gray-200 py-[18px] last:border-b-0">
+      <span className="shrink-0 text-[16px] text-gray-500">{label}</span>
+      <span className="min-w-0 break-all text-right text-[16px] text-gray-900">
         {children}
       </span>
+    </div>
+  );
+}
+
+// Mục: nhãn chữ mono viết hoa phía trên, giá trị bên dưới
+function Block({ label, children }) {
+  return (
+    <div className="border-b border-gray-200 py-[18px] last:border-b-0">
+      <p className="font-mono text-[14px] uppercase tracking-[0.06em] text-gray-500">
+        {label}
+      </p>
+      <p className="mt-2 text-[17px] leading-snug text-gray-900">{children}</p>
     </div>
   );
 }
@@ -115,44 +122,35 @@ export default function OrderSuccess() {
   // Đã xem rồi: không vẽ gì, đang chuyển sang trang chi tiết đơn
   if (alreadySeen) return null;
 
+  const hasRemaining =
+    info?.remainingCoins !== undefined && info?.remainingCoins !== null;
+
   return (
     <div className="min-h-screen bg-white">
       <PageShell>
-        <TopHeader />
-
-        <main className="mx-auto w-full max-w-md px-4 py-6">
+        <main className="mx-auto flex min-h-screen w-full max-w-md items-center px-4 py-8">
           {loading ? (
-            <div className="flex justify-center py-20">
+            <div className="flex w-full justify-center py-20">
               <Loader2 className="animate-spin text-gray-400" size={28} />
             </div>
           ) : (
-            <>
-              {/* Tiêu đề + số tiền */}
-              <div className="px-1">
-                <CheckCircle2
-                  size={52}
-                  className="text-emerald-500"
-                  strokeWidth={1.75}
-                />
-                <h1 className="mt-4 text-[26px] font-semibold leading-tight tracking-[-0.035em] text-gray-900">
-                  Thanh toán thành công
-                </h1>
-
-                <p className="mt-3 flex items-baseline gap-2 text-[48px] font-semibold leading-none tracking-[-0.035em] text-gray-900">
-                  {fmt(info?.amount)}
-                  <span className="text-[20px] font-medium tracking-normal text-gray-400">
-                    Coin
-                  </span>
-                </p>
-
-                <p className="mt-3 text-[13px] text-gray-500">
-                  {formatTime(info?.paidAt)}
-                  {info?.orderCode && <> · Mã đơn: {info.orderCode}</>}
-                </p>
+            <div className="w-full rounded-[28px] border border-gray-200 bg-white p-4 shadow-sm">
+              {/* Biểu tượng */}
+              <div className="mx-auto mt-8 flex h-[72px] w-[72px] items-center justify-center rounded-[20px] border border-gray-200 bg-gray-50">
+                <Check size={34} strokeWidth={2.5} className="text-emerald-500" />
               </div>
 
-              {/* Chi tiết đơn */}
-              <Panel className="mt-6 divide-y divide-gray-100 px-5 py-2 shadow-sm">
+              {/* Tiêu đề */}
+              <h1 className="mt-8 text-center text-[32px] font-semibold leading-tight tracking-[-0.03em] text-gray-900">
+                Thanh toán thành công
+              </h1>
+              <p className="mx-auto mt-3 max-w-[300px] text-center text-[16px] leading-6 text-gray-500">
+                Đơn hàng đang được xử lý, bạn có thể theo dõi trong lịch sử
+                đơn hàng.
+              </p>
+
+              {/* Thông tin đơn */}
+              <div className="mt-8 rounded-2xl border border-gray-200 px-5">
                 <Row label="Game">
                   <span className="inline-flex items-center gap-2">
                     {info?.logo && (
@@ -193,45 +191,42 @@ export default function OrderSuccess() {
                   </Row>
                 )}
 
-                <Row label="Phương thức">Coin trong ví</Row>
-
-                {info?.remainingCoins !== undefined &&
-                  info?.remainingCoins !== null && (
-                    <Row label="Coin còn lại">
-                      {fmt(info.remainingCoins)} Coin
-                    </Row>
-                  )}
-              </Panel>
-
-              {/* Ghi chú xử lý */}
-              <div className="mt-3 flex items-start gap-2.5 rounded-[16px] border border-gray-200 bg-gray-50 p-3.5">
-                <Zap size={16} className="mt-0.5 shrink-0 text-gray-900" />
-                <p className="text-[13px] leading-5 text-gray-600">
-                  Đơn hàng đang được xử lý. Bạn có thể theo dõi trạng
-                  thái trong lịch sử đơn hàng.
-                </p>
+                <Row label="Thời gian">{formatTime(info?.paidAt)}</Row>
               </div>
 
-              {/* Nút */}
-              <div className="mt-6 space-y-3">
-                <PillButton onClick={() => navigate("/store")} className="h-14">
-                  Quay lại cửa hàng
-                </PillButton>
+              {/* Chi tiết thanh toán */}
+              <p className="mb-3 mt-9 text-[17px] text-gray-900">
+                Chi tiết thanh toán
+              </p>
+              <div className="rounded-2xl border border-gray-200 px-5">
+                <Block label="Số tiền">{fmt(info?.amount)} Coin</Block>
+                <Block label="Phương thức">Coin trong ví</Block>
+                {hasRemaining && (
+                  <Block label="Coin còn lại">{fmt(info.remainingCoins)} Coin</Block>
+                )}
+              </div>
 
+              {/* Nút dạng chữ, giống "Return to Claude" */}
+              <div className="mt-6 pb-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => navigate("/store")}
+                  className="w-full py-3 text-[17px] text-gray-900 transition active:opacity-60"
+                >
+                  Quay lại cửa hàng
+                </button>
                 <button
                   type="button"
                   onClick={() => navigate(`/history/order/${orderId}`)}
-                  className="w-full py-2 text-center text-[14px] text-gray-900 underline underline-offset-4 transition hover:text-gray-600"
+                  className="w-full py-2 text-[15px] text-gray-500 underline underline-offset-4 transition active:opacity-60"
                 >
                   Xem lịch sử đơn hàng
                 </button>
               </div>
-            </>
+            </div>
           )}
         </main>
-
-        <BottomNav />
       </PageShell>
     </div>
   );
-         }
+}
