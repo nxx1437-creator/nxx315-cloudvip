@@ -1,13 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 
-// Phải dùng CÙNG project Supabase mà trình duyệt đăng nhập (VITE_SUPABASE_*),
-// nếu không token của người dùng sẽ bị báo "Phiên đăng nhập không hợp lệ".
-// ROBLOX_SUPABASE_* chỉ còn là phương án dự phòng.
-const SUPABASE_URL =
-  process.env.VITE_SUPABASE_URL || process.env.ROBLOX_SUPABASE_URL;
+// Dùng ĐÚNG project Supabase mới (Halo) mà trình duyệt đang đăng nhập.
+// vite.config.js đã ghim địa chỉ + khóa công khai này cho frontend, còn biến môi trường
+// trên Vercel (VITE_SUPABASE_*, ROBLOX_SUPABASE_*) vẫn trỏ về project cũ (Cloud1) nên
+// không dùng được ở đây, nếu dùng sẽ báo "Phiên đăng nhập không hợp lệ".
+// Khóa publishable là khóa công khai, an toàn để nằm trong code.
+const SUPABASE_URL = "https://npuisbtdyejdlpqffibw.supabase.co";
 
-const SUPABASE_ANON_KEY =
-  process.env.VITE_SUPABASE_ANON_KEY || process.env.ROBLOX_SUPABASE_ANON_KEY;
+const SUPABASE_ANON_KEY = "sb_publishable_1UYvOgcmuZ6wH-rOXAiCNQ_SGWvc0Yr";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -33,14 +33,6 @@ export default async function handler(req, res) {
   if (!authorization?.startsWith("Bearer ")) {
     return res.status(401).json({
       error: "Bạn chưa đăng nhập.",
-    });
-  }
-
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    console.error("Thiếu SUPABASE_URL / SUPABASE_ANON_KEY");
-
-    return res.status(500).json({
-      error: "Server chưa cấu hình Supabase.",
     });
   }
 
