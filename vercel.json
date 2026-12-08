@@ -1,4 +1,12 @@
 {
+  "images": {
+    "sizes": [120, 400, 800],
+    "minimumCacheTTL": 31536000,
+    "remotePatterns": [
+      { "protocol": "https", "hostname": "i.postimg.cc" },
+      { "protocol": "https", "hostname": "rwglwovohbyqmbbzdvdj.supabase.co" }
+    ]
+  },
   "rewrites": [
     {
       "source": "/taskvn-postback",

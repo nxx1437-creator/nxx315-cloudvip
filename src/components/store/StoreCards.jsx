@@ -3,6 +3,22 @@ import { Flame, ChevronRight } from "lucide-react";
 import { useI18n } from "../../i18n/index.js";
 import { BANNERS, GAMES, getImageUrl } from "../../lib/storeData.js";
 
+// ===== Ảnh có fallback: thử ảnh đã nén trước, lỗi thì dùng link gốc,
+// vẫn lỗi thì gọi onFail =====
+function SafeImg({ name, width, onFail, ...rest }) {
+  const [useRaw, setUseRaw] = useState(false);
+  return (
+    <img
+      {...rest}
+      src={getImageUrl(name, useRaw ? 0 : width)}
+      onError={() => {
+        if (!useRaw) setUseRaw(true);
+        else if (onFail) onFail();
+      }}
+    />
+  );
+}
+
 // ===== Tiêu đề section: chữ màu + chữ đen (kiểu Kick) =====
 export function SectionTitle({ accent, rest, right, onClick }) {
   const Tag = onClick ? "button" : "div";
@@ -63,14 +79,15 @@ function FeaturedCard({ item, onClick }) {
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden">
         {!failed ? (
-          <img
-            src={getImageUrl(item.image, 800)}
+          <SafeImg
+            name={item.image}
+            width={800}
             alt={game.name}
             draggable={false}
             loading="lazy"
             decoding="async"
             className="block h-full w-full object-cover"
-            onError={() => setFailed(true)}
+            onFail={() => setFailed(true)}
           />
         ) : (
           <div className="h-full w-full bg-[#14161a]" />
@@ -86,12 +103,13 @@ function FeaturedCard({ item, onClick }) {
       <div className="flex items-center gap-3 px-3 py-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
           {!logoFailed ? (
-            <img
-              src={getImageUrl(game.logo, 120)}
+            <SafeImg
+              name={game.logo}
+              width={120}
               alt=""
               decoding="async"
               className="h-full w-full object-cover"
-              onError={() => setLogoFailed(true)}
+              onFail={() => setLogoFailed(true)}
             />
           ) : (
             <span className="text-xl">🎮</span>
@@ -155,12 +173,7 @@ function CoverCard({ game, onClick }) {
   // 0 = ảnh cover, 1 = logo cũ, 2 = emoji
   const [step, setStep] = useState(game.cover ? 0 : 1);
 
-  const src =
-    step === 0
-      ? getImageUrl(game.cover, 400)
-      : step === 1
-      ? getImageUrl(game.logo, 400)
-      : null;
+  const name = step === 0 ? game.cover : step === 1 ? game.logo : null;
 
   return (
     <div>
@@ -172,15 +185,17 @@ function CoverCard({ game, onClick }) {
         onClick={() => onClick(game)}
         className="relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slate-100 to-emerald-50 text-left shadow-sm transition active:scale-[0.97]"
       >
-        {src ? (
-          <img
-            src={src}
+        {name ? (
+          <SafeImg
+            key={name}
+            name={name}
+            width={400}
             alt={game.name}
             loading="lazy"
             decoding="async"
             draggable={false}
             className="absolute inset-0 h-full w-full object-cover"
-            onError={() => setStep((s) => s + 1)}
+            onFail={() => setStep((s) => s + 1)}
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-4xl">

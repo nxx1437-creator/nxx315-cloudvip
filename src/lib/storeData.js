@@ -30,17 +30,16 @@ const IMAGE_OVERRIDES = {
   "store-banner-5.png": COVER_PUBG,
 };
 
-// Nén ảnh khi tải: nhờ wsrv.nl (CDN ảnh miễn phí) thu nhỏ theo chiều rộng
-// + đổi sang WebP, ảnh được cache lại nên các lần sau tải rất nhanh.
-// Không truyền width thì trả link gốc như cũ.
-const IMAGE_PROXY = "https://wsrv.nl/";
-
+// Nén ảnh khi tải: dùng Vercel Image Optimization ngay trên domain của web
+// (cấu hình trong vercel.json -> "images"). width phải là một trong
+// 120 / 400 / 800. Không truyền width thì trả link gốc như cũ.
+// Nếu ảnh nén lỗi, StoreCards.jsx tự lùi về link gốc.
 export const getImageUrl = (fileName, width) => {
   const raw =
     IMAGE_OVERRIDES[fileName] ||
     `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${fileName}`;
   if (!width) return raw;
-  return `${IMAGE_PROXY}?url=${encodeURIComponent(raw)}&w=${width}&output=webp&q=75&we=1`;
+  return `/_vercel/image?url=${encodeURIComponent(raw)}&w=${width}&q=75`;
 };
 
 export const locale = (lang) => (lang === "en" ? "en-US" : "vi-VN");
