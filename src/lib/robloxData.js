@@ -1,15 +1,22 @@
 import { applyDiscount } from "./pricing.js";
 
-const STORAGE = "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos";
+// Ảnh lấy từ link postimg (Storage dự án cũ đã bị khóa nên không dùng nữa).
+// Chưa có ảnh riêng cho từng gói Robux nên tạm dùng logo Roblox.
+const ROBLOX_LOGO =
+  "https://i.postimg.cc/43kCRd9f/3fd94f4396a61a3b603a085e17bd2262.jpg";
+const ROBLOX_COVER =
+  "https://i.postimg.cc/V6KHvLdS/e4835de8902d76964fc74570f034eaa4.jpg";
 
-export const ROBLOX_BANNER_URL = `${STORAGE}/Roblox-banner.png`;
-export const ROBLOX_BANNER_FALLBACK = `${STORAGE}/roblox-banner.png`;
-export const ROBLOX_GUIDE_URL = `${STORAGE}/roblox-guide.png`;
+export const ROBLOX_BANNER_URL = ROBLOX_COVER;
+export const ROBLOX_BANNER_FALLBACK = ROBLOX_COVER;
+// Chưa có ảnh hướng dẫn mới (ảnh cũ nằm ở Storage đã khóa)
+export const ROBLOX_GUIDE_URL =
+  "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos/roblox-guide.png";
 
 export const GAME_INFO = {
   name: "Roblox",
   server: "Server 1",
-  icon: `${STORAGE}/roblox.png`,
+  icon: ROBLOX_LOGO,
 };
 
 // Gói có id nằm trong danh sách này thì còn hàng, còn lại hiển thị "Hết hàng"
@@ -30,7 +37,7 @@ const BASE_PACKAGES = [
     robux: 400,
     price: 170000,
     originalPrice: 200000,
-    image: `${STORAGE}/roblox-400.png`,
+    image: ROBLOX_LOGO,
     method: "Card Robux",
   },
   {
@@ -38,7 +45,7 @@ const BASE_PACKAGES = [
     robux: 40,
     price: 14500,
     originalPrice: 20000,
-    image: `${STORAGE}/roblox-40.png`,
+    image: ROBLOX_LOGO,
     method: "VNG",
   },
   {
@@ -46,7 +53,7 @@ const BASE_PACKAGES = [
     robux: 80,
     price: 28500,
     originalPrice: 40000,
-    image: `${STORAGE}/roblox-80.png`,
+    image: ROBLOX_LOGO,
     method: "VNG",
   },
   {
@@ -54,7 +61,7 @@ const BASE_PACKAGES = [
     robux: 500,
     price: 140500,
     originalPrice: 175000,
-    image: `${STORAGE}/roblox-500.png`,
+    image: ROBLOX_LOGO,
     method: "VNG",
   },
 ];
