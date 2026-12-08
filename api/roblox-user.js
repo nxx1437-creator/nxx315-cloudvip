@@ -1,10 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 
+// Phải dùng CÙNG project Supabase mà trình duyệt đăng nhập (VITE_SUPABASE_*),
+// nếu không token của người dùng sẽ bị báo "Phiên đăng nhập không hợp lệ".
+// ROBLOX_SUPABASE_* chỉ còn là phương án dự phòng.
 const SUPABASE_URL =
-  process.env.ROBLOX_SUPABASE_URL;
+  process.env.VITE_SUPABASE_URL || process.env.ROBLOX_SUPABASE_URL;
 
 const SUPABASE_ANON_KEY =
-  process.env.ROBLOX_SUPABASE_ANON_KEY;
+  process.env.VITE_SUPABASE_ANON_KEY || process.env.ROBLOX_SUPABASE_ANON_KEY;
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
