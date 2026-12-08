@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Ticket, ArrowLeft, RotateCw, Layers, Dices, ChevronRight, Clock3, Coins } from "lucide-react";
+import { Ticket, ArrowLeft, RotateCw, Layers, Dices, ChevronRight, Clock3, Coins, Wrench } from "lucide-react";
 
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
@@ -73,6 +73,22 @@ export default function MiniGames() {
       </header>
 
       <main className="mx-auto max-w-md space-y-4 px-4 py-5">
+        {/* Khung đỏ thông báo bảo trì — muốn tắt thì xóa cả khối này */}
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-red-300 bg-red-50 px-4 py-3.5"
+        >
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-500 text-white">
+            <Wrench size={15} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[14px] font-bold text-red-700">Mini game đang bảo trì</p>
+            <p className="mt-0.5 text-[12.5px] leading-snug text-red-600">
+              Chúng tôi đang sửa lỗi hệ thống. Các trò chơi có thể chưa hoạt động, bạn vui lòng quay lại sau nhé.
+            </p>
+          </div>
+        </div>
+
         <div className="rounded-2xl border border-[#E5E7EB] bg-gradient-to-br from-[#3478F6] to-[#0878C9] p-5 text-white">
           <p className="flex items-center gap-1.5 text-xs font-medium text-white/80">
             <Ticket size={13} /> LƯỢT CHƠI CỦA BẠN
