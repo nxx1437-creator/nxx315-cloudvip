@@ -64,10 +64,11 @@ function FeaturedCard({ item, onClick }) {
       <div className="relative aspect-[16/9] w-full overflow-hidden">
         {!failed ? (
           <img
-            src={getImageUrl(item.image)}
+            src={getImageUrl(item.image, 800)}
             alt={game.name}
             draggable={false}
             loading="lazy"
+            decoding="async"
             className="block h-full w-full object-cover"
             onError={() => setFailed(true)}
           />
@@ -86,8 +87,9 @@ function FeaturedCard({ item, onClick }) {
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
           {!logoFailed ? (
             <img
-              src={getImageUrl(game.logo)}
+              src={getImageUrl(game.logo, 120)}
               alt=""
+              decoding="async"
               className="h-full w-full object-cover"
               onError={() => setLogoFailed(true)}
             />
@@ -154,7 +156,11 @@ function CoverCard({ game, onClick }) {
   const [step, setStep] = useState(game.cover ? 0 : 1);
 
   const src =
-    step === 0 ? getImageUrl(game.cover) : step === 1 ? getImageUrl(game.logo) : null;
+    step === 0
+      ? getImageUrl(game.cover, 400)
+      : step === 1
+      ? getImageUrl(game.logo, 400)
+      : null;
 
   return (
     <div>
@@ -171,6 +177,7 @@ function CoverCard({ game, onClick }) {
             src={src}
             alt={game.name}
             loading="lazy"
+            decoding="async"
             draggable={false}
             className="absolute inset-0 h-full w-full object-cover"
             onError={() => setStep((s) => s + 1)}
