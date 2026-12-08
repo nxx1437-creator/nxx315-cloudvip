@@ -25,15 +25,13 @@ const IMAGE_OVERRIDES = {
   "store-banner-5.png": "cover-pubg-mobile.png",
 };
 
-// Nén ảnh khi tải: dùng Vercel Image Optimization ngay trên domain của web
-// (cấu hình trong vercel.json -> "images"). width phải là một trong
-// 120 / 400 / 800. Không truyền width thì trả link gốc như cũ.
-// Nếu ảnh nén lỗi, StoreCards.jsx tự lùi về link gốc.
+// Lấy ảnh trực tiếp từ Supabase Storage.
+// Đã tắt Vercel Image Optimization (/_vercel/image) vì đường này đang trả 404
+// trên domain, làm ảnh không hiện. Tham số width giữ lại để không phải sửa
+// các chỗ gọi hàm, nhưng không còn được dùng.
 export const getImageUrl = (fileName, width) => {
   const resolved = IMAGE_OVERRIDES[fileName] || fileName;
-  const raw = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${resolved}`;
-  if (!width) return raw;
-  return `/_vercel/image?url=${encodeURIComponent(raw)}&w=${width}&q=75`;
+  return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${resolved}`;
 };
 
 export const locale = (lang) => (lang === "en" ? "en-US" : "vi-VN");
