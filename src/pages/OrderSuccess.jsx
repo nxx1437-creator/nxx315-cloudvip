@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Check, Copy, Loader2 } from "lucide-react";
 
 import { supabase } from "../lib/supabaseClient.js";
+import TopHeader from "../components/TopHeader.jsx";
 import { PageShell } from "../components/pay/DimensionKit.jsx";
 
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
@@ -128,7 +129,9 @@ export default function OrderSuccess() {
   return (
     <div className="min-h-screen bg-white">
       <PageShell>
-        <main className="mx-auto flex min-h-screen w-full max-w-[420px] items-center px-2.5 py-6">
+        <TopHeader />
+
+        <main className="mx-auto w-full max-w-[420px] px-2.5 pb-10 pt-4">
           {loading ? (
             <div className="flex w-full justify-center py-20">
               <Loader2 className="animate-spin text-gray-400" size={26} />
