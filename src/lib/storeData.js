@@ -1,9 +1,9 @@
-export const SUPABASE_URL = "https://npuisbtdyejdlpqffibw.supabase.co/storage/v1/object/public/game_logos";
+export const SUPABASE_URL = "https://npuisbtdyejdlpqffibw.supabase.co";
 const STORAGE_BUCKET = "game_logos";
 
-// Ảnh dùng tên file trong Storage bucket, không còn link ngoài.
+// Ảnh dùng tên file trong Storage bucket.
 // Muốn đổi ảnh thì chỉ cần upload file cùng tên vào bucket.
-
+// Override dùng khi cần alias (vd: banner dùng chung ảnh bìa).
 const IMAGE_OVERRIDES = {
   // Logo
   "free-fire.png": "free-fire.png",
@@ -11,12 +11,16 @@ const IMAGE_OVERRIDES = {
   "lien-quan-mobile.png": "lien-quan-mobile.png",
   "pubg-mobile-vn.png": "pubg-mobile-vn.png",
   "play-together-vng.png": "play-together-vng.png",
+  "valorant.png": "valorant.png",
+  "fc-mobile.png": "fc-mobile.png",
   // Ảnh bìa
   "cover-free-fire.png": "cover-free-fire.png",
   "cover-play-together.png": "cover-play-together.png",
   "cover-lien-quan.png": "cover-lien-quan.png",
   "cover-roblox.png": "cover-roblox.png",
   "cover-pubg-mobile.png": "cover-pubg-mobile.png",
+  "cover-valorant.png": "cover-valorant.png",
+  "cover-fc-mobile.png": "cover-fc-mobile.png",
   // Banner "Nổi bật": dùng chung ảnh bìa
   "store-banner-1.png": "cover-free-fire.png",
   "store-banner-2.png": "cover-play-together.png",
@@ -26,12 +30,12 @@ const IMAGE_OVERRIDES = {
 };
 
 // Lấy ảnh trực tiếp từ Supabase Storage.
-// Đã tắt Vercel Image Optimization (/_vercel/image) vì đường này đang trả 404
-// trên domain, làm ảnh không hiện. Tham số width giữ lại để không phải sửa
-// các chỗ gọi hàm, nhưng không còn được dùng.
+// Đã tắt Vercel Image Optimization (/_vercel/image) vì đường này đang trả 404.
+// Nếu bucket đã bật Image Transformation, truyền width để resize:
 export const getImageUrl = (fileName, width) => {
   const resolved = IMAGE_OVERRIDES[fileName] || fileName;
-  return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${resolved}`;
+  const base = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${resolved}`;
+  return width ? `${base}?width=${width}&quality=75` : base;
 };
 
 export const locale = (lang) => (lang === "en" ? "en-US" : "vi-VN");
@@ -94,8 +98,10 @@ export const GAMES = [
 
 // ============= TRACKING (gợi ý "Dành cho bạn") =============
 const VIEW_STORAGE_KEY = "nxx315_viewed_games";
+const isBrowser = typeof window !== "undefined";
 
 function getViewedGames() {
+  if (!isBrowser) return {};
   try {
     const raw = localStorage.getItem(VIEW_STORAGE_KEY);
     return raw ? JSON.parse(raw) : {};
@@ -105,11 +111,12 @@ function getViewedGames() {
 }
 
 export function trackGameView(gameId) {
+  if (!isBrowser) return;
   try {
     const viewed = getViewedGames();
     viewed[gameId] = (viewed[gameId] || 0) + 1;
     const entries = Object.entries(viewed)
-      .sort((a, b) => b[1] - a[1])
+      .sort((a, b) => Number(b[1]) - Number(a[1]))
       .slice(0, 20);
     localStorage.setItem(
       VIEW_STORAGE_KEY,
@@ -144,7 +151,7 @@ export function formatHistoryDate(value, lang) {
   });
 }
 
-// Trả về { key, cls }: dịch nhãn bằng t(key)
+// Trả về { key, cls, bg }: dịch nhãn bằng t(key)
 export function getHistoryStatus(status) {
   switch (String(status || "").toLowerCase()) {
     case "pending":
@@ -163,7 +170,8 @@ export function getHistoryStatus(status) {
     case "failed":
       return { key: "st.s.failed", cls: "text-rose-600", bg: "bg-rose-50" };
     default:
-      return { key: "st.s.processing", cls: "text-teal-600", bg: "bg-teal-50" };
+      // status lạ → không đoán bừa "processing", hiển thị trung tính
+      return { key: "st.s.unknown", cls: "text-slate-500", bg: "bg-slate-50" };
   }
 }
 
@@ -179,7 +187,10 @@ export function getHistoryAmount(order, lang, coinLabel) {
 
   const money =
     order?.price_vnd ?? order?.amount_vnd ?? order?.amount ?? order?.amount_money;
-  if (money != null) return `${Number(money).toLocaleString(locale(lang))}đ`;
+  if (money != null) {
+    const unit = lang === "en" ? "VND" : "đ";
+    return `${Number(money).toLocaleString(locale(lang))}${unit === "đ" ? "đ" : " " + unit}`;
+  }
 
   return "—";
 }
@@ -200,8 +211,7 @@ function detectHistoryGame(packageId) {
   if (pid.startsWith("pubg-") || pid.includes("pubg")) return "pubg";
   if (pid.startsWith("fco-") || pid.includes("fco") || pid.includes("fcmobile"))
     return "fco";
-  if (pid.startsWith("vp-") || pid.includes("valorant") || pid.includes("vp"))
-    return "valorant";
+  if (pid.startsWith("vp-") || pid.includes("valorant")) return "valorant";
   return null;
 }
 
@@ -221,19 +231,29 @@ export const getGameNameByPackage = (packageId) =>
 export function getHistoryName(order, lang, t) {
   const g = detectHistoryGame(order?.package_id);
   const n = (v) => Number(v).toLocaleString(locale(lang));
+  const L = {
+    gold: lang === "en" ? "Gold Bars" : "Thỏi Vàng",
+    quanhuy: lang === "en" ? "Quân Huy" : "Quân Huy", // tên riêng, giữ nguyên
+    robux: "Robux",
+    diamond: lang === "en" ? "Diamonds" : "Kim Cương",
+    uc: "UC",
+    bonus: "Bonus",
+    fc: "FC",
+    vp: "VP",
+  };
 
-  if (g === "playtogether" && order?.pt_gold != null) return `${n(order.pt_gold)} Thỏi Vàng`;
-  if (g === "lienquan" && order?.quanhuy != null) return `${n(order.quanhuy)} Quân Huy`;
-  if (g === "roblox" && order?.robux != null) return `${n(order.robux)} Robux`;
-  if (g === "freefire" && order?.ff_diamond != null) return `${n(order.ff_diamond)} Kim Cương`;
+  if (g === "playtogether" && order?.pt_gold != null) return `${n(order.pt_gold)} ${L.gold}`;
+  if (g === "lienquan" && order?.quanhuy != null) return `${n(order.quanhuy)} ${L.quanhuy}`;
+  if (g === "roblox" && order?.robux != null) return `${n(order.robux)} ${L.robux}`;
+  if (g === "freefire" && order?.ff_diamond != null) return `${n(order.ff_diamond)} ${L.diamond}`;
   if (g === "pubg" && order?.pubg_uc != null) {
     const bonus = Number(order.pubg_bonus || 0);
     return bonus > 0
-      ? `${n(order.pubg_uc)} UC + ${n(bonus)} Bonus`
-      : `${n(order.pubg_uc)} UC`;
+      ? `${n(order.pubg_uc)} ${L.uc} + ${n(bonus)} ${L.bonus}`
+      : `${n(order.pubg_uc)} ${L.uc}`;
   }
-  if (g === "fco" && order?.fco_fc != null) return `${n(order.fco_fc)} FC`;
-  if (g === "valorant" && order?.vp != null) return `${n(order.vp)} VP`;
+  if (g === "fco" && order?.fco_fc != null) return `${n(order.fco_fc)} ${L.fc}`;
+  if (g === "valorant" && order?.vp != null) return `${n(order.vp)} ${L.vp}`;
 
   return t("st.hOrder");
 }
@@ -250,4 +270,4 @@ export function getHistoryImage(order) {
   if (id.startsWith("vp-") || id.includes("valorant")) return getImageUrl("valorant.png");
 
   return getImageUrl("store-cute.png");
-}
+      }
