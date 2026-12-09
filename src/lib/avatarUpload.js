@@ -2,13 +2,13 @@ import { supabase } from "./supabaseClient.js";
 import { compressImage } from "./imageCompress.js";
 
 const MAX_SIZE = 2 * 1024 * 1024;
-const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"];
 const DAILY_LIMIT = 2; 
 
 export async function validateAvatarFile(file) {
   if (!file) throw new Error("Vui lòng chọn ảnh.");
   if (!ALLOWED_TYPES.includes(file.type)) {
-    throw new Error("Chỉ chấp nhận ảnh JPG, PNG hoặc WEBP.");
+    throw new Error("Chỉ chấp nhận ảnh JPG, PNG, WEBP hoặc GIF.");
   }
   if (file.size > MAX_SIZE) {
     throw new Error("Ảnh không được vượt quá 2MB.");
@@ -70,8 +70,9 @@ export async function checkAvatarUploadLimit(userId) {
 
 /**
  * Upload avatar — có giới hạn 2 lần/ngày
- * Ảnh được thu nhỏ còn 400×400 (cắt vuông giữa) trước khi tải lên → chỉ vài chục KB,
+ * Ảnh tĩnh được thu nhỏ còn 400×400 (cắt vuông giữa) trước khi tải lên → chỉ vài chục KB,
  * mỗi lần đổi ảnh dùng tên file mới nên cache trình duyệt giữ được 1 năm mà không bị ảnh cũ.
+ * Ảnh GIF được tải nguyên file lên (tối đa 2MB) để giữ chuyển động; avatar hiển thị tròn nên tự căn giữa.
  */
 export async function uploadAvatar(userId, file) {
   // 1. Check limit
@@ -96,16 +97,18 @@ export async function uploadAvatar(userId, file) {
     console.warn("Không xóa được file cũ:", err);
   }
 
-  // 3. Nén ảnh rồi upload file mới (tên mới mỗi lần)
-  const small = await compressImage(file, { maxSide: 400, quality: 0.85, square: true });
-  const fileName = `${userId}/avatar-${Date.now()}.jpg`;
+  // 3. Ảnh tĩnh: nén; GIF: giữ nguyên file. Upload file mới (tên mới mỗi lần)
+  const isGif = file.type === "image/gif";
+  const body = isGif ? file : await compressImage(file, { maxSide: 400, quality: 0.85, square: true });
+  const ext = isGif ? "gif" : "jpg";
+  const fileName = `${userId}/avatar-${Date.now()}.${ext}`;
 
   const { error: uploadError } = await supabase.storage
     .from("avatars")
-    .upload(fileName, small, {
+    .upload(fileName, body, {
       cacheControl: "31536000",
       upsert: true,
-      contentType: "image/jpeg",
+      contentType: isGif ? "image/gif" : "image/jpeg",
     });
 
   if (uploadError) {

@@ -35,7 +35,8 @@ export default function useProfileExtras(session, profile = {}, userLevel) {
     setCoverErr("");
     setCoverBusy(true);
     try {
-      setCoverUrl(await uploadCover(uid, file));
+      const url = await uploadCover(uid, file);
+      if (url) setCoverUrl(url); // null = người dùng hủy ở khung căn chỉnh
     } catch (err) {
       setCoverErr(err.message || "Không đổi được ảnh bìa.");
     } finally {

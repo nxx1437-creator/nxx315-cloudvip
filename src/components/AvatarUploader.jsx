@@ -77,6 +77,21 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
     fileRef.current?.click();
   };
 
+  // Lưu file lên storage + cập nhật hồ sơ (dùng chung cho ảnh đã cắt và ảnh GIF)
+  const persistAvatar = async (fileToUpload) => {
+    const publicUrl = await uploadAvatar(userId, fileToUpload);
+
+    const { error: dbError } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("id", userId);
+    if (dbError) throw dbError;
+
+    setPreview(publicUrl);
+    setSuccess(true);
+    setImageSrc(null);
+    onUploaded?.(publicUrl);
+
+    setTimeout(() => setSuccess(false), 2500);
+  };
+
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -87,6 +102,21 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
 
     try {
       await validateAvatarFile(file);
+
+      // GIF: tải thẳng nguyên file để giữ chuyển động (cắt bằng canvas sẽ làm mất chuyển động)
+      if (file.type === "image/gif") {
+        try {
+          setUploading(true);
+          await persistAvatar(file);
+        } catch (err) {
+          console.error("Upload avatar GIF error:", err);
+          setError(err.message || "Upload thất bại. Vui lòng thử lại.");
+        } finally {
+          setUploading(false);
+        }
+        return;
+      }
+
       const reader = new FileReader();
       reader.addEventListener("load", () => {
         const img = new Image();
@@ -227,17 +257,7 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
       if (!croppedBlob) throw new Error("Không thể xử lý ảnh.");
 
       const croppedFile = new File([croppedBlob], `avatar_${userId}_${Date.now()}.jpg`, { type: "image/jpeg" });
-      const publicUrl = await uploadAvatar(userId, croppedFile);
-
-      const { error: dbError } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("id", userId);
-      if (dbError) throw dbError;
-
-      setPreview(publicUrl);
-      setSuccess(true);
-      setImageSrc(null);
-      onUploaded?.(publicUrl);
-
-      setTimeout(() => setSuccess(false), 2500);
+      await persistAvatar(croppedFile);
     } catch (err) {
       console.error("Upload avatar error:", err);
       setError(err.message || "Upload thất bại. Vui lòng thử lại.");
@@ -285,7 +305,7 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
       <input
         ref={fileRef}
         type="file"
-        accept="image/jpeg,image/jpg,image/png,image/webp"
+        accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
         onChange={handleFile}
         className="hidden"
       />
@@ -294,7 +314,10 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
         Còn <span className="text-accent-600">{limit.remaining}</span>/{limit.limit} lượt đổi hôm nay
       </p>
       <p className="mt-1 text-center text-[11px] text-slate-400 dark:text-slate-500">
-        JPG, PNG, WEBP · tối đa 2MB · tối thiểu 200×200
+        JPG, PNG, WEBP, GIF · tối đa 2MB · tối thiểu 200×200
+      </p>
+      <p className="mt-0.5 text-center text-[11px] text-slate-400 dark:text-slate-500">
+        Ảnh GIF giữ nguyên chuyển động và tự căn giữa, không cần cắt
       </p>
 
       {error && (
@@ -404,4 +427,4 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
       )}
     </div>
   );
-        }
+}
