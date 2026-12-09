@@ -65,7 +65,7 @@ export default function EditProfileModal({ profile, cooldown, onClose, onSaved, 
     loadCos();
   }, [loadCos]);
 
-  /* ---------- ảnh bìa (lưu ngay) ---------- */
+  /* ---------- ảnh bìa (lưu ngay; ảnh tĩnh sẽ mở khung căn chỉnh trước) ---------- */
   const onCover = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -74,8 +74,11 @@ export default function EditProfileModal({ profile, cooldown, onClose, onSaved, 
     setCoverBusy(true);
     try {
       const url = await uploadCover(profile.id, file);
-      setCoverUrl(url);
-      window.dispatchEvent(new CustomEvent("profile-cover-changed", { detail: url }));
+      if (url) {
+        // url = null: người dùng bấm Hủy ở khung căn chỉnh → giữ nguyên ảnh bìa cũ
+        setCoverUrl(url);
+        window.dispatchEvent(new CustomEvent("profile-cover-changed", { detail: url }));
+      }
     } catch (err) {
       setCoverErr(err.message || "Không đổi được ảnh bìa.");
     } finally {
@@ -343,7 +346,7 @@ export default function EditProfileModal({ profile, cooldown, onClose, onSaved, 
         )}
       </main>
 
-      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onCover} />
+      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={onCover} />
 
       {picker && (
         <CosmeticPicker
