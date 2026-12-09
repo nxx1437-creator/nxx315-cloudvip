@@ -5,40 +5,40 @@ const STORAGE_BUCKET = "game_logos";
 // (tránh bị kẹt ảnh lỗi 400 cũ từ lúc file chưa được upload).
 const IMG_VERSION = "20261209";
 
-// Ảnh dùng tên file trong Storage bucket.
-// Muốn đổi ảnh thì chỉ cần upload file cùng tên vào bucket.
-// Override dùng khi cần alias (vd: banner dùng chung ảnh bìa).
+// Ảnh tự đặt bằng link: tên file gốc -> link ảnh trực tiếp (postimg).
+// Ảnh nào có ở đây thì dùng link này, không thì lấy từ Supabase Storage.
+const COVER_FREE_FIRE = "https://i.postimg.cc/9f8Gq4Y4/b302457d4857148aedb837109781d46b.jpg";
+const COVER_PLAY_TOGETHER = "https://i.postimg.cc/3rsb0f36/aac404082ead91b1e6b3f4d87728bbb7.jpg";
+const COVER_LIEN_QUAN = "https://i.postimg.cc/RhkrCVDD/Khong-Co-Tieu-De83-20261207193824.png";
+const COVER_ROBLOX = "https://i.postimg.cc/V6KHvLdS/e4835de8902d76964fc74570f034eaa4.jpg";
+const COVER_PUBG = "https://i.postimg.cc/8Cmrh7dG/1ea2f6f00412e6e9fe31a0155736f586.jpg";
+
 const IMAGE_OVERRIDES = {
   // Logo
-  "free-fire.png": "free-fire.png",
-  "roblox.png": "roblox.png",
-  "lien-quan-mobile.png": "lien-quan-mobile.png",
-  "pubg-mobile-vn.png": "pubg-mobile-vn.png",
-  "play-together-vng.png": "play-together-vng.png",
-  "valorant.png": "valorant.png",
-  "fc-mobile.png": "fc-mobile.png",
+  "free-fire.png": "https://i.postimg.cc/V6fjJqCt/35bb5af231507e04fa472687d360b560.jpg",
+  "roblox.png": "https://i.postimg.cc/43kCRd9f/3fd94f4396a61a3b603a085e17bd2262.jpg",
+  "lien-quan-mobile.png": "https://i.postimg.cc/vBPbyyyz/edc7c5fd981c44e2dfc533688f28d6c8.jpg",
+  "pubg-mobile-vn.png": "https://i.postimg.cc/L68vhppV/d700358872ea04fd5639226cd072d148.jpg",
+  "play-together-vng.png": "https://i.postimg.cc/mrBwNKnd/fe69c77723f3ffb1b6685413b4ffb924.jpg",
   // Ảnh bìa
-  "cover-free-fire.png": "cover-free-fire.png",
-  "cover-play-together.png": "cover-play-together.png",
-  "cover-lien-quan.png": "cover-lien-quan.png",
-  "cover-roblox.png": "cover-roblox.png",
-  "cover-pubg-mobile.png": "cover-pubg-mobile.png",
-  "cover-valorant.png": "cover-valorant.png",
-  "cover-fc-mobile.png": "cover-fc-mobile.png",
+  "cover-free-fire.png": COVER_FREE_FIRE,
+  "cover-play-together.png": COVER_PLAY_TOGETHER,
+  "cover-lien-quan.png": COVER_LIEN_QUAN,
+  "cover-roblox.png": COVER_ROBLOX,
+  "cover-pubg-mobile.png": COVER_PUBG,
   // Banner "Nổi bật": dùng chung ảnh bìa
-  "store-banner-1.png": "cover-free-fire.png",
-  "store-banner-2.png": "cover-play-together.png",
-  "store-banner-3.png": "cover-lien-quan.png",
-  "store-banner-4.png": "cover-roblox.png",
-  "store-banner-5.png": "cover-pubg-mobile.png",
+  "store-banner-1.png": COVER_FREE_FIRE,
+  "store-banner-2.png": COVER_PLAY_TOGETHER,
+  "store-banner-3.png": COVER_LIEN_QUAN,
+  "store-banner-4.png": COVER_ROBLOX,
+  "store-banner-5.png": COVER_PUBG,
 };
 
-// Lấy ảnh trực tiếp từ Supabase Storage.
-// Đã tắt Vercel Image Optimization (/_vercel/image) vì đường này đang trả 404.
-// Nếu bucket đã bật Image Transformation, truyền width để resize:
+// Có link tự đặt thì dùng luôn; không thì lấy từ Supabase Storage.
 export const getImageUrl = (fileName, width) => {
-  const resolved = IMAGE_OVERRIDES[fileName] || fileName;
-  const base = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${resolved}`;
+  const resolved = IMAGE_OVERRIDES[fileName];
+  if (resolved && /^https?:\/\//.test(resolved)) return resolved;
+  const base = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${resolved || fileName}`;
   return width
     ? `${base}?width=${width}&quality=75&v=${IMG_VERSION}`
     : `${base}?v=${IMG_VERSION}`;
