@@ -1,6 +1,10 @@
 export const SUPABASE_URL = "https://npuisbtdyejdlpqffibw.supabase.co";
 const STORAGE_BUCKET = "game_logos";
 
+// Đổi số này khi thay ảnh trong Storage để trình duyệt/CDN lấy lại ảnh mới
+// (tránh bị kẹt ảnh lỗi 400 cũ từ lúc file chưa được upload).
+const IMG_VERSION = "20261209";
+
 // Ảnh dùng tên file trong Storage bucket.
 // Muốn đổi ảnh thì chỉ cần upload file cùng tên vào bucket.
 // Override dùng khi cần alias (vd: banner dùng chung ảnh bìa).
@@ -35,7 +39,9 @@ const IMAGE_OVERRIDES = {
 export const getImageUrl = (fileName, width) => {
   const resolved = IMAGE_OVERRIDES[fileName] || fileName;
   const base = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${resolved}`;
-  return width ? `${base}?width=${width}&quality=75` : base;
+  return width
+    ? `${base}?width=${width}&quality=75&v=${IMG_VERSION}`
+    : `${base}?v=${IMG_VERSION}`;
 };
 
 export const locale = (lang) => (lang === "en" ? "en-US" : "vi-VN");
@@ -270,4 +276,4 @@ export function getHistoryImage(order) {
   if (id.startsWith("vp-") || id.includes("valorant")) return getImageUrl("valorant.png");
 
   return getImageUrl("store-cute.png");
-      }
+}
