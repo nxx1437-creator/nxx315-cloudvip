@@ -119,31 +119,35 @@ export default function RobloxPackageList({
 
       {/* Thẻ tóm tắt đơn */}
       <div className="overflow-hidden rounded-[24px] border border-gray-200 bg-white">
-        <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-5 py-4">
-          <span className="text-[16px] font-semibold text-gray-900">{title}</span>
+        <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-5 py-4">
+          <span className="min-w-0 truncate text-[16px] font-semibold text-gray-900">
+            {title}
+          </span>
           {ok && (
-            <span className="rounded-full border border-gray-300 bg-white px-2.5 py-0.5 text-[11px] uppercase tracking-wide text-gray-600">
+            <span className="shrink-0 rounded-full border border-gray-300 bg-white px-2.5 py-0.5 text-[11px] uppercase tracking-wide text-gray-600">
               {selected.method}
             </span>
           )}
         </div>
         {ok ? (
           <div className="space-y-3 px-5 py-4 text-[14px]">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-gray-600">Gói</span>
-              <span className="font-semibold text-gray-900">
+              <span className="whitespace-nowrap font-semibold text-gray-900">
                 {t("rb.robux", { n: fmt(selected.robux) })}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-gray-600">Giá gốc</span>
-              <span className="text-gray-400 line-through">
+              <span className="whitespace-nowrap text-gray-400 line-through">
                 {formatCoin(selected.originalPrice)}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-gray-600">Giảm giá</span>
-              <span className="text-gray-900">-{formatCoin(saved)}</span>
+              <span className="whitespace-nowrap text-gray-900">
+                -{formatCoin(saved)}
+              </span>
             </div>
           </div>
         ) : (
@@ -151,14 +155,14 @@ export default function RobloxPackageList({
             {t("rb.pickFirst")}
           </p>
         )}
-        <div className="flex items-end justify-between border-t border-gray-200 bg-gray-50 px-5 py-4">
-          <div>
+        <div className="border-t border-gray-200 bg-gray-50 px-5 py-4">
+          <div className="flex items-baseline justify-between gap-3">
             <p className="text-[16px] font-semibold text-gray-900">Tổng thanh toán</p>
-            <p className="text-[12px] text-gray-500">Thanh toán bằng Coin trong ví</p>
+            <p className="whitespace-nowrap text-[22px] font-semibold tracking-[-0.03em] text-gray-900">
+              {ok ? formatCoin(selected.price) : "—"}
+            </p>
           </div>
-          <p className="text-[24px] font-semibold tracking-[-0.03em] text-gray-900">
-            {ok ? formatCoin(selected.price) : "—"}
-          </p>
+          <p className="mt-0.5 text-[12px] text-gray-500">Thanh toán bằng Coin trong ví</p>
         </div>
         <div className="p-4">
           <PillButton onClick={onNext} disabled={!ok} className="h-14">
