@@ -41,7 +41,7 @@ import { useI18n } from "../i18n/index.js";
 const PIN_LAST = ["LAYMA", "TASKDAILY"];
 
 // Nhà cung cấp được ghim lên đầu danh sách, theo đúng thứ tự trong mảng này
-const PIN_FIRST = ["LINK4M", "TRAFFICHUB"];
+const PIN_FIRST = ["LINK4M", "TRAFFICHUB", "AZLINK"];
 
 const SLOW_MS = 6000; // sau 6s báo "đang chậm"
 const TIMEOUT_MS = 25000; // sau 25s báo không lấy được link
@@ -101,6 +101,9 @@ export default function Tasks() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
 
+  // Nhiệm vụ do chính người dùng ghim lên đầu (lưu theo tài khoản trên trình duyệt, ghim sau nằm trên cùng)
+  const [pinnedIds, setPinnedIds] = useState([]);
+
   const toastTimer = useRef(null);
   const lastReloadRef = useRef(0);
   const popupRef = useRef(null);
@@ -117,6 +120,39 @@ export default function Tasks() {
   };
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // Nạp danh sách đã ghim của người dùng
+  useEffect(() => {
+    if (!user?.id) {
+      setPinnedIds([]);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`pinned_tasks:${user.id}`);
+      const arr = raw ? JSON.parse(raw) : [];
+      setPinnedIds(Array.isArray(arr) ? arr : []);
+    } catch {
+      setPinnedIds([]);
+    }
+  }, [user?.id]);
+
+  const togglePin = (task) => {
+    if (!user?.id) {
+      showToast(t("tk.t.login"), "error");
+      return;
+    }
+    const wasPinned = pinnedIds.includes(task.id);
+    const next = wasPinned
+      ? pinnedIds.filter((id) => id !== task.id)
+      : [task.id, ...pinnedIds];
+    setPinnedIds(next);
+    try {
+      localStorage.setItem(`pinned_tasks:${user.id}`, JSON.stringify(next));
+    } catch {
+      /* bỏ qua */
+    }
+    showToast(wasPinned ? "Đã bỏ ghim" : "Đã ghim lên đầu");
+  };
 
   const stopWatch = () => {
     if (watchRef.current) {
@@ -235,9 +271,16 @@ export default function Tasks() {
     if (onlyAvail) list = list.filter((x) => x.remainingToday > 0);
     const kw = query.trim().toLowerCase();
     if (kw) list = list.filter((x) => x.provider.toLowerCase().includes(kw));
-    // Nhà cung cấp được ghim lên đầu (theo thứ tự PIN_FIRST), ghim xuống cuối (theo thứ tự PIN_LAST),
-    // phần còn lại: còn lượt lên trước, thưởng cao lên trước
+    // Người dùng tự ghim lên trên cùng (ghim sau nằm trước), rồi đến nhà cung cấp ghim sẵn (PIN_FIRST),
+    // ghim xuống cuối (PIN_LAST), phần còn lại: còn lượt lên trước, thưởng cao lên trước
     list.sort((a, b) => {
+      const ap = pinnedIds.indexOf(a.id);
+      const bp = pinnedIds.indexOf(b.id);
+      if (ap !== bp) {
+        if (ap === -1) return 1;
+        if (bp === -1) return -1;
+        return ap - bp;
+      }
       const ai = PIN_FIRST.indexOf(String(a.provider || "").toUpperCase());
       const bi = PIN_FIRST.indexOf(String(b.provider || "").toUpperCase());
       if (ai !== bi) {
@@ -258,7 +301,7 @@ export default function Tasks() {
       return (b.reward_coins || 0) - (a.reward_coins || 0);
     });
     return list;
-  }, [tasks, query, activeTab, onlyAvail]);
+  }, [tasks, query, activeTab, onlyAvail, pinnedIds]);
 
   const totalRemaining = tasks.reduce((s, x) => s + x.remainingToday, 0);
   const totalDone = tasks.reduce((s, x) => s + (x.completedToday || 0), 0);
@@ -837,6 +880,8 @@ export default function Tasks() {
                         isBlocked={isBlocked}
                         busy={isLoading || checkingIp}
                         onStart={handleStart}
+                        pinned={pinnedIds.includes(task.id)}
+                        onTogglePin={togglePin}
                       />
                     ))}
                   </div>
