@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronRight,
-  Link2,
   Loader2,
   Search,
   User,
@@ -26,21 +25,8 @@ import {
   PLUS_ID,
   PLUS_MAX,
   PLUS_MIN,
-  PLUS_NET_RATE,
   formatCoin,
 } from "../lib/robloxData.js";
-
-const PASS_RE =
-  /^(?:https?:\/\/)?(?:www\.)?roblox\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?game-pass\/(\d{4,15})(?:[\/?#].*)?$/i;
-const ID_RE = /^\d{4,15}$/;
-
-// Nhận ID game pass (chỉ số) hoặc link đầy đủ, tự tạo link chuẩn
-function parsePassLink(value) {
-  const v = String(value || "").trim();
-  const id = ID_RE.test(v) ? v : v.match(PASS_RE)?.[1];
-  if (!id) return null;
-  return { id, url: `https://www.roblox.com/game-pass/${id}` };
-}
 
 function lastUsername() {
   try {
@@ -52,13 +38,13 @@ function lastUsername() {
 
 const num = (n) => new Intl.NumberFormat("vi-VN").format(n);
 
-// Robux Plus: tự nhập số Robux, tự tạo game pass đúng giá rồi dán ID
+// Robux Plus: chỉ cần nhập số Robux, không cần tạo game pass. Tài khoản phải trên 16 tuổi.
 export default function RobloxPlusFlow({ coins = 0, onEarn }) {
   const [view, setView] = useState("form"); // form | payment
   const [username, setUsername] = useState(lastUsername);
   const [robloxUser, setRobloxUser] = useState(null);
   const [robuxText, setRobuxText] = useState("");
-  const [link, setLink] = useState("");
+  const [ageOk, setAgeOk] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [checking, setChecking] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -68,8 +54,6 @@ export default function RobloxPlusFlow({ coins = 0, onEarn }) {
   const robux = /^\d+$/.test(robuxText.trim()) ? Number(robuxText.trim()) : 0;
   const robuxOk = robux >= PLUS_MIN && robux <= PLUS_MAX;
   const price = robuxOk ? robux * PLUS_COIN_PER_ROBUX : 0;
-  const net = robuxOk ? Math.floor(robux * PLUS_NET_RATE) : 0;
-  const parsed = parsePassLink(link);
 
   const checkUser = async () => {
     const value = username.trim();
@@ -108,7 +92,7 @@ export default function RobloxPlusFlow({ coins = 0, onEarn }) {
   const missing = [];
   if (!robloxUser) missing.push("tìm và chọn tài khoản Roblox");
   if (!robuxOk) missing.push(`số Robux từ ${PLUS_MIN} đến ${num(PLUS_MAX)}`);
-  if (!parsed) missing.push("ID game pass hợp lệ");
+  if (!ageOk) missing.push("xác nhận tài khoản trên 16 tuổi");
   if (!agreed) missing.push("đồng ý điều khoản");
 
   const createOrder = async () => {
@@ -121,8 +105,7 @@ export default function RobloxPlusFlow({ coins = 0, onEarn }) {
       order.status === "pending" &&
       order.package_id === PLUS_ID &&
       Number(order.robux) === robux &&
-      Number(order.roblox_user_id) === Number(robloxUser.id) &&
-      order.contact_value === parsed.url
+      Number(order.roblox_user_id) === Number(robloxUser.id)
     ) {
       setView("payment");
       return;
@@ -151,8 +134,7 @@ export default function RobloxPlusFlow({ coins = 0, onEarn }) {
             roblox_display_name: robloxUser.displayName,
             package_id: PLUS_ID,
             robux,
-            receive_method: "gamepass",
-            contact_value: parsed.url,
+            age_confirmed: true,
           }),
         }
       );
@@ -187,7 +169,7 @@ export default function RobloxPlusFlow({ coins = 0, onEarn }) {
           Roblox (Robux Plus)
         </h2>
         <p className="mt-0.5 text-[13px] text-gray-500">
-          Nhập số Robux muốn nhận, tạo game pass đúng giá rồi dán ID vào bên dưới.
+          Chỉ cần nhập số Robux muốn nhận, không cần tạo game pass.
         </p>
       </div>
 
@@ -198,15 +180,14 @@ export default function RobloxPlusFlow({ coins = 0, onEarn }) {
         </div>
       )}
 
-      {/* Lưu ý bắt buộc */}
+      {/* Yêu cầu tài khoản */}
       <div className="rounded-[24px] border border-amber-200 bg-amber-50 p-5">
         <p className="flex items-center gap-2 text-[14px] font-semibold uppercase tracking-wide text-amber-800">
-          <AlertTriangle size={16} /> Lưu ý bắt buộc trước khi tạo đơn
+          <AlertTriangle size={16} /> Yêu cầu tài khoản
         </p>
         <p className="mt-2 text-[13px] leading-6 text-amber-900">
-          Vui lòng <b>tắt định giá khu vực (Regional Pricing)</b> cho game pass trước khi
-          tạo đơn, và đặt giá game pass <b>đúng bằng số Robux</b> hiện ở mục &quot;Giá
-          game pass cần đặt&quot; bên dưới (trước thuế).
+          Tài khoản Roblox nhận Robux phải <b>trên 16 tuổi</b>. Bạn không cần tạo game
+          pass, chỉ cần nhập đúng username và số Robux.
         </p>
       </div>
 
@@ -301,84 +282,60 @@ export default function RobloxPlusFlow({ coins = 0, onEarn }) {
         )}
 
         <div className="mt-5 overflow-hidden rounded-[20px] border border-gray-200">
-          <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-3">
-            <span className="text-[13px] text-gray-600">Số Coin thanh toán</span>
-            <span className="text-[16px] font-semibold text-gray-900">
-              {robuxOk ? formatCoin(price) : "—"}
-            </span>
+          <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[13px] text-gray-600">Số Coin thanh toán</span>
+              <span className="whitespace-nowrap text-[18px] font-semibold text-gray-900">
+                {robuxOk ? formatCoin(price) : "—"}
+              </span>
+            </div>
           </div>
           <div className="space-y-2.5 px-4 py-3 text-[13px]">
-            <div className="flex items-center justify-between">
-              <span className="text-gray-600">Giá game pass cần đặt</span>
-              <span className="font-semibold text-gray-900">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-gray-600">Số Robux nhận</span>
+              <span className="whitespace-nowrap font-semibold text-gray-900">
                 {robuxOk ? `${num(robux)} Robux` : "0 Robux"}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-gray-600">Tỉ giá</span>
-              <span className="text-gray-900">
+              <span className="whitespace-nowrap text-gray-900">
                 1 Robux = {PLUS_COIN_PER_ROBUX} Coin
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-gray-600">Thực nhận sau thuế (70%)</span>
-              <span className="font-semibold text-gray-900">
-                {robuxOk ? `${num(net)} Robux` : "0 Robux"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-gray-600">Coin của bạn</span>
               <span
-                className={robuxOk && coins < price ? "text-red-600" : "text-gray-900"}
+                className={`whitespace-nowrap ${
+                  robuxOk && coins < price ? "text-red-600" : "text-gray-900"
+                }`}
               >
                 {num(coins)} Coin
               </span>
             </div>
           </div>
         </div>
-        <p className="mt-3 rounded-[14px] bg-gray-50 p-3 text-[12px] leading-5 text-gray-500">
-          Roblox đánh thuế 30% qua game pass nên bạn chỉ thực nhận 70% số Robux về tài
-          khoản. Robux về sau khoảng 120 giờ vì Roblox giữ lại để chống gian lận.
-        </p>
       </Panel>
 
-      {/* ID game pass */}
+      {/* Xác nhận tuổi + điều khoản + tạo đơn */}
       <Panel className="p-5 shadow-sm">
-        <Caption>ID game pass</Caption>
-        <TextField
-          icon={Link2}
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-          placeholder="Dán ID game pass, ví dụ 123456789"
-          inputMode="numeric"
-          autoComplete="off"
-          autoCapitalize="none"
-        />
-        <p className="mt-2 text-[12px] leading-5 text-gray-500">
-          Game pass phải do chính tài khoản trên tạo trong game cá nhân (không dùng game
-          của nhóm), đang bật bán và đặt đúng giá. ID là dãy số trong link
-          roblox.com/game-pass/<b>số ID</b>/tên.
-        </p>
-        {link.trim() && !parsed && (
-          <p className="mt-2 text-[12px] text-red-600">
-            ID chưa đúng. ID game pass là dãy số (4 đến 15 chữ số).
-          </p>
-        )}
-        {parsed && (
-          <p className="mt-2 break-all text-[12px] text-gray-600">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 size={13} /> Link game pass tự tạo:
-            </span>
-            <span className="mt-0.5 block text-gray-500">{parsed.url}</span>
-          </p>
-        )}
-      </Panel>
+        <label className="flex cursor-pointer items-start gap-3 rounded-[16px] border border-gray-200 bg-gray-50 p-3.5">
+          <input
+            type="checkbox"
+            checked={ageOk}
+            onChange={(e) => setAgeOk(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-gray-900"
+          />
+          <span className="text-[13px] leading-5 text-gray-700">
+            Tôi xác nhận tài khoản Roblox này <b>trên 16 tuổi</b>.
+          </span>
+        </label>
 
-      {/* Điều khoản + tạo đơn */}
-      <Panel className="p-5 shadow-sm">
-        <TermsPanel>
-          <TermsCheckbox checked={agreed} onChange={setAgreed} accentColor="gray" />
-        </TermsPanel>
+        <div className="mt-4">
+          <TermsPanel>
+            <TermsCheckbox checked={agreed} onChange={setAgreed} accentColor="gray" />
+          </TermsPanel>
+        </div>
 
         {missing.length > 0 && (
           <p className="mt-3 text-[13px] text-gray-500">
@@ -390,7 +347,7 @@ export default function RobloxPlusFlow({ coins = 0, onEarn }) {
           <PillButton onClick={createOrder} disabled={missing.length > 0 || creating}>
             {creating ? (
               <>
-                <Loader2 size={16} className="animate-spin" /> Đang kiểm tra và tạo đơn...
+                <Loader2 size={16} className="animate-spin" /> Đang tạo đơn...
               </>
             ) : (
               <>

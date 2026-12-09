@@ -38,13 +38,12 @@ export const PASS_BASE_PRICE = {
   "pass-20": 3500,
 };
 
-// Robux Plus: người dùng tự nhập số Robux (= giá game pass), KHÔNG giảm giá theo ngày.
+// Robux Plus: người dùng tự nhập số Robux, không cần game pass, không giảm giá theo ngày.
 // PHẢI giống PLUS_* trong create-roblox-order (Supabase).
 export const PLUS_ID = "plus-custom";
 export const PLUS_MIN = 50;
 export const PLUS_MAX = 100000;
 export const PLUS_COIN_PER_ROBUX = 175;
-export const PLUS_NET_RATE = 0.7; // Roblox thu thuế 30%
 
 // 3 mục ở trang nạp Roblox
 // pass = 2 gói Game Pass cố định, plus = tự nhập số Robux, card = VNG + Card Robux
@@ -57,7 +56,7 @@ export const ROBLOX_CATEGORIES = [
   {
     id: "plus",
     title: "Roblox (Robux Plus)",
-    desc: "Tự nhập số Robux muốn nhận (tối thiểu 50), tạo game pass đúng giá rồi dán ID.",
+    desc: "Chỉ cần nhập số Robux muốn nhận (tối thiểu 50), không cần tạo game pass. Tài khoản Roblox phải trên 16 tuổi.",
   },
   {
     id: "card",
