@@ -16,6 +16,7 @@ import {
 } from "../components/AuthIcons.jsx";
 import { supabase } from "../lib/supabaseClient.js";
 import { getFingerprint } from "../lib/fingerprint.js";
+import { checkEmail } from "../lib/emailGuard.js";
 import { useI18n } from "../i18n/index.js";
 
 export default function Register() {
@@ -163,6 +164,13 @@ export default function Register() {
     }
     if (!EMAIL_RE.test(addr)) {
       fail("reg.err.email");
+      return;
+    }
+
+    // Chặn email tạm thời / gõ nhầm domain để tránh bounce mail
+    const guard = checkEmail(addr);
+    if (!guard.ok) {
+      setError({ text: guard.message });
       return;
     }
 
@@ -353,4 +361,4 @@ export default function Register() {
       )}
     </AuthShell>
   );
-    }
+}
