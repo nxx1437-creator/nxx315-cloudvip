@@ -11,16 +11,20 @@ export async function validateAvatarFile(file) {
   if (!ALLOWED_TYPES.includes(file.type)) {
     throw new Error("Chỉ chấp nhận ảnh JPG, PNG, WEBP hoặc GIF.");
   }
+  const isGif = file.type === "image/gif";
   // GIF chỉ dành cho admin / tài khoản được cấp quyền (server cũng chặn lại lần nữa)
-  if (file.type === "image/gif" && !(await canUploadGif())) {
+  if (isGif && !(await canUploadGif())) {
     throw new Error(GIF_DENIED_MSG);
   }
   if (file.size > MAX_SIZE) {
     throw new Error("Ảnh không được vượt quá 2MB.");
   }
-  const dims = await getImageDimensions(file);
-  if (dims.width < 200 || dims.height < 200) {
-    throw new Error("Ảnh phải có kích thước tối thiểu 200×200.");
+  // Ảnh tĩnh giữ giới hạn kích thước tối thiểu; GIF thì không giới hạn chiều rộng / cao
+  if (!isGif) {
+    const dims = await getImageDimensions(file);
+    if (dims.width < 200 || dims.height < 200) {
+      throw new Error("Ảnh phải có kích thước tối thiểu 200×200.");
+    }
   }
   return true;
 }
@@ -77,8 +81,8 @@ export async function checkAvatarUploadLimit(userId) {
  * Upload avatar — có giới hạn 2 lần/ngày
  * Ảnh tĩnh được thu nhỏ còn 400×400 (cắt vuông giữa) trước khi tải lên → chỉ vài chục KB,
  * mỗi lần đổi ảnh dùng tên file mới nên cache trình duyệt giữ được 1 năm mà không bị ảnh cũ.
- * Ảnh GIF (chỉ admin / tài khoản được cấp quyền) được tải nguyên file lên (tối đa 2MB) để giữ chuyển động;
- * avatar hiển thị tròn nên tự căn giữa.
+ * Ảnh GIF (chỉ admin / tài khoản được cấp quyền) đã được cắt sẵn ở AvatarUploader (lib/gifCrop.js) nên tải nguyên file lên
+ * để giữ chuyển động, không nén lại bằng canvas.
  */
 export async function uploadAvatar(userId, file) {
   // 1. Check limit

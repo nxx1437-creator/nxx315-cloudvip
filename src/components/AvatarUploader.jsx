@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { Camera, Loader2, X, Check, AlertTriangle, ZoomIn, ZoomOut } from "lucide-react";
 import { supabase } from "../lib/supabaseClient.js";
 import { validateAvatarFile, uploadAvatar, checkAvatarUploadLimit } from "../lib/avatarUpload.js";
+import { cropGif } from "../lib/gifCrop.js";
 
 // Kích thước khung cắt hiển thị (px)
 const CROP_SIZE = 280;
@@ -9,6 +10,9 @@ const CROP_SIZE = 280;
 const CIRCLE_SIZE = 220;
 // Kích thước ảnh đầu ra (px) - Ảnh vuông
 const OUTPUT_SIZE = 400;
+// Ảnh GIF: xuất nhỏ hơn cho nhẹ (avatar chỉ hiển thị khoảng 80-130px), tối đa 2MB
+const GIF_OUTPUT_SIZE = 300;
+const GIF_MAX_BYTES = 1900000;
 const MAX_ZOOM = 3;
 
 export default function AvatarUploader({ userId, currentUrl, initial, onUploaded }) {
@@ -21,6 +25,7 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
 
   // State cho phần cắt ảnh
   const [imageSrc, setImageSrc] = useState(null);
+  const [gifFile, setGifFile] = useState(null); // file GIF gốc (nếu đang cắt ảnh GIF) — để cắt mà vẫn giữ chuyển động
   const [zoom, setZoom] = useState(1);
   const [minZoom, setMinZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -77,7 +82,7 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
     fileRef.current?.click();
   };
 
-  // Lưu file lên storage + cập nhật hồ sơ (dùng chung cho ảnh đã cắt và ảnh GIF)
+  // Lưu file lên storage + cập nhật hồ sơ (dùng chung cho ảnh tĩnh đã cắt và ảnh GIF đã cắt)
   const persistAvatar = async (fileToUpload) => {
     const publicUrl = await uploadAvatar(userId, fileToUpload);
 
@@ -87,6 +92,7 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
     setPreview(publicUrl);
     setSuccess(true);
     setImageSrc(null);
+    setGifFile(null);
     onUploaded?.(publicUrl);
 
     setTimeout(() => setSuccess(false), 2500);
@@ -102,20 +108,8 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
 
     try {
       await validateAvatarFile(file);
-
-      // GIF: tải thẳng nguyên file để giữ chuyển động (cắt bằng canvas sẽ làm mất chuyển động)
-      if (file.type === "image/gif") {
-        try {
-          setUploading(true);
-          await persistAvatar(file);
-        } catch (err) {
-          console.error("Upload avatar GIF error:", err);
-          setError(err.message || "Upload thất bại. Vui lòng thử lại.");
-        } finally {
-          setUploading(false);
-        }
-        return;
-      }
+      // GIF cũng mở khung cắt như ảnh thường (cắt xong vẫn giữ chuyển động)
+      setGifFile(file.type === "image/gif" ? file : null);
 
       const reader = new FileReader();
       reader.addEventListener("load", () => {
@@ -219,15 +213,6 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
       setUploading(true);
       setError("");
 
-      const canvas = document.createElement("canvas");
-      canvas.width = OUTPUT_SIZE;
-      canvas.height = OUTPUT_SIZE;
-      const ctx = canvas.getContext("2d");
-
-      const img = new Image();
-      img.src = imageSrc;
-      await new Promise((resolve) => (img.onload = resolve));
-
       const finalScale = getBaseScale() * zoom;
       const scaledWidth = imgDimensions.width * finalScale;
       const scaledHeight = imgDimensions.height * finalScale;
@@ -239,6 +224,36 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
       // Vòng tròn căn giữa trong khung crop
       const circleLeft = (CROP_SIZE - CIRCLE_SIZE) / 2;
       const circleTop = (CROP_SIZE - CIRCLE_SIZE) / 2;
+
+      // Ảnh GIF: cắt theo vòng tròn nhưng vẫn giữ chuyển động
+      if (gifFile) {
+        const region = {
+          sx: (circleLeft - left) / finalScale,
+          sy: (circleTop - top) / finalScale,
+          sw: CIRCLE_SIZE / finalScale,
+          sh: CIRCLE_SIZE / finalScale,
+        };
+        const gifBlob = await cropGif(gifFile, {
+          region,
+          outW: GIF_OUTPUT_SIZE,
+          outH: GIF_OUTPUT_SIZE,
+          maxBytes: GIF_MAX_BYTES,
+          bg: "#ffffff",
+        });
+        const gifOut = new File([gifBlob], `avatar_${userId}_${Date.now()}.gif`, { type: "image/gif" });
+        await persistAvatar(gifOut);
+        return;
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = OUTPUT_SIZE;
+      canvas.height = OUTPUT_SIZE;
+      const ctx = canvas.getContext("2d");
+
+      const img = new Image();
+      img.src = imageSrc;
+      await new Promise((resolve) => (img.onload = resolve));
+
       const k = OUTPUT_SIZE / CIRCLE_SIZE;
 
       // Nền trắng (khi thu nhỏ ảnh sẽ có chỗ trống quanh ảnh)
@@ -314,10 +329,10 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
         Còn <span className="text-accent-600">{limit.remaining}</span>/{limit.limit} lượt đổi hôm nay
       </p>
       <p className="mt-1 text-center text-[11px] text-slate-400 dark:text-slate-500">
-        JPG, PNG, WEBP, GIF · tối đa 2MB · tối thiểu 200×200
+        JPG, PNG, WEBP, GIF · tối đa 2MB · ảnh tĩnh tối thiểu 200×200
       </p>
       <p className="mt-0.5 text-center text-[11px] text-slate-400 dark:text-slate-500">
-        Ảnh GIF giữ nguyên chuyển động và tự căn giữa, không cần cắt
+        Ảnh GIF (tài khoản được cấp quyền) cũng căn chỉnh được, giữ nguyên chuyển động, không giới hạn chiều rộng / cao
       </p>
 
       {error && (
@@ -403,12 +418,18 @@ export default function AvatarUploader({ userId, currentUrl, initial, onUploaded
                 </button>
               </div>
               <p className="mt-2 text-center text-[11px] text-slate-500">Kéo ảnh để di chuyển • chụm hai ngón hoặc dùng thanh trượt để phóng to / thu nhỏ</p>
+              {gifFile && (
+                <p className="mt-1 text-center text-[11px] text-slate-500">Ảnh GIF sẽ giữ chuyển động, bấm Lưu có thể mất vài giây</p>
+              )}
             </div>
 
             {/* Nút Hủy / Lưu */}
             <div className="flex gap-3 p-5 pt-3">
               <button
-                onClick={() => setImageSrc(null)}
+                onClick={() => {
+                  setImageSrc(null);
+                  setGifFile(null);
+                }}
                 disabled={uploading}
                 className="flex-1 rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               >

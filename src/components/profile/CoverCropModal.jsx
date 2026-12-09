@@ -1,15 +1,21 @@
 // src/components/profile/CoverCropModal.jsx — khung căn chỉnh ảnh bìa: kéo để di chuyển, chụm / thanh trượt để phóng to.
-// Khung hiển thị đúng tỉ lệ 3:1 = phần sẽ lưu (ảnh xuất ra 1200×400). Gọi bằng openCoverCropper(file) → Promise<Blob | null> (null = người dùng bấm Hủy).
+// Khung hiển thị đúng tỉ lệ 3:1 = phần sẽ lưu. Gọi bằng openCoverCropper(file) → Promise<Blob | null> (null = người dùng bấm Hủy).
+// Ảnh tĩnh → JPEG 1200×400. Ảnh GIF → GIF đã cắt 900×300 vẫn giữ chuyển động (xem lib/gifCrop.js).
 // Không cần gắn sẵn vào trang nào: hàm tự mở và tự đóng popup.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Check, Loader2, ZoomIn, ZoomOut } from "lucide-react";
+import { cropGif } from "../../lib/gifCrop.js";
 
 const OUT_W = 1200;
 const OUT_H = 400; // tỉ lệ 3:1
+const GIF_OUT_W = 900;
+const GIF_OUT_H = 300;
+const GIF_MAX_BYTES = 3000000; // bucket covers giới hạn 3MB
 const MAX_ZOOM = 4;
 
 function CoverCropModal({ file, onDone, onCancel, onFail }) {
+  const isGif = file.type === "image/gif";
   const url = useMemo(() => URL.createObjectURL(file), [file]);
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
 
@@ -101,12 +107,32 @@ function CoverCropModal({ file, onDone, onCancel, onFail }) {
     if (!dims || busy) return;
     setBusy(true);
     try {
+      const s = base * zoom;
+
+      if (isGif) {
+        // GIF: cắt theo khung nhưng vẫn giữ chuyển động. region = phần ảnh gốc đang nằm trong khung
+        const region = {
+          sx: dims.w / 2 - (FW / 2 + off.x) / s,
+          sy: dims.h / 2 - (FH / 2 + off.y) / s,
+          sw: FW / s,
+          sh: FH / s,
+        };
+        const gifBlob = await cropGif(file, {
+          region,
+          outW: GIF_OUT_W,
+          outH: GIF_OUT_H,
+          maxBytes: GIF_MAX_BYTES,
+          bg: "#000000",
+        });
+        onDone(gifBlob);
+        return;
+      }
+
       const canvas = document.createElement("canvas");
       canvas.width = OUT_W;
       canvas.height = OUT_H;
       const ctx = canvas.getContext("2d");
       const k = OUT_W / FW;
-      const s = base * zoom;
       const w = dims.w * s;
       const h = dims.h * s;
       ctx.fillStyle = "#000";
@@ -192,6 +218,11 @@ function CoverCropModal({ file, onDone, onCancel, onFail }) {
           <p className="mt-2 text-center text-[11px] text-slate-500">
             Kéo ảnh để di chuyển • chụm hai ngón hoặc dùng thanh trượt để phóng to. Phần trong khung là phần sẽ hiển thị làm ảnh bìa.
           </p>
+          {isGif && (
+            <p className="mt-1 text-center text-[11px] text-slate-500">
+              Ảnh GIF sẽ được cắt và giữ chuyển động, bấm Lưu có thể mất vài giây.
+            </p>
+          )}
         </div>
 
         <div className="flex gap-3 p-5 pt-3">
@@ -209,7 +240,7 @@ function CoverCropModal({ file, onDone, onCancel, onFail }) {
             disabled={busy || !dims}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 disabled:opacity-50"
           >
-            {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} Lưu
+            {busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} {busy ? "Đang xử lý..." : "Lưu"}
           </button>
         </div>
       </div>
@@ -217,7 +248,7 @@ function CoverCropModal({ file, onDone, onCancel, onFail }) {
   );
 }
 
-// Mở khung căn chỉnh cho ảnh `file`. Trả về Blob JPEG 1200×400, hoặc null nếu người dùng hủy.
+// Mở khung căn chỉnh cho ảnh `file`. Trả về Blob (JPEG 1200×400, hoặc GIF 900×300 nếu file là GIF), hoặc null nếu người dùng hủy.
 export function openCoverCropper(file) {
   return new Promise((resolve, reject) => {
     const host = document.createElement("div");
