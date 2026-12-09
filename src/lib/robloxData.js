@@ -30,6 +30,35 @@ export const AVAILABLE_PACKAGE_IDS = [
   "pass-20",
 ];
 
+// Giá GỐC gói Game Pass (Coin, chưa giảm theo ngày).
+// Giá thật do máy chủ (create-roblox-order) quyết định, phải sửa cùng giá ở đó.
+export const PASS_BASE_PRICE = {
+  "pass-10": 2500,
+  "pass-20": 3500,
+};
+
+// 3 mục ở trang nạp Roblox
+// id: pass = Game Pass, vng = gói VNG, card = Card Robux
+export const ROBLOX_CATEGORIES = [
+  {
+    id: "pass",
+    title: "Roblox (Robux 120h)",
+    desc: "Đổi qua Game Pass, Robux về tài khoản sau khoảng 120 giờ.",
+  },
+  {
+    id: "vng",
+    method: "VNG",
+    title: "Roblox (Robux Plus)",
+    desc: "Nạp Robux theo gói VNG, chọn gói rồi nhập username Roblox.",
+  },
+  {
+    id: "card",
+    method: "Card Robux",
+    title: "Roblox chính hãng",
+    desc: "Card Robux chính hãng, nhận mã qua Zalo hoặc Email.",
+  },
+];
+
 // Giá GỐC (chưa giảm theo ngày)
 const BASE_PACKAGES = [
   {

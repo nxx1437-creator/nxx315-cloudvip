@@ -9,14 +9,14 @@ import { PageShell, Panel } from "../components/pay/DimensionKit.jsx";
 import useProfile from "../hooks/useProfile.js";
 import PaymentSection from "../components/RobloxPayment.jsx";
 import RobloxPassFlow from "../components/RobloxPassFlow.jsx";
-import {
-  PackageStep,
-  AccountStep,
-} from "../components/RobloxSteps.jsx";
+import RobloxHub from "../components/RobloxHub.jsx";
+import RobloxPackageList from "../components/RobloxPackageList.jsx";
+import { AccountStep } from "../components/RobloxSteps.jsx";
 import { useI18n } from "../i18n/index.js";
 import {
   PACKAGES,
   GAME_INFO,
+  ROBLOX_CATEGORIES,
   DRAFT_KEY,
   LAST_USERNAME_KEY,
 } from "../lib/robloxData.js";
@@ -37,6 +37,8 @@ function lastUsername() {
   }
 }
 
+const methodOf = (cat) => ROBLOX_CATEGORIES.find((c) => c.id === cat)?.method;
+
 export default function Roblox() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -45,11 +47,14 @@ export default function Roblox() {
   // Khôi phục lựa chọn dở dang (khi tải lại trang) + nhớ username lần trước
   const [draft] = useState(loadDraft);
 
-  // Mở thẳng tab Game Pass khi vào từ "Gói dành cho bạn": /store/roblox?tab=pass&pkg=pass-10
+  // Vào thẳng một mục từ "Gói dành cho bạn":
+  //   /store/roblox?tab=pass&pkg=pass-10  hoặc  /store/roblox?cat=vng|card
   const query = new URLSearchParams(window.location.search);
-  const [mode, setMode] = useState(
-    query.get("tab") === "pass" ? "pass" : "normal"
-  ); // normal | pass
+  const [category, setCategory] = useState(() => {
+    if (query.get("tab") === "pass") return "pass";
+    const c = query.get("cat");
+    return c === "vng" || c === "card" ? c : "";
+  }); // "" (3 mục) | pass | vng | card
   const [step, setStep] = useState("package"); // package | account | payment
   const [selectedId, setSelectedId] = useState(draft.packageId || "");
   const [username, setUsername] = useState(draft.username || lastUsername());
@@ -65,6 +70,7 @@ export default function Roblox() {
   const selectedPackage = PACKAGES.find((p) => p.id === selectedId) || null;
   const isCard = selectedPackage?.method === "Card Robux";
   const coins = Number(profile?.coins || 0);
+  const catInfo = ROBLOX_CATEGORIES.find((c) => c.id === category) || null;
 
   // Lưu nháp
   useEffect(() => {
@@ -81,14 +87,31 @@ export default function Roblox() {
     } catch {}
   }, [selectedId, username, receiveMethod, contactValue]);
 
-  // Đổi bước thì cuộn lên đầu
+  // Đổi bước hoặc đổi mục thì cuộn lên đầu
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [step]);
+  }, [step, category]);
 
   const goStep = (next) => {
     setError("");
     setStep(next);
+  };
+
+  const pickCategory = (id) => {
+    // Đổi sang mục khác thì bỏ gói đã chọn của mục cũ
+    const m = methodOf(id);
+    if (selectedPackage && selectedPackage.method !== m) setSelectedId("");
+    setStep("package");
+    setError("");
+    setCategory(id);
+  };
+
+  const goBack = () => {
+    if (!category) return navigate("/store");
+    if (category === "pass") return setCategory("");
+    if (step === "account") return goStep("package");
+    if (step === "payment") return goStep("account");
+    setCategory("");
   };
 
   const createOrder = async () => {
@@ -170,13 +193,6 @@ export default function Roblox() {
     }
   };
 
-  const tabCls = (on) =>
-    `flex-1 rounded-full px-4 py-2.5 text-[14px] transition ${
-      on
-        ? "bg-gray-900 text-white shadow-sm"
-        : "text-gray-600 hover:bg-gray-100"
-    }`;
-
   return (
     <div className="min-h-screen bg-white">
       <PageShell>
@@ -187,15 +203,7 @@ export default function Roblox() {
           <Panel className="mb-4 flex items-center gap-3 p-3.5">
             <button
               type="button"
-              onClick={() =>
-                mode === "pass"
-                  ? navigate("/store")
-                  : step === "account"
-                  ? goStep("package")
-                  : step === "payment"
-                  ? goStep("account")
-                  : navigate("/store")
-              }
+              onClick={goBack}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-900 transition hover:bg-gray-100"
               aria-label="Back"
             >
@@ -208,35 +216,19 @@ export default function Roblox() {
             />
             <div className="min-w-0 flex-1">
               <h1 className="truncate text-[20px] leading-tight tracking-[-0.035em] text-gray-900">
-                {t("rb.title")}
+                {category ? t("rb.title") : "Trang nạp Roblox"}
               </h1>
-              <p className="text-[13px] text-gray-500">
-                {GAME_INFO.name} · {GAME_INFO.server}
+              <p className="truncate text-[13px] text-gray-500">
+                {catInfo
+                  ? `${catInfo.title} · ${GAME_INFO.server}`
+                  : "Chọn hình thức nạp bên dưới"}
               </p>
             </div>
           </Panel>
 
-          {/* Chuyển giữa nạp thường và đổi Game Pass (ẩn khi đang thanh toán) */}
-          {!(mode === "normal" && step === "payment") && (
-            <Panel className="mb-4 flex gap-1 p-1.5">
-              <button
-                type="button"
-                onClick={() => setMode("normal")}
-                className={tabCls(mode === "normal")}
-              >
-                Nạp Robux
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("pass")}
-                className={tabCls(mode === "pass")}
-              >
-                Đổi Game Pass
-              </button>
-            </Panel>
-          )}
+          {!category && <RobloxHub onPick={pickCategory} />}
 
-          {mode === "pass" && (
+          {category === "pass" && (
             <RobloxPassFlow
               coins={coins}
               initialPkgId={query.get("pkg") || ""}
@@ -244,10 +236,12 @@ export default function Roblox() {
             />
           )}
 
-          {mode === "normal" && (
+          {(category === "vng" || category === "card") && (
             <>
               {step === "package" && (
-                <PackageStep
+                <RobloxPackageList
+                  method={catInfo.method}
+                  title={catInfo.title}
                   selected={selectedPackage}
                   onSelect={(pkg) => setSelectedId(pkg.id)}
                   onNext={() => goStep("account")}
