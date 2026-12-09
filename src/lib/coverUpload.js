@@ -1,5 +1,6 @@
 import { supabase } from "./supabaseClient.js";
 import { openCoverCropper } from "../components/profile/CoverCropModal.jsx";
+import { canUploadGif, GIF_DENIED_MSG } from "./gifAccess.js";
 
 export const COVER_ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -21,6 +22,8 @@ export async function uploadCover(userId, file) {
   if (!ALLOWED.includes(file.type)) throw new Error("Chỉ chấp nhận ảnh JPG, PNG, WEBP hoặc GIF.");
 
   const isGif = file.type === "image/gif";
+  // GIF chỉ dành cho admin / tài khoản được cấp quyền (server cũng chặn lại lần nữa)
+  if (isGif && !(await canUploadGif())) throw new Error(GIF_DENIED_MSG);
   if (isGif && file.size > MAX_GIF) throw new Error("Ảnh GIF bìa không được vượt quá 3MB.");
   if (!isGif && file.size > MAX_INPUT) throw new Error("Ảnh không được vượt quá 10MB.");
 
