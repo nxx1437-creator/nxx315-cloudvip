@@ -7,9 +7,9 @@ import { PACKAGES, formatCoin } from "../lib/robloxData.js";
 
 const fmt = (n) => new Intl.NumberFormat("vi-VN").format(n);
 
-// Chọn gói trong một mục (VNG hoặc Card Robux) + thẻ tóm tắt đơn
+// Chọn gói trong một mục (VNG + Card Robux) + thẻ tóm tắt đơn
 export default function RobloxPackageList({
-  method,
+  methods,
   title,
   selected,
   onSelect,
@@ -17,8 +17,8 @@ export default function RobloxPackageList({
   coins,
 }) {
   const { t } = useI18n();
-  const list = PACKAGES.filter((p) => p.method === method);
-  const ok = selected && !selected.soldOut && selected.method === method;
+  const list = PACKAGES.filter((p) => methods.includes(p.method));
+  const ok = selected && !selected.soldOut && methods.includes(selected.method);
   const saved = ok ? selected.originalPrice - selected.price : 0;
 
   return (
@@ -64,9 +64,14 @@ export default function RobloxPackageList({
                 }`}
               />
               <div className={`min-w-0 flex-1 ${soldOut ? "opacity-50" : ""}`}>
-                <p className="text-[16px] font-semibold tracking-[-0.02em] text-gray-900">
-                  {t("rb.robux", { n: fmt(pkg.robux) })}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[16px] font-semibold tracking-[-0.02em] text-gray-900">
+                    {t("rb.robux", { n: fmt(pkg.robux) })}
+                  </p>
+                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">
+                    {pkg.method}
+                  </span>
+                </div>
                 <div className="mt-1 flex flex-wrap items-baseline gap-2">
                   <span className="text-[16px] font-semibold text-gray-900">
                     {formatCoin(pkg.price)}
@@ -116,9 +121,11 @@ export default function RobloxPackageList({
       <div className="overflow-hidden rounded-[24px] border border-gray-200 bg-white">
         <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-5 py-4">
           <span className="text-[16px] font-semibold text-gray-900">{title}</span>
-          <span className="rounded-full border border-gray-300 bg-white px-2.5 py-0.5 text-[11px] uppercase tracking-wide text-gray-600">
-            {method}
-          </span>
+          {ok && (
+            <span className="rounded-full border border-gray-300 bg-white px-2.5 py-0.5 text-[11px] uppercase tracking-wide text-gray-600">
+              {selected.method}
+            </span>
+          )}
         </div>
         {ok ? (
           <div className="space-y-3 px-5 py-4 text-[14px]">

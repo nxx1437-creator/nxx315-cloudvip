@@ -9,6 +9,7 @@ import { PageShell, Panel } from "../components/pay/DimensionKit.jsx";
 import useProfile from "../hooks/useProfile.js";
 import PaymentSection from "../components/RobloxPayment.jsx";
 import RobloxPassFlow from "../components/RobloxPassFlow.jsx";
+import RobloxPlusFlow from "../components/RobloxPlusFlow.jsx";
 import RobloxHub from "../components/RobloxHub.jsx";
 import RobloxPackageList from "../components/RobloxPackageList.jsx";
 import { AccountStep } from "../components/RobloxSteps.jsx";
@@ -37,8 +38,6 @@ function lastUsername() {
   }
 }
 
-const methodOf = (cat) => ROBLOX_CATEGORIES.find((c) => c.id === cat)?.method;
-
 export default function Roblox() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -48,13 +47,14 @@ export default function Roblox() {
   const [draft] = useState(loadDraft);
 
   // Vào thẳng một mục từ "Gói dành cho bạn":
-  //   /store/roblox?tab=pass&pkg=pass-10  hoặc  /store/roblox?cat=vng|card
+  //   /store/roblox?tab=pass&pkg=pass-10  hoặc  /store/roblox?cat=vng|card (VNG nay nằm trong mục chính hãng)
   const query = new URLSearchParams(window.location.search);
   const [category, setCategory] = useState(() => {
     if (query.get("tab") === "pass") return "pass";
     const c = query.get("cat");
-    return c === "vng" || c === "card" ? c : "";
-  }); // "" (3 mục) | pass | vng | card
+    if (c === "plus") return "plus";
+    return c === "vng" || c === "card" ? "card" : "";
+  }); // "" (3 mục) | pass | plus | card
   const [step, setStep] = useState("package"); // package | account | payment
   const [selectedId, setSelectedId] = useState(draft.packageId || "");
   const [username, setUsername] = useState(draft.username || lastUsername());
@@ -98,9 +98,6 @@ export default function Roblox() {
   };
 
   const pickCategory = (id) => {
-    // Đổi sang mục khác thì bỏ gói đã chọn của mục cũ
-    const m = methodOf(id);
-    if (selectedPackage && selectedPackage.method !== m) setSelectedId("");
     setStep("package");
     setError("");
     setCategory(id);
@@ -108,7 +105,7 @@ export default function Roblox() {
 
   const goBack = () => {
     if (!category) return navigate("/store");
-    if (category === "pass") return setCategory("");
+    if (category === "pass" || category === "plus") return setCategory("");
     if (step === "account") return goStep("package");
     if (step === "payment") return goStep("account");
     setCategory("");
@@ -236,11 +233,15 @@ export default function Roblox() {
             />
           )}
 
-          {(category === "vng" || category === "card") && (
+          {category === "plus" && (
+            <RobloxPlusFlow coins={coins} onEarn={() => navigate("/tasks")} />
+          )}
+
+          {category === "card" && (
             <>
               {step === "package" && (
                 <RobloxPackageList
-                  method={catInfo.method}
+                  methods={catInfo.methods}
                   title={catInfo.title}
                   selected={selectedPackage}
                   onSelect={(pkg) => setSelectedId(pkg.id)}

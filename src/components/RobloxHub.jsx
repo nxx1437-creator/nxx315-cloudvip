@@ -5,6 +5,9 @@ import {
   AVAILABLE_PACKAGE_IDS,
   PACKAGES,
   PASS_BASE_PRICE,
+  PLUS_COIN_PER_ROBUX,
+  PLUS_MIN,
+  PLUS_ID,
   ROBLOX_BANNER_URL,
   ROBLOX_CATEGORIES,
   formatCoin,
@@ -19,8 +22,13 @@ function minPrice(cat) {
       .map((id) => applyDiscount(PASS_BASE_PRICE[id]));
     return prices.length ? Math.min(...prices) : null;
   }
+  if (cat.id === "plus") {
+    return AVAILABLE_PACKAGE_IDS.includes(PLUS_ID)
+      ? PLUS_MIN * PLUS_COIN_PER_ROBUX
+      : null;
+  }
   const prices = PACKAGES.filter(
-    (p) => p.method === cat.method && !p.soldOut
+    (p) => cat.methods.includes(p.method) && !p.soldOut
   ).map((p) => p.price);
   return prices.length ? Math.min(...prices) : null;
 }
