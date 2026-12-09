@@ -6,6 +6,7 @@ import {
   PACKAGES as ROBLOX,
   GAME_INFO,
   DRAFT_KEY,
+  PASS_BASE_PRICE,
   formatCoin,
 } from "../../lib/robloxData.js";
 import { applyDiscount } from "../../lib/pricing.js";
@@ -14,15 +15,15 @@ import { PACKAGES as FREEFIRE } from "../../lib/freefireData.js";
 
 // Gói đổi qua Game Pass (chỉ để hiển thị, giá thật do máy chủ quyết định)
 const PASS = [
-  { id: "pass-10", robux: 10, price: applyDiscount(3500) },
-  { id: "pass-20", robux: 20, price: applyDiscount(7000) },
+  { id: "pass-10", robux: 10, price: applyDiscount(PASS_BASE_PRICE["pass-10"]) },
+  { id: "pass-20", robux: 20, price: applyDiscount(PASS_BASE_PRICE["pass-20"]) },
 ];
 
 const ITEMS = [
   ...ROBLOX.map((p) => ({
     key: p.id,
     game: "Roblox",
-    path: "/store/roblox",
+    path: `/store/roblox?cat=${p.method === "Card Robux" ? "card" : "vng"}`,
     title: `${p.robux} Robux`,
     sub: `Roblox · ${p.method}`,
     price: p.price,

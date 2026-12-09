@@ -24,13 +24,24 @@ import {
 import {
   AVAILABLE_PACKAGE_IDS,
   LAST_USERNAME_KEY,
+  PASS_BASE_PRICE,
   formatCoin,
 } from "../lib/robloxData.js";
 import { applyDiscount } from "../lib/pricing.js";
 
 const PASS_PACKAGES = [
-  { id: "pass-10", robux: 10, price: applyDiscount(3500), passPrice: 10 },
-  { id: "pass-20", robux: 20, price: applyDiscount(7000), passPrice: 20 },
+  {
+    id: "pass-10",
+    robux: 10,
+    price: applyDiscount(PASS_BASE_PRICE["pass-10"]),
+    passPrice: 10,
+  },
+  {
+    id: "pass-20",
+    robux: 20,
+    price: applyDiscount(PASS_BASE_PRICE["pass-20"]),
+    passPrice: 20,
+  },
 ].map((p) => ({ ...p, soldOut: !AVAILABLE_PACKAGE_IDS.includes(p.id) }));
 
 const PASS_RE =
