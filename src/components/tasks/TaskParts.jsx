@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Coins, Flame, ExternalLink, Search, History, Link2 } from "lucide-react";
+import { Coins, Flame, ExternalLink, Search, History, Link2, Pin } from "lucide-react";
 import { useI18n } from "../../i18n/index.js";
 import {
   getProviderLogo,
@@ -62,6 +62,8 @@ export function TaskCard({
   isBlocked,
   busy,
   onStart,
+  pinned = false,
+  onTogglePin,
 }) {
   const { t } = useI18n();
   const { finalReward, bonusAmount, bonusPct } = boosted;
@@ -73,9 +75,9 @@ export function TaskCard({
 
   return (
     <div
-      className={`rounded-2xl border border-slate-100 bg-white p-4 shadow-sm ${
-        isDone ? "opacity-70" : ""
-      }`}
+      className={`rounded-2xl border bg-white p-4 shadow-sm ${
+        pinned ? "border-emerald-200" : "border-slate-100"
+      } ${isDone ? "opacity-70" : ""}`}
     >
       <div className="flex items-center gap-3">
         <ProviderLogo task={task} />
@@ -101,6 +103,21 @@ export function TaskCard({
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-500">
             <Flame size={12} /> HOT
           </span>
+        )}
+        {onTogglePin && (
+          <button
+            type="button"
+            onClick={() => onTogglePin(task)}
+            aria-label={pinned ? "Bỏ ghim" : "Ghim lên đầu"}
+            title={pinned ? "Bỏ ghim" : "Ghim lên đầu"}
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition ${
+              pinned
+                ? "border-emerald-200 bg-emerald-50 text-emerald-600"
+                : "border-slate-100 bg-white text-slate-400 hover:text-emerald-600"
+            }`}
+          >
+            <Pin size={15} className={pinned ? "fill-current" : ""} />
+          </button>
         )}
       </div>
 
