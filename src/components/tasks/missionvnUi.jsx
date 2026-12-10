@@ -1,6 +1,7 @@
 import React from "react";
 
-// Thành phần giao diện dùng chung cho khối Offerwall MissionVN (phong cách Supabase: phẳng, viền mảnh, nhãn mono)
+// Thành phần giao diện dùng chung cho khối Offerwall MissionVN
+// Phong cách Supabase Dashboard (nền sáng): thẻ bo lớn, viền mảnh, tiêu đề mono viết hoa, chip kiểu code, huy hiệu viền.
 const COLORS = [
   "bg-emerald-50 text-emerald-700 border-emerald-200",
   "bg-sky-50 text-sky-700 border-sky-200",
@@ -35,13 +36,52 @@ export function OfferLogo({
   );
 }
 
-export function SectionDivider({ children }) {
+// Thẻ có dòng tiêu đề mono viết hoa ở trên, các dòng bên dưới ngăn bằng đường kẻ mảnh
+export function SectionCard({ title, right, children }) {
   return (
-    <div className="flex items-center gap-3 px-0.5 pb-0.5 pt-3">
-      <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a8a8a]">
-        {children}
-      </span>
-      <span className="h-px flex-1 bg-[#ededed]" />
-    </div>
+    <section className="overflow-hidden rounded-xl border border-[#e6e6e6] bg-white">
+      <div className="flex items-center justify-between gap-2 border-b border-[#ededed] bg-[#fcfcfc] px-4 py-3.5">
+        <h3 className="font-mono text-[13px] font-medium uppercase tracking-[0.1em] text-[#404040]">
+          {title}
+        </h3>
+        {right}
+      </div>
+      <div className="divide-y divide-[#ededed]">{children}</div>
+    </section>
   );
 }
+
+// Chip kiểu code (như SUPABASE_URL)
+export function CodeChip({ children, muted = false }) {
+  return (
+    <span
+      className={`inline-block max-w-full truncate rounded-md border px-2 py-1 font-mono text-[13px] leading-none ${
+        muted
+          ? "border-[#ededed] bg-[#fafafa] text-[#8a8a8a]"
+          : "border-[#e0e0e0] bg-[#fafafa] text-[#171717]"
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+// Huy hiệu viền bo tròn (như DEPRECATED)
+export function Badge({ children, tone = "amber" }) {
+  const tones = {
+    amber: "border-amber-300/80 bg-amber-50 text-amber-700",
+    green: "border-[#3ecf8e]/50 bg-[#effcf6] text-[#0d7a4c]",
+    gray: "border-[#e0e0e0] bg-[#f7f7f7] text-[#707070]",
+  };
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide ${tones[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+// Nút chính xanh lá (như nút Save)
+export const PRIMARY_BTN =
+  "inline-flex items-center justify-center gap-1.5 rounded-md bg-[#0d7a4c] px-3.5 py-1.5 text-[13px] font-medium text-white transition hover:bg-[#0b6a42] active:bg-[#095a38] disabled:opacity-60";

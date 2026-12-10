@@ -2,6 +2,7 @@ import React from "react";
 import { ExternalLink } from "lucide-react";
 
 // Nút mở khung nhiệm vụ (Taskvn / MissionVN) trong tab mới, dùng trang trợ giúp public/embed-tab.html
+// Kiểu nút viền trắng giống nút "Docs" của Supabase, tràn hết chiều ngang.
 export default function OpenNewTabButton({ provider, userId }) {
   const open = () => {
     if (!userId) return;
@@ -19,9 +20,9 @@ export default function OpenNewTabButton({ provider, userId }) {
     <button
       type="button"
       onClick={open}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#e6e6e6] bg-white px-2.5 py-1.5 text-xs font-medium text-[#404040] transition hover:border-[#d4d4d4] hover:bg-[#fafafa]"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#e0e0e0] bg-white py-2 text-[14px] font-medium text-[#171717] transition hover:bg-[#fafafa]"
     >
-      <ExternalLink size={13} />
+      <ExternalLink size={15} />
       Mở tab mới
     </button>
   );

@@ -4,7 +4,7 @@ import TaskvnFrame from "./TaskvnFrame.jsx";
 import MissionvnSection from "./MissionvnSection.jsx";
 import OpenNewTabButton from "./OpenNewTabButton.jsx";
 
-// Nội dung tab Taskvn: 2 nút chuyển (Taskvn / Offerwall) ở trên cùng, kiểu segmented phẳng của Supabase.
+// Nội dung tab Taskvn: 2 nút chuyển (Taskvn / Offerwall), tiêu đề lớn + mô tả + nút mở tab mới (kiểu Supabase Dashboard).
 const VIEWS = [
   { id: "taskvn", label: "Taskvn", I: Zap },
   { id: "offerwall", label: "Offerwall", I: Trophy },
@@ -15,7 +15,7 @@ export default function TaskvnTab({ userId }) {
   if (!userId) return null;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-[#e6e6e6] bg-[#f4f4f4] p-0.5">
         {VIEWS.map(({ id, label, I }) => (
           <button
@@ -34,10 +34,17 @@ export default function TaskvnTab({ userId }) {
         ))}
       </div>
 
-      <div className="flex items-center justify-between gap-2 px-0.5">
-        <h2 className="text-[15px] font-semibold tracking-tight text-[#171717]">
-          {view === "taskvn" ? "Nhiệm vụ Taskvn" : "Offerwall MissionVN"}
-        </h2>
+      <div className="space-y-3 px-0.5 pt-1">
+        <div>
+          <h2 className="text-[28px] font-semibold leading-tight tracking-tight text-[#171717]">
+            {view === "taskvn" ? "Nhiệm vụ Taskvn" : "Offerwall MissionVN"}
+          </h2>
+          <p className="mt-1 text-[15px] leading-6 text-[#707070]">
+            {view === "taskvn"
+              ? "Làm nhiệm vụ Taskvn để nhận xu, xu được cộng tự động"
+              : "Vượt link lấy mã để nhận xu, xu được cộng tự động"}
+          </p>
+        </div>
         <OpenNewTabButton
           provider={view === "taskvn" ? "taskvn" : "missionvn"}
           userId={userId}
