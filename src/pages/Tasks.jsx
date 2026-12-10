@@ -791,7 +791,7 @@ export default function Tasks() {
                 />
               </div>
 
-              <div className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+              <div className="flex flex-wrap items-center gap-2">
                 <Chip
                   active={activeTab === "hot"}
                   onClick={() => setActiveTab("hot")}
