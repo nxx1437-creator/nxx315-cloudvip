@@ -670,18 +670,18 @@ export default function Tasks() {
 
       <TopHeader />
 
-      <main className="relative mx-auto max-w-md space-y-2.5 px-3 py-2 md:max-w-5xl">
+      <main className="relative mx-auto max-w-md space-y-4 px-4 py-3 md:max-w-5xl">
         {/* Đầu trang gọn */}
-        <div className="rounded-3xl border border-emerald-100 bg-white p-4 shadow-sm">
-          <h1 className="text-[20px] font-extrabold leading-tight tracking-tight text-slate-900">
+        <div className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_2px_8px_-2px_rgba(15,23,42,0.07)]">
+          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">
             {t("tk.title")}
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="mt-0.5 text-sm text-slate-500">
             {t("tk.sub", { n: tasks.length, m: totalRemaining })}
           </p>
 
-          <div className="mt-2.5">
-            <div className="flex items-center justify-between text-[11px]">
+          <div className="mt-3">
+            <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-600">
                 {t("tk.todayProgress")}
               </span>
@@ -689,7 +689,7 @@ export default function Tasks() {
                 {t("tk.plays", { done: totalDone, total: totalLimit })}
               </span>
             </div>
-            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all"
                 style={{ width: `${overallPct}%` }}
@@ -699,7 +699,7 @@ export default function Tasks() {
 
           {(isAdmin || profile.risk_score > 0) && (
             <div
-              className={`mt-2 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+              className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${
                 isAdmin
                   ? "bg-purple-100 text-purple-700"
                   : isBlocked
@@ -716,8 +716,8 @@ export default function Tasks() {
           )}
 
           {userLevel && userLevel.task_bonus > 0 && (
-            <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5">
-              <TrendingUp size={12} className="shrink-0 text-amber-600" />
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-3 py-2">
+              <TrendingUp size={14} className="shrink-0 text-amber-600" />
               <p className="text-[11px] font-semibold leading-snug text-amber-700">
                 {t("tk.levelBonus", {
                   level: userLevel.level,
@@ -727,25 +727,31 @@ export default function Tasks() {
             </div>
           )}
 
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-            {[
-              { v: availableCount, l: t("tk.stAvail"), I: Zap, c: "bg-emerald-50 text-emerald-700" },
-              { v: profile.tasks_completed_today || 0, l: t("tk.stDone"), I: Trophy, c: "bg-cyan-50 text-cyan-700" },
-              { v: profile.coins_earned_today || 0, l: t("tk.stCoin"), I: Coins, c: "bg-amber-50 text-amber-700" },
-            ].map(({ v, l, I, c }) => (
-              <div
-                key={l}
-                className={`flex flex-col items-center rounded-xl px-1 py-2 text-center ${c}`}
-              >
-                <div className="flex items-center gap-1">
-                  <I size={14} className="shrink-0" />
-                  <span className="text-base font-extrabold leading-none">{v}</span>
-                </div>
-                <span className="mt-1 text-[10px] font-medium leading-tight opacity-80">
-                  {l}
-                </span>
-              </div>
-            ))}
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <StatPill
+              value={availableCount}
+              label={t("tk.stAvail")}
+              icon={Zap}
+              bg="bg-emerald-50"
+              valueColor="text-emerald-700"
+              iconColor="text-emerald-500"
+            />
+            <StatPill
+              value={profile.tasks_completed_today || 0}
+              label={t("tk.stDone")}
+              icon={Trophy}
+              bg="bg-cyan-50"
+              valueColor="text-cyan-700"
+              iconColor="text-cyan-500"
+            />
+            <StatPill
+              value={profile.coins_earned_today || 0}
+              label={t("tk.stCoin")}
+              icon={Coins}
+              bg="bg-amber-50"
+              valueColor="text-amber-700"
+              iconColor="text-amber-500"
+            />
           </div>
         </div>
 
@@ -758,8 +764,8 @@ export default function Tasks() {
           </div>
         )}
 
-        {/* Chọn loại nhiệm vụ: vuốt ngang được */}
-        <div className="flex snap-x gap-1 overflow-x-auto rounded-full border border-emerald-100 bg-white p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Chọn loại nhiệm vụ: chữ không rớt dòng, vuốt ngang được */}
+        <div className="flex snap-x gap-1.5 overflow-x-auto rounded-full border border-emerald-100 bg-white p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
             { id: "links", label: "Link rút gọn", I: ListChecks },
             { id: "taskvn", label: "Taskvn", I: Zap },
@@ -769,13 +775,13 @@ export default function Tasks() {
               key={id}
               type="button"
               onClick={() => setCategory(id)}
-              className={`inline-flex flex-1 shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold transition ${
+              className={`inline-flex flex-1 shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] font-bold transition ${
                 category === id
                   ? "bg-gradient-to-r from-emerald-500 to-emerald-400 text-white"
                   : "text-slate-600 hover:bg-emerald-50"
               }`}
             >
-              <I size={13} />
+              <I size={14} />
               {label}
             </button>
           ))}
@@ -785,9 +791,9 @@ export default function Tasks() {
         {category === "links" && (
           <>
             {/* Tìm kiếm + Tab */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3.5 py-2.5">
-                <Search size={15} className="shrink-0 text-slate-400" />
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-4 py-3">
+                <Search size={16} className="shrink-0 text-slate-400" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -845,7 +851,7 @@ export default function Tasks() {
             {activeTab !== "history" && (
               <>
                 {loading && (
-                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {Array.from({ length: 6 }).map((_, i) => (
                       <TaskCardSkeleton key={i} />
                     ))}
@@ -860,7 +866,7 @@ export default function Tasks() {
                 )}
 
                 {!loading && filteredTasks.length > 0 && (
-                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {filteredTasks.map((task) => (
                       <TaskCard
                         key={task.id}
