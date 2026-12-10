@@ -3,16 +3,23 @@ import { Trophy, Zap } from "lucide-react";
 import TaskvnFrame from "./TaskvnFrame.jsx";
 import MissionvnSection from "./MissionvnSection.jsx";
 import OpenNewTabButton from "./OpenNewTabButton.jsx";
+import { loadTaskPlace, saveTaskPlace } from "../../lib/taskPlace.js";
 
 // Nội dung tab Taskvn: tiêu đề + mô tả, rồi 2 nút chuyển (Taskvn / Offerwall), rồi nút Mở tab mới.
+// Nút đang chọn được nhớ (taskPlace.js) để quay về từ nhà cung cấp thì đứng đúng chỗ đó.
 const VIEWS = [
   { id: "taskvn", label: "Taskvn", I: Zap },
   { id: "offerwall", label: "Offerwall", I: Trophy },
 ];
 
 export default function TaskvnTab({ userId }) {
-  const [view, setView] = useState("taskvn");
+  const [view, setView] = useState(() => loadTaskPlace().view);
   if (!userId) return null;
+
+  const pick = (id) => {
+    setView(id);
+    saveTaskPlace({ category: "taskvn", view: id });
+  };
 
   return (
     <div className="space-y-4">
@@ -33,7 +40,7 @@ export default function TaskvnTab({ userId }) {
             <button
               key={id}
               type="button"
-              onClick={() => setView(id)}
+              onClick={() => pick(id)}
               className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-medium transition ${
                 view === id
                   ? "bg-white text-[#2b3432] shadow-[0_1px_2px_rgba(16,40,30,0.08)]"
