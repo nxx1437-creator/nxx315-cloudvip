@@ -13,7 +13,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
 // - Tự ẩn sau thời điểm ENDS. Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
 const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
-const ZALO_GROUP = "https://zalo.me/g/zej5md2g8dcl5kaiig4u";
+const TIKTOK_GROUP = "https://tiktok.me/group/ZSxDNoxFL/";
 const MAX_WAIT_MS = 3000;
 const FONT_HREF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap";
 const CLOSED_KEY = "outage-notice-closed";
@@ -203,8 +203,8 @@ export default function OutageNotice() {
               Đăng nhập, đăng ký tài khoản, trang nhiệm vụ và cửa hàng đã sửa xong. Các chức năng
               còn lại tạm chưa dùng được, dự kiến mở lại khoảng 18/12/2026. Xu và tài khoản vẫn
               được giữ nguyên.{" "}
-              <a className="outage-link" href={ZALO_GROUP} target="_blank" rel="noopener noreferrer">
-                Hỗ trợ qua Zalo
+              <a className="outage-link" href={TIKTOK_GROUP} target="_blank" rel="noopener noreferrer">
+                Tham gia nhóm TikTok
               </a>
             </p>
           </div>
