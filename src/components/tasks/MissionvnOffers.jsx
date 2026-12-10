@@ -6,6 +6,7 @@ import { OfferLogo, SectionDivider } from "./missionvnUi.jsx";
 // 1) GET  /api/v1/tasks?msvn_app&msvn_uid  -> { offers: [...] }
 // 2) POST /api/v1/task/open                -> { ok, url }
 // Xu được cộng tự động qua Postback (hàm missionvn-postback), không cộng ở trình duyệt.
+// Giao diện: phong cách Supabase (phẳng, viền mảnh, nút xanh đậm viền xanh lá, số dạng mono).
 const BASE = "https://offerwall.missionvn.online";
 const APP = "msvn_app_8d621fd3139a0013c55373c1"; // khoá công khai
 const TIMEOUT_MS = 15000;
@@ -22,33 +23,54 @@ const isAvail = (o) =>
 
 const rewardOf = (o) => Number(o.points ?? o.reward) || 0;
 
-// Một dòng nhiệm vụ mỏng: logo | tên + mô tả/tiến độ | thưởng + nút
+// Một dòng nhiệm vụ: logo | tên + mô tả + thanh tiến độ | thưởng + nút
 function OfferRow({ offer, busy, locked, onOpen }) {
   const code = offer.msvn_offer;
   const available = isAvail(offer);
   const limit = Number(offer.daily_limit ?? offer.required) || 0;
   const done = Number(offer.done) || 0;
+  const pct = limit > 0 ? Math.min(100, Math.round((done / limit) * 100)) : 0;
 
   return (
     <div
-      className={`flex items-center gap-3 rounded-2xl border bg-white px-3 py-2.5 ${
-        available ? "border-emerald-100" : "border-slate-200 opacity-70"
+      className={`flex items-center gap-3 rounded-lg border px-3 py-3 transition ${
+        available
+          ? "border-[#e6e6e6] bg-white hover:border-[#3ecf8e]/60"
+          : "border-[#ededed] bg-[#fafafa]"
       }`}
     >
-      <OfferLogo code={code} name={offer.name} />
+      <OfferLogo code={code} name={offer.name} muted={!available} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-bold leading-tight text-slate-900">
+        <p
+          className={`truncate text-[14px] font-semibold leading-tight ${
+            available ? "text-[#171717]" : "text-[#8a8a8a]"
+          }`}
+        >
           {offer.name || code}
         </p>
-        <p className="mt-0.5 truncate text-[12px] text-slate-500">
+        <p className="mt-0.5 truncate text-[12px] text-[#707070]">
           {offer.description || "Vượt link lấy mã"}
-          {limit > 0 && ` · ${done}/${limit} lượt`}
+          {limit > 0 && (
+            <span className="font-mono">{` · ${done}/${limit} lượt`}</span>
+          )}
         </p>
+        {limit > 0 && (
+          <div className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-[#ededed]">
+            <div
+              className="h-full rounded-full bg-[#3ecf8e] transition-all"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        )}
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className="text-[13px] font-extrabold leading-none text-amber-600">
+      <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <span
+          className={`font-mono text-[13px] font-semibold leading-none ${
+            available ? "text-[#0f8a5f]" : "text-[#a3a3a3]"
+          }`}
+        >
           +{fmtReward(offer.reward)}{" "}
-          <span className="text-[11px] font-semibold">
+          <span className="text-[11px] font-medium">
             {offer.currency || "Coin"}
           </span>
         </span>
@@ -56,10 +78,10 @@ function OfferRow({ offer, busy, locked, onOpen }) {
           type="button"
           disabled={!available || locked}
           onClick={() => onOpen(offer)}
-          className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-[12px] font-bold transition ${
+          className={`inline-flex items-center gap-1 rounded-md border px-3 py-1 text-[12px] font-medium transition ${
             available
-              ? "bg-emerald-500 text-white active:bg-emerald-600 disabled:opacity-60"
-              : "bg-slate-100 text-slate-400"
+              ? "border-[#3ecf8e]/60 bg-[#006239] text-white hover:bg-[#00734a] active:bg-[#004d2d] disabled:opacity-60"
+              : "border-[#e6e6e6] bg-[#f4f4f4] text-[#a3a3a3]"
           }`}
         >
           {busy && <Loader2 size={11} className="animate-spin" />}
@@ -214,7 +236,7 @@ export default function MissionvnOffers({ userId }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400">
+      <div className="flex items-center justify-center gap-2 py-10 text-sm text-[#8a8a8a]">
         <Loader2 size={16} className="animate-spin" /> Đang tải nhiệm vụ…
       </div>
     );
@@ -228,15 +250,15 @@ export default function MissionvnOffers({ userId }) {
   return (
     <div className="space-y-2">
       {error && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-center">
-          <p className="text-[13px] font-semibold text-amber-700">{error}</p>
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-center">
+          <p className="text-[13px] font-medium text-amber-700">{error}</p>
           <button
             type="button"
             onClick={() => {
               setLoading(true);
               load();
             }}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs font-bold text-amber-700"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-amber-700"
           >
             <RefreshCw size={12} /> Tải lại
           </button>
@@ -244,7 +266,7 @@ export default function MissionvnOffers({ userId }) {
       )}
 
       {notice && (
-        <p className="rounded-xl bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-600">
+        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-600">
           {notice}
         </p>
       )}
@@ -255,14 +277,14 @@ export default function MissionvnOffers({ userId }) {
           target="_blank"
           rel="opener"
           onClick={() => setTimeout(() => setReadyLink(null), 800)}
-          className="block rounded-full bg-emerald-500 py-2.5 text-center text-[14px] font-bold text-white"
+          className="block rounded-md border border-[#3ecf8e]/60 bg-[#006239] py-2.5 text-center text-[13px] font-medium text-white hover:bg-[#00734a]"
         >
           Trình duyệt đã chặn tab mới — bấm để mở nhiệm vụ
         </a>
       )}
 
       {!error && offers.length === 0 && (
-        <p className="py-6 text-center text-sm text-slate-400">
+        <p className="rounded-lg border border-dashed border-[#e6e6e6] py-8 text-center text-sm text-[#8a8a8a]">
           Hiện chưa có nhiệm vụ Offerwall nào.
         </p>
       )}
