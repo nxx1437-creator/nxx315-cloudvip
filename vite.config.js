@@ -85,6 +85,9 @@ export default defineConfig({
           /^\/api/,
           /^\/task\/callback/,
           /^\/version\.json$/,
+          // Các trang HTML tĩnh trong public/ phải tải thẳng từ máy chủ, không được trả về index.html
+          /^\/embed-tab\.html/,
+          /^\/task-loading\.html/,
         ],
         runtimeCaching: [
           {
