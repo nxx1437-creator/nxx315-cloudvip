@@ -53,6 +53,7 @@ Deno.serve(async (req) => {
   const time = String(q.msvn_time ?? "");
   const state = String(q.msvn_state ?? "");
   const sign = String(q.msvn_sign ?? "");
+  const offer = String(q.msvn_offer ?? "").slice(0, 60);
 
   if (
     q.msvn_app !== APP ||
@@ -91,9 +92,10 @@ Deno.serve(async (req) => {
       p_txn_id: tx,
       p_user_id: uid,
       p_amount: amount,
+      p_offer: offer || null,
     });
     if (error) throw error;
-    console.log("missionvn credit", data, uid, amount, tx, q.msvn_offer ?? "");
+    console.log("missionvn credit", data, uid, amount, tx, offer);
     // Trả ok cả khi 'duplicate'/'no_user'
     return text("ok");
   } catch (err) {
