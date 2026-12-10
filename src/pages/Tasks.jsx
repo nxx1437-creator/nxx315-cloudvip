@@ -35,6 +35,7 @@ import {
   hoursUntilMidnight,
   generateFingerprint,
 } from "../lib/taskHelpers.js";
+import { loadTaskPlace, saveTaskPlace } from "../lib/taskPlace.js";
 import { useI18n } from "../i18n/index.js";
 
 // Nhà cung cấp luôn nằm cuối danh sách, theo đúng thứ tự trong mảng này (bỏ khỏi mảng để xếp lại theo thưởng)
@@ -85,7 +86,8 @@ export default function Tasks() {
 
   // Hai loại nhiệm vụ: "links" (link rút gọn của nhà cung cấp) và "taskvn"
   // (nội dung tab Taskvn nằm trong TaskvnTab, có 2 nút con: Taskvn và Offerwall MissionVN)
-  const [category, setCategory] = useState("links");
+  // Nhớ chỗ người dùng đang làm (taskPlace.js) để nhà cung cấp cho quay về thì đứng đúng chỗ đó
+  const [category, setCategory] = useState(() => loadTaskPlace().category);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [onlyAvail, setOnlyAvail] = useState(false);
@@ -426,6 +428,7 @@ export default function Tasks() {
       showToast(t("tk.t.restricted"), "error");
       return;
     }
+    saveTaskPlace({ category: "links" }); // nhớ chỗ đang làm để quay về đúng Link rút gọn
     startTaskApi(task); // vào thẳng nhiệm vụ, không còn cảnh báo
   };
 
@@ -773,7 +776,10 @@ export default function Tasks() {
             <button
               key={id}
               type="button"
-              onClick={() => setCategory(id)}
+              onClick={() => {
+                setCategory(id);
+                saveTaskPlace({ category: id });
+              }}
               className={`inline-flex flex-1 shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] font-bold transition ${
                 category === id
                   ? "bg-gradient-to-r from-emerald-500 to-emerald-400 text-white"
