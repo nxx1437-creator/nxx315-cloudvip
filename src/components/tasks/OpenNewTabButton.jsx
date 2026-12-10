@@ -19,7 +19,7 @@ export default function OpenNewTabButton({ provider, userId }) {
     <button
       type="button"
       onClick={open}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#e6e6e6] bg-white px-2.5 py-1.5 text-xs font-medium text-[#404040] transition hover:border-[#d4d4d4] hover:bg-[#fafafa]"
     >
       <ExternalLink size={13} />
       Mở tab mới

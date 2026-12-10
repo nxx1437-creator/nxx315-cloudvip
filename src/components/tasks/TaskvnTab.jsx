@@ -4,7 +4,7 @@ import TaskvnFrame from "./TaskvnFrame.jsx";
 import MissionvnSection from "./MissionvnSection.jsx";
 import OpenNewTabButton from "./OpenNewTabButton.jsx";
 
-// Nội dung tab Taskvn: 2 nút chuyển (Taskvn / Offerwall) ở trên cùng, không có khung bọc ngoài.
+// Nội dung tab Taskvn: 2 nút chuyển (Taskvn / Offerwall) ở trên cùng, kiểu segmented phẳng của Supabase.
 const VIEWS = [
   { id: "taskvn", label: "Taskvn", I: Zap },
   { id: "offerwall", label: "Offerwall", I: Trophy },
@@ -16,26 +16,26 @@ export default function TaskvnTab({ userId }) {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-[#e6e6e6] bg-[#f4f4f4] p-0.5">
         {VIEWS.map(({ id, label, I }) => (
           <button
             key={id}
             type="button"
             onClick={() => setView(id)}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-full border py-2 text-[13px] font-bold transition ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-md border py-2 text-[13px] font-medium transition ${
               view === id
-                ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                : "border-slate-200 bg-white text-slate-500"
+                ? "border-[#e6e6e6] bg-white text-[#171717]"
+                : "border-transparent text-[#707070] hover:text-[#171717]"
             }`}
           >
-            <I size={14} />
+            <I size={14} className={view === id ? "text-[#3ecf8e]" : ""} />
             {label}
           </button>
         ))}
       </div>
 
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="text-[15px] font-extrabold text-slate-900">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <h2 className="text-[15px] font-semibold tracking-tight text-[#171717]">
           {view === "taskvn" ? "Nhiệm vụ Taskvn" : "Offerwall MissionVN"}
         </h2>
         <OpenNewTabButton
