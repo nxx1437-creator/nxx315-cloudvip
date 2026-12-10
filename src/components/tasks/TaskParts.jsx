@@ -18,15 +18,15 @@ export function ProviderLogo({ task }) {
   if (error || !src) {
     return (
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 text-sky-500"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 text-sky-500"
         aria-label={task?.provider || "link"}
       >
-        <Link2 size={20} strokeWidth={2.25} />
+        <Link2 size={22} strokeWidth={2.25} />
       </div>
     );
   }
   return (
-    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-white">
+    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-white">
       <img
         src={src}
         alt={task.provider}
@@ -75,17 +75,17 @@ export function TaskCard({
 
   return (
     <div
-      className={`rounded-2xl border bg-white p-3 shadow-sm ${
+      className={`rounded-2xl border bg-white p-4 shadow-sm ${
         pinned ? "border-emerald-200" : "border-slate-100"
       } ${isDone ? "opacity-70" : ""}`}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         <ProviderLogo task={task} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-slate-900">
+          <p className="truncate text-[15px] font-bold text-slate-900">
             {getDisplayName(task)}
           </p>
-          <div className="flex items-center gap-1.5">
+          <div className="mt-0.5 flex items-center gap-1.5">
             <span className="flex items-center gap-1 text-sm font-bold text-amber-500">
               <Coins size={13} /> {finalReward}
               <span className="text-xs font-normal text-slate-400">
@@ -100,8 +100,8 @@ export function TaskCard({
           </div>
         </div>
         {task.is_hot && (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-500">
-            <Flame size={11} /> HOT
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-500">
+            <Flame size={12} /> HOT
           </span>
         )}
         {onTogglePin && (
@@ -110,25 +110,25 @@ export function TaskCard({
             onClick={() => onTogglePin(task)}
             aria-label={pinned ? "Bỏ ghim" : "Ghim lên đầu"}
             title={pinned ? "Bỏ ghim" : "Ghim lên đầu"}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition ${
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition ${
               pinned
                 ? "border-emerald-200 bg-emerald-50 text-emerald-600"
                 : "border-slate-100 bg-white text-slate-400 hover:text-emerald-600"
             }`}
           >
-            <Pin size={14} className={pinned ? "fill-current" : ""} />
+            <Pin size={15} className={pinned ? "fill-current" : ""} />
           </button>
         )}
       </div>
 
       {task.provider === "TASKDAILY" && (
-        <p className="mt-1.5 text-center text-[11px] font-medium text-amber-600">
+        <p className="mt-2 text-center text-[11px] font-medium text-amber-600">
           {t("tk.taskdailyNote")}
         </p>
       )}
 
-      <div className="mt-2">
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
+      <div className="mt-3">
+        <div className="flex items-center justify-between text-xs text-slate-400">
           <span>
             {t("tk.today")}: {task.completedToday}/{task.daily_limit}
           </span>
@@ -136,7 +136,7 @@ export function TaskCard({
             {t("tk.left", { n: task.remainingToday })}
           </span>
         </div>
-        <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
           <div
             className="h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-600"
             style={{ width: `${progressPct}%` }}
@@ -147,9 +147,9 @@ export function TaskCard({
       <button
         onClick={() => onStart(task)}
         disabled={isDone || isThisStarting || isBlocked || busy}
-        className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-400 to-blue-600 py-2.5 text-[13px] font-semibold text-white shadow-md shadow-sky-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-sky-400 to-blue-600 py-3 text-sm font-semibold text-white shadow-md shadow-sky-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <ExternalLink size={14} />
+        <ExternalLink size={15} />
         {isThisStarting
           ? t("tk.opening")
           : isBlocked
@@ -164,16 +164,16 @@ export function TaskCard({
 
 export function TaskCardSkeleton() {
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
+    <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-11 w-11 shrink-0 animate-pulse rounded-xl bg-slate-100" />
         <div className="flex-1 space-y-2">
           <div className="h-4 w-28 animate-pulse rounded bg-slate-100" />
           <div className="h-3 w-16 animate-pulse rounded bg-slate-100" />
         </div>
       </div>
-      <div className="mt-3 h-1.5 w-full animate-pulse rounded-full bg-slate-100" />
-      <div className="mt-3 h-10 w-full animate-pulse rounded-full bg-slate-100" />
+      <div className="mt-4 h-1.5 w-full animate-pulse rounded-full bg-slate-100" />
+      <div className="mt-4 h-11 w-full animate-pulse rounded-full bg-slate-100" />
     </div>
   );
 }
