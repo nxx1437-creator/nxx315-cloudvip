@@ -20,6 +20,7 @@ import BottomNav from "../components/BottomNav.jsx";
 import TopHeader from "../components/TopHeader.jsx";
 import IpBlockedScreen from "../components/tasks/IpBlockedScreen.jsx";
 import TaskvnFrame from "../components/tasks/TaskvnFrame.jsx";
+import MissionvnFrame from "../components/tasks/MissionvnFrame.jsx";
 import {
   StatPill,
   TaskCard,
@@ -83,7 +84,7 @@ export default function Tasks() {
   const { profile } = useProfile();
   const { tasks, loading, reload } = useTasks(user?.id);
 
-  // Hai loại nhiệm vụ: "links" (link rút gọn của nhà cung cấp) và "taskvn" (nhiệm vụ Taskvn)
+  // Ba loại nhiệm vụ: "links" (link rút gọn của nhà cung cấp), "taskvn" (nhiệm vụ Taskvn) và "missionvn" (Offerwall MissionVN)
   const [category, setCategory] = useState("links");
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
@@ -763,8 +764,8 @@ export default function Tasks() {
           </div>
         )}
 
-        {/* Chọn loại nhiệm vụ: Link rút gọn của nhà cung cấp / Taskvn */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-full border border-emerald-100 bg-white p-1.5">
+        {/* Chọn loại nhiệm vụ: Link rút gọn của nhà cung cấp / Taskvn / Offerwall MissionVN */}
+        <div className="grid grid-cols-3 gap-1.5 rounded-full border border-emerald-100 bg-white p-1.5">
           <button
             type="button"
             onClick={() => setCategory("links")}
@@ -787,7 +788,19 @@ export default function Tasks() {
             }`}
           >
             <Zap size={14} />
-            Nhiệm vụ Taskvn
+            Taskvn
+          </button>
+          <button
+            type="button"
+            onClick={() => setCategory("missionvn")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2.5 text-[13px] font-bold transition ${
+              category === "missionvn"
+                ? "bg-gradient-to-r from-emerald-500 to-emerald-400 text-white"
+                : "text-slate-600 hover:bg-emerald-50"
+            }`}
+          >
+            <Trophy size={14} />
+            Offerwall
           </button>
         </div>
 
@@ -919,6 +932,16 @@ export default function Tasks() {
               Nhiệm vụ Taskvn
             </h2>
             <TaskvnFrame userId={user.id} />
+          </section>
+        )}
+
+        {/* ===== Loại 3: Offerwall MISSIONVN. Xu được cộng tự động qua Postback ===== */}
+        {category === "missionvn" && user?.id && !isBlocked && (
+          <section className="rounded-[2rem] border border-emerald-100 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_2px_8px_-2px_rgba(15,23,42,0.07)]">
+            <h2 className="mb-3 px-1 text-base font-extrabold text-slate-900">
+              Offerwall MissionVN
+            </h2>
+            <MissionvnFrame userId={user.id} />
           </section>
         )}
       </main>
