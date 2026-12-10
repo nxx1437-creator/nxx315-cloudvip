@@ -66,19 +66,19 @@ export default function MissionvnHistory({ userId }) {
         title="Lịch sử Offerwall"
         right={<Badge tone="green">+{fmt.format(total)} xu</Badge>}
       >
-        <div className="px-4 py-3 text-[14px] text-[#707070]">
-          <b className="font-mono font-semibold text-[#171717]">{rows.length}</b>{" "}
+        <div className="px-4 py-3 text-[14px] text-[#6b7673]">
+          <b className="font-semibold tabular-nums text-[#2b3432]">{rows.length}</b>{" "}
           đơn thành công
         </div>
 
         {loading && (
-          <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-[#8a8a8a]">
+          <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-[#8a9490]">
             <Loader2 size={16} className="animate-spin" /> Đang tải…
           </div>
         )}
 
         {!loading && rows.length === 0 && (
-          <p className="px-4 py-6 text-center text-[13px] text-[#8a8a8a]">
+          <p className="px-4 py-6 text-center text-[13px] text-[#8a9490]">
             Không có lịch sử nhiệm vụ nào.
           </p>
         )}
@@ -91,11 +91,11 @@ export default function MissionvnHistory({ userId }) {
             >
               <div className="min-w-0">
                 <CodeChip>{r.offer || "Offerwall"}</CodeChip>
-                <p className="mt-1.5 font-mono text-[12px] text-[#8a8a8a]">
+                <p className="mt-1.5 text-[12px] tabular-nums text-[#8a9490]">
                   {fmtDate(r.created_at)}
                 </p>
               </div>
-              <span className="shrink-0 font-mono text-[14px] font-semibold text-[#0d7a4c]">
+              <span className="shrink-0 text-[14px] font-semibold tabular-nums text-[#13a06a]">
                 +{fmt.format(r.amount || 0)} xu
               </span>
             </div>
