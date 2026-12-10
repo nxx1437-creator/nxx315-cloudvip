@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Nhiệm vụ</title>
+<style>
+  html,body{margin:0;background:#eefaf7;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #box{max-width:720px;margin:0 auto;padding:12px}
+  #msg{color:#64748b;text-align:center;font-size:14px;padding:24px 0}
+</style>
+</head>
+<body>
+<div id="box"><p id="msg">Đang tải nhiệm vụ…</p></div>
+<script>
+(function () {
+  var box = document.getElementById("box");
+  var msg = document.getElementById("msg");
+  function fail(t) { msg.textContent = t; }
+
+  var q = new URLSearchParams(location.search);
+  var provider = q.get("p");
+  var uid = q.get("uid") || "";
+  if (!/^[\w.@-]{1,64}$/.test(uid)) { fail("Thiếu thông tin tài khoản. Hãy quay lại trang Nhiệm vụ và thử lại."); return; }
+
+  // Taskvn nhận ID rút gọn 22 ký tự (base64url của 16 byte UUID), giống TaskvnFrame.jsx
+  function shortSub(userId) {
+    var hex = String(userId).replace(/-/g, "");
+    if (!/^[0-9a-f]{32}$/i.test(hex)) return String(userId).replace(/[^\w.@:-]/g, "");
+    var bytes = hex.match(/.{2}/g).map(function (h) { return parseInt(h, 16); });
+    return btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  var s = document.createElement("script");
+  s.async = true;
+  if (provider === "taskvn") {
+    s.src = "https://taskvn.site/taskvn-embed.js";
+    s.setAttribute("data-key", "pk_7f32bf5db3e63f44e06f3397");
+    s.setAttribute("data-sub", shortSub(uid));
+    s.setAttribute("data-height", "900");
+  } else if (provider === "missionvn") {
+    s.src = "https://offerwall.missionvn.online/embed.js";
+    s.setAttribute("data-msvn-app", "msvn_app_8d621fd3139a0013c55373c1");
+    s.setAttribute("data-msvn-uid", uid);
+    s.setAttribute("data-msvn-mode", "light");
+    s.setAttribute("data-msvn-height", "900");
+  } else {
+    fail("Liên kết không hợp lệ.");
+    return;
+  }
+  s.onload = function () { msg.style.display = "none"; };
+  s.onerror = function () { fail("Không tải được khung nhiệm vụ. Bạn thử lại sau ít phút nhé."); };
+  box.appendChild(s);
+})();
+</script>
+</body>
+</html>
