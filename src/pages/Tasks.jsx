@@ -85,9 +85,10 @@ export default function Tasks() {
   const { profile } = useProfile();
   const { tasks, loading, reload } = useTasks(user?.id);
 
-  // Hai loại nhiệm vụ: "links" (link rút gọn của nhà cung cấp, kèm Offerwall MissionVN ở cuối)
-  // và "taskvn" (Taskvn + Offerwall MissionVN)
+  // Hai loại nhiệm vụ: "links" (link rút gọn của nhà cung cấp) và "taskvn"
+  // (trong tab này có 2 nút con: Taskvn và Offerwall MissionVN)
   const [category, setCategory] = useState("links");
+  const [taskvnView, setTaskvnView] = useState("taskvn"); // "taskvn" | "offerwall"
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [onlyAvail, setOnlyAvail] = useState(false);
@@ -766,7 +767,7 @@ export default function Tasks() {
           </div>
         )}
 
-        {/* Chọn loại nhiệm vụ: Link rút gọn / Taskvn (Taskvn + Offerwall MissionVN) */}
+        {/* Chọn loại nhiệm vụ: Link rút gọn / Taskvn (trong tab Taskvn có thêm Offerwall) */}
         <div className="flex snap-x gap-1.5 overflow-x-auto rounded-full border border-emerald-100 bg-white p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
             { id: "links", label: "Link rút gọn", I: ListChecks },
@@ -884,11 +885,6 @@ export default function Tasks() {
                   </div>
                 )}
 
-                {/* Offerwall MissionVN tự vẽ, nằm dưới cùng danh sách link rút gọn (kèm lịch sử Offerwall) */}
-                {user?.id && !isBlocked && (
-                  <MissionvnSection userId={user.id} />
-                )}
-
                 {/* Link rút gọn Layma (phục vụ xác minh nguồn) — xóa khối này khi Layma đã duyệt xong */}
                 <p className="px-2 pt-2 text-center text-[12px] text-slate-400">
                   Link rút gọn Layma:{" "}
@@ -914,21 +910,49 @@ export default function Tasks() {
           </>
         )}
 
-        {/* ===== Loại 2: Taskvn (Vượt link + QC) và Offerwall MissionVN. Xu cộng tự động qua Postback ===== */}
+        {/* ===== Loại 2: Taskvn và Offerwall MissionVN (2 nút con). Xu cộng tự động qua Postback ===== */}
         {category === "taskvn" && user?.id && !isBlocked && (
-          <>
-            <section className="rounded-[2rem] border border-emerald-100 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_2px_8px_-2px_rgba(15,23,42,0.07)]">
-              <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                <h2 className="text-base font-extrabold text-slate-900">
-                  Nhiệm vụ Taskvn
-                </h2>
-                <OpenNewTabButton provider="taskvn" userId={user.id} />
-              </div>
-              <TaskvnFrame userId={user.id} />
-            </section>
+          <section className="rounded-[2rem] border border-emerald-100 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_2px_8px_-2px_rgba(15,23,42,0.07)]">
+            {/* Hai nút chuyển: Taskvn / Offerwall (nằm trên cùng, phía trên tiêu đề) */}
+            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-full bg-emerald-50 p-1">
+              {[
+                { id: "taskvn", label: "Taskvn", I: Zap },
+                { id: "offerwall", label: "Offerwall", I: Trophy },
+              ].map(({ id, label, I }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTaskvnView(id)}
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2.5 text-[13px] font-extrabold transition ${
+                    taskvnView === id
+                      ? "bg-white text-emerald-600 shadow-[0_1px_4px_rgba(15,23,42,0.12)]"
+                      : "text-slate-500 hover:text-emerald-600"
+                  }`}
+                >
+                  <I size={14} />
+                  {label}
+                </button>
+              ))}
+            </div>
 
-            <MissionvnSection userId={user.id} />
-          </>
+            <div className="mb-3 flex items-center justify-between gap-2 px-1">
+              <h2 className="text-base font-extrabold text-slate-900">
+                {taskvnView === "taskvn"
+                  ? "Nhiệm vụ Taskvn"
+                  : "Offerwall MissionVN"}
+              </h2>
+              <OpenNewTabButton
+                provider={taskvnView === "taskvn" ? "taskvn" : "missionvn"}
+                userId={user.id}
+              />
+            </div>
+
+            {taskvnView === "taskvn" ? (
+              <TaskvnFrame userId={user.id} />
+            ) : (
+              <MissionvnSection userId={user.id} />
+            )}
+          </section>
         )}
       </main>
 
