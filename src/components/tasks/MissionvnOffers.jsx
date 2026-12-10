@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Coins, Flame, Link2, Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import { OfferLogo, SectionDivider } from "./missionvnUi.jsx";
 
 // Danh sách nhiệm vụ Offerwall MissionVN tự vẽ (API JSON của MissionVN).
@@ -22,81 +22,50 @@ const isAvail = (o) =>
 
 const rewardOf = (o) => Number(o.points ?? o.reward) || 0;
 
-function OfferCard({ offer, hot, busy, locked, onOpen }) {
+// Một dòng nhiệm vụ mỏng: logo | tên + mô tả/tiến độ | thưởng + nút
+function OfferRow({ offer, busy, locked, onOpen }) {
   const code = offer.msvn_offer;
   const available = isAvail(offer);
   const limit = Number(offer.daily_limit ?? offer.required) || 0;
   const done = Number(offer.done) || 0;
-  const pct = limit ? Math.min(100, Math.round((done / limit) * 100)) : 0;
 
   return (
     <div
-      className={`rounded-[1.6rem] border bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_14px_-6px_rgba(15,23,42,0.10)] ${
-        available ? "border-emerald-100" : "border-slate-200 opacity-75"
+      className={`flex items-center gap-3 rounded-2xl border bg-white px-3 py-2.5 ${
+        available ? "border-emerald-100" : "border-slate-200 opacity-70"
       }`}
     >
-      <div className="flex items-start gap-3">
-        <OfferLogo code={code} name={offer.name} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <h4 className="truncate text-[17px] font-extrabold leading-tight text-slate-900">
-              {offer.name || code}
-            </h4>
-            {hot && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-500">
-                <Flame size={11} /> HOT
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 text-[13px] leading-snug text-slate-500">
-            {offer.description || "Vượt link lấy mã"}
-          </p>
-        </div>
+      <OfferLogo code={code} name={offer.name} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[15px] font-bold leading-tight text-slate-900">
+          {offer.name || code}
+        </p>
+        <p className="mt-0.5 truncate text-[12px] text-slate-500">
+          {offer.description || "Vượt link lấy mã"}
+          {limit > 0 && ` · ${done}/${limit} lượt`}
+        </p>
       </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[13px] font-extrabold text-amber-700">
-          <Coins size={13} />+{fmtReward(offer.reward)} {offer.currency || "Coin"}
-        </span>
-        {limit > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[12px] font-bold text-emerald-700">
-            <Link2 size={12} /> {limit} lượt / ngày
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <span className="text-[13px] font-extrabold leading-none text-amber-600">
+          +{fmtReward(offer.reward)}{" "}
+          <span className="text-[11px] font-semibold">
+            {offer.currency || "Coin"}
           </span>
-        )}
+        </span>
+        <button
+          type="button"
+          disabled={!available || locked}
+          onClick={() => onOpen(offer)}
+          className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-[12px] font-bold transition ${
+            available
+              ? "bg-emerald-500 text-white active:bg-emerald-600 disabled:opacity-60"
+              : "bg-slate-100 text-slate-400"
+          }`}
+        >
+          {busy && <Loader2 size={11} className="animate-spin" />}
+          {available ? "Nhận link" : "Hết lượt"}
+        </button>
       </div>
-
-      {limit > 0 && (
-        <div className="mt-3">
-          <div className="flex items-center justify-between text-[12px]">
-            <span className="text-slate-500">
-              Tiến độ: <b className="text-slate-800">{done}</b> / {limit}
-            </span>
-            <span className="font-semibold text-slate-400">
-              {available ? `Còn ${offer.remaining ?? limit - done} lượt` : "Đã hết lượt"}
-            </span>
-          </div>
-          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      <button
-        type="button"
-        disabled={!available || locked}
-        onClick={() => onOpen(offer)}
-        className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-[15px] font-extrabold transition ${
-          available
-            ? "bg-gradient-to-r from-emerald-500 to-emerald-400 text-white shadow-[0_6px_16px_-6px_rgba(16,185,129,0.7)] active:scale-[0.99] disabled:opacity-60"
-            : "bg-slate-100 text-slate-400"
-        }`}
-      >
-        {busy ? <Loader2 size={16} className="animate-spin" /> : <Link2 size={16} />}
-        {available ? "Nhận link" : "Hết lượt hôm nay"}
-      </button>
     </div>
   );
 }
@@ -254,11 +223,10 @@ export default function MissionvnOffers({ userId }) {
   const sorted = [...offers].sort((a, b) => rewardOf(b) - rewardOf(a));
   const open = sorted.filter(isAvail);
   const closed = sorted.filter((o) => !isAvail(o));
-  const topReward = open.length ? rewardOf(open[0]) : 0;
   const locked = !!openingId;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {error && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-center">
           <p className="text-[13px] font-semibold text-amber-700">{error}</p>
@@ -287,7 +255,7 @@ export default function MissionvnOffers({ userId }) {
           target="_blank"
           rel="opener"
           onClick={() => setTimeout(() => setReadyLink(null), 800)}
-          className="block rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 py-3 text-center text-[14px] font-bold text-white"
+          className="block rounded-full bg-emerald-500 py-2.5 text-center text-[14px] font-bold text-white"
         >
           Trình duyệt đã chặn tab mới — bấm để mở nhiệm vụ
         </a>
@@ -303,10 +271,9 @@ export default function MissionvnOffers({ userId }) {
         <>
           <SectionDivider>Nhiệm vụ Offerwall</SectionDivider>
           {open.map((o) => (
-            <OfferCard
+            <OfferRow
               key={o.msvn_offer || o.name}
               offer={o}
-              hot={open.length > 1 && rewardOf(o) === topReward}
               busy={openingId === o.msvn_offer}
               locked={locked}
               onOpen={openOffer}
@@ -319,10 +286,9 @@ export default function MissionvnOffers({ userId }) {
         <>
           <SectionDivider>Đã hết lượt hôm nay</SectionDivider>
           {closed.map((o) => (
-            <OfferCard
+            <OfferRow
               key={o.msvn_offer || o.name}
               offer={o}
-              hot={false}
               busy={false}
               locked
               onOpen={openOffer}
