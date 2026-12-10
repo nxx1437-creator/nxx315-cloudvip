@@ -11,7 +11,7 @@ import {
 // 1) GET  /api/v1/tasks?msvn_app&msvn_uid  -> { offers: [...] }
 // 2) POST /api/v1/task/open                -> { ok, url }
 // Xu được cộng tự động qua Postback (hàm missionvn-postback), không cộng ở trình duyệt.
-// Giao diện: kiểu Supabase Dashboard (thẻ bo lớn, tiêu đề mono, chip code, huy hiệu viền).
+// Giao diện: kiểu Supabase nhưng mềm cho mắt (font thường, chữ xám ấm, bo lớn, viền nhạt).
 const BASE = "https://offerwall.missionvn.online";
 const APP = "msvn_app_8d621fd3139a0013c55373c1"; // khoá công khai
 const TIMEOUT_MS = 15000;
@@ -37,28 +37,28 @@ function OfferRow({ offer, busy, locked, onOpen }) {
   const pct = limit > 0 ? Math.min(100, Math.round((done / limit) * 100)) : 0;
 
   return (
-    <div className="px-4 py-4">
-      <div className="flex items-start justify-between gap-3">
+    <div className="px-4 py-3.5">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <CodeChip muted={!available}>{offer.name || code}</CodeChip>
             {!available && <Badge tone="amber">Hết lượt</Badge>}
           </div>
-          <p className="mt-2 text-[14px] leading-5 text-[#707070]">
+          <p className="mt-1.5 text-[13px] leading-5 text-[#6b7673]">
             {offer.description || "Vượt link lấy mã"}
             {limit > 0 && (
-              <span className="font-mono text-[13px]">{` · ${done}/${limit} lượt`}</span>
+              <span className="tabular-nums">{` · ${done}/${limit} lượt`}</span>
             )}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2">
           <span
-            className={`font-mono text-[14px] font-semibold leading-none ${
-              available ? "text-[#0d7a4c]" : "text-[#a3a3a3]"
+            className={`text-[14px] font-semibold leading-none tabular-nums ${
+              available ? "text-[#13a06a]" : "text-[#a3aca8]"
             }`}
           >
             +{fmtReward(offer.reward)}{" "}
-            <span className="text-[11px] font-medium uppercase">
+            <span className="text-[11px] font-medium uppercase tracking-wide">
               {offer.currency || "Coin"}
             </span>
           </span>
@@ -76,7 +76,7 @@ function OfferRow({ offer, busy, locked, onOpen }) {
         </div>
       </div>
       {limit > 0 && (
-        <div className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-[#ededed]">
+        <div className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-[#eaf0ed]">
           <div
             className="h-full rounded-full bg-[#3ecf8e] transition-all"
             style={{ width: `${pct}%` }}
@@ -231,7 +231,7 @@ export default function MissionvnOffers({ userId }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-10 text-sm text-[#8a8a8a]">
+      <div className="flex items-center justify-center gap-2 py-10 text-sm text-[#8a9490]">
         <Loader2 size={16} className="animate-spin" /> Đang tải nhiệm vụ…
       </div>
     );
@@ -243,9 +243,9 @@ export default function MissionvnOffers({ userId }) {
   const locked = !!openingId;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {error && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-center">
           <p className="text-[13px] font-medium text-amber-700">{error}</p>
           <button
             type="button"
@@ -253,7 +253,7 @@ export default function MissionvnOffers({ userId }) {
               setLoading(true);
               load();
             }}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-amber-700"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-amber-700"
           >
             <RefreshCw size={12} /> Tải lại
           </button>
@@ -261,7 +261,7 @@ export default function MissionvnOffers({ userId }) {
       )}
 
       {notice && (
-        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] font-medium text-rose-600">
+        <p className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] font-medium text-rose-600">
           {notice}
         </p>
       )}
@@ -279,7 +279,7 @@ export default function MissionvnOffers({ userId }) {
       )}
 
       {!error && offers.length === 0 && (
-        <p className="rounded-xl border border-dashed border-[#e0e0e0] py-8 text-center text-sm text-[#8a8a8a]">
+        <p className="rounded-2xl border border-dashed border-[#d9e4df] py-8 text-center text-sm text-[#8a9490]">
           Hiện chưa có nhiệm vụ Offerwall nào.
         </p>
       )}
