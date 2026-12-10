@@ -1,12 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
-import { OfferLogo, SectionDivider } from "./missionvnUi.jsx";
+import {
+  Badge,
+  CodeChip,
+  PRIMARY_BTN,
+  SectionCard,
+} from "./missionvnUi.jsx";
 
 // Danh sách nhiệm vụ Offerwall MissionVN tự vẽ (API JSON của MissionVN).
 // 1) GET  /api/v1/tasks?msvn_app&msvn_uid  -> { offers: [...] }
 // 2) POST /api/v1/task/open                -> { ok, url }
 // Xu được cộng tự động qua Postback (hàm missionvn-postback), không cộng ở trình duyệt.
-// Giao diện: phong cách Supabase (phẳng, viền mảnh, nút xanh đậm viền xanh lá, số dạng mono).
+// Giao diện: kiểu Supabase Dashboard (thẻ bo lớn, tiêu đề mono, chip code, huy hiệu viền).
 const BASE = "https://offerwall.missionvn.online";
 const APP = "msvn_app_8d621fd3139a0013c55373c1"; // khoá công khai
 const TIMEOUT_MS = 15000;
@@ -23,7 +28,7 @@ const isAvail = (o) =>
 
 const rewardOf = (o) => Number(o.points ?? o.reward) || 0;
 
-// Một dòng nhiệm vụ: logo | tên + mô tả + thanh tiến độ | thưởng + nút
+// Một dòng nhiệm vụ: chip tên + mô tả + tiến độ | thưởng + nút (hoặc huy hiệu Hết lượt)
 function OfferRow({ offer, busy, locked, onOpen }) {
   const code = offer.msvn_offer;
   const available = isAvail(offer);
@@ -32,62 +37,52 @@ function OfferRow({ offer, busy, locked, onOpen }) {
   const pct = limit > 0 ? Math.min(100, Math.round((done / limit) * 100)) : 0;
 
   return (
-    <div
-      className={`flex items-center gap-3 rounded-lg border px-3 py-3 transition ${
-        available
-          ? "border-[#e6e6e6] bg-white hover:border-[#3ecf8e]/60"
-          : "border-[#ededed] bg-[#fafafa]"
-      }`}
-    >
-      <OfferLogo code={code} name={offer.name} muted={!available} />
-      <div className="min-w-0 flex-1">
-        <p
-          className={`truncate text-[14px] font-semibold leading-tight ${
-            available ? "text-[#171717]" : "text-[#8a8a8a]"
-          }`}
-        >
-          {offer.name || code}
-        </p>
-        <p className="mt-0.5 truncate text-[12px] text-[#707070]">
-          {offer.description || "Vượt link lấy mã"}
-          {limit > 0 && (
-            <span className="font-mono">{` · ${done}/${limit} lượt`}</span>
-          )}
-        </p>
-        {limit > 0 && (
-          <div className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-[#ededed]">
-            <div
-              className="h-full rounded-full bg-[#3ecf8e] transition-all"
-              style={{ width: `${pct}%` }}
-            />
+    <div className="px-4 py-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <CodeChip muted={!available}>{offer.name || code}</CodeChip>
+            {!available && <Badge tone="amber">Hết lượt</Badge>}
           </div>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1.5">
-        <span
-          className={`font-mono text-[13px] font-semibold leading-none ${
-            available ? "text-[#0f8a5f]" : "text-[#a3a3a3]"
-          }`}
-        >
-          +{fmtReward(offer.reward)}{" "}
-          <span className="text-[11px] font-medium">
-            {offer.currency || "Coin"}
+          <p className="mt-2 text-[14px] leading-5 text-[#707070]">
+            {offer.description || "Vượt link lấy mã"}
+            {limit > 0 && (
+              <span className="font-mono text-[13px]">{` · ${done}/${limit} lượt`}</span>
+            )}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <span
+            className={`font-mono text-[14px] font-semibold leading-none ${
+              available ? "text-[#0d7a4c]" : "text-[#a3a3a3]"
+            }`}
+          >
+            +{fmtReward(offer.reward)}{" "}
+            <span className="text-[11px] font-medium uppercase">
+              {offer.currency || "Coin"}
+            </span>
           </span>
-        </span>
-        <button
-          type="button"
-          disabled={!available || locked}
-          onClick={() => onOpen(offer)}
-          className={`inline-flex items-center gap-1 rounded-md border px-3 py-1 text-[12px] font-medium transition ${
-            available
-              ? "border-[#3ecf8e]/60 bg-[#006239] text-white hover:bg-[#00734a] active:bg-[#004d2d] disabled:opacity-60"
-              : "border-[#e6e6e6] bg-[#f4f4f4] text-[#a3a3a3]"
-          }`}
-        >
-          {busy && <Loader2 size={11} className="animate-spin" />}
-          {available ? "Nhận link" : "Hết lượt"}
-        </button>
+          {available && (
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => onOpen(offer)}
+              className={PRIMARY_BTN}
+            >
+              {busy && <Loader2 size={12} className="animate-spin" />}
+              Nhận link
+            </button>
+          )}
+        </div>
       </div>
+      {limit > 0 && (
+        <div className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-[#ededed]">
+          <div
+            className="h-full rounded-full bg-[#3ecf8e] transition-all"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -248,9 +243,9 @@ export default function MissionvnOffers({ userId }) {
   const locked = !!openingId;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       {error && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-center">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center">
           <p className="text-[13px] font-medium text-amber-700">{error}</p>
           <button
             type="button"
@@ -266,7 +261,7 @@ export default function MissionvnOffers({ userId }) {
       )}
 
       {notice && (
-        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-600">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] font-medium text-rose-600">
           {notice}
         </p>
       )}
@@ -277,21 +272,23 @@ export default function MissionvnOffers({ userId }) {
           target="_blank"
           rel="opener"
           onClick={() => setTimeout(() => setReadyLink(null), 800)}
-          className="block rounded-md border border-[#3ecf8e]/60 bg-[#006239] py-2.5 text-center text-[13px] font-medium text-white hover:bg-[#00734a]"
+          className={`${PRIMARY_BTN} w-full py-2.5`}
         >
           Trình duyệt đã chặn tab mới — bấm để mở nhiệm vụ
         </a>
       )}
 
       {!error && offers.length === 0 && (
-        <p className="rounded-lg border border-dashed border-[#e6e6e6] py-8 text-center text-sm text-[#8a8a8a]">
+        <p className="rounded-xl border border-dashed border-[#e0e0e0] py-8 text-center text-sm text-[#8a8a8a]">
           Hiện chưa có nhiệm vụ Offerwall nào.
         </p>
       )}
 
       {open.length > 0 && (
-        <>
-          <SectionDivider>Nhiệm vụ Offerwall</SectionDivider>
+        <SectionCard
+          title="Nhiệm vụ Offerwall"
+          right={<Badge tone="green">{open.length} khả dụng</Badge>}
+        >
           {open.map((o) => (
             <OfferRow
               key={o.msvn_offer || o.name}
@@ -301,12 +298,14 @@ export default function MissionvnOffers({ userId }) {
               onOpen={openOffer}
             />
           ))}
-        </>
+        </SectionCard>
       )}
 
       {closed.length > 0 && (
-        <>
-          <SectionDivider>Đã hết lượt hôm nay</SectionDivider>
+        <SectionCard
+          title="Đã hết lượt hôm nay"
+          right={<Badge tone="gray">{closed.length}</Badge>}
+        >
           {closed.map((o) => (
             <OfferRow
               key={o.msvn_offer || o.name}
@@ -316,7 +315,7 @@ export default function MissionvnOffers({ userId }) {
               onOpen={openOffer}
             />
           ))}
-        </>
+        </SectionCard>
       )}
     </div>
   );
