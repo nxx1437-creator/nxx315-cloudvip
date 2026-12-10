@@ -733,12 +733,17 @@ export default function Tasks() {
               { v: profile.tasks_completed_today || 0, l: t("tk.stDone"), I: Trophy, c: "bg-cyan-50 text-cyan-700" },
               { v: profile.coins_earned_today || 0, l: t("tk.stCoin"), I: Coins, c: "bg-amber-50 text-amber-700" },
             ].map(({ v, l, I, c }) => (
-              <div key={l} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 ${c}`}>
-                <I size={16} className="shrink-0" />
-                <div className="min-w-0 leading-tight">
-                  <p className="text-[15px] font-extrabold">{v}</p>
-                  <p className="truncate text-[10px] font-medium opacity-80">{l}</p>
+              <div
+                key={l}
+                className={`flex flex-col items-center rounded-xl px-1 py-2 text-center ${c}`}
+              >
+                <div className="flex items-center gap-1">
+                  <I size={14} className="shrink-0" />
+                  <span className="text-base font-extrabold leading-none">{v}</span>
                 </div>
+                <span className="mt-1 text-[10px] font-medium leading-tight opacity-80">
+                  {l}
+                </span>
               </div>
             ))}
           </div>
@@ -840,7 +845,7 @@ export default function Tasks() {
             {activeTab !== "history" && (
               <>
                 {loading && (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
                     {Array.from({ length: 6 }).map((_, i) => (
                       <TaskCardSkeleton key={i} />
                     ))}
@@ -855,7 +860,7 @@ export default function Tasks() {
                 )}
 
                 {!loading && filteredTasks.length > 0 && (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
                     {filteredTasks.map((task) => (
                       <TaskCard
                         key={task.id}
