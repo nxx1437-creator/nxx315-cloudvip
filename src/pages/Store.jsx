@@ -98,10 +98,17 @@ export default function Store() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28 font-['Be_Vietnam_Pro',sans-serif] text-slate-900">
+    <div className="min-h-screen bg-white pb-28 font-['Be_Vietnam_Pro',sans-serif] text-slate-900">
       <TopHeader />
 
-      <main className="mx-auto max-w-5xl space-y-7 px-4 py-4">
+      <main className="mx-auto max-w-5xl space-y-8 px-4 py-4">
+        {/* Gói đề xuất (Game Pass trước) nằm trên cùng */}
+        <ForYouPackages
+          coins={profile?.coins}
+          games={games}
+          navigate={navigate}
+        />
+
         <FeaturedRow
           games={games}
           navigate={handleFeaturedNavigate}
@@ -110,12 +117,6 @@ export default function Store() {
               .getElementById("store-list")
               ?.scrollIntoView({ behavior: "smooth" })
           }
-        />
-
-        <ForYouPackages
-          coins={profile?.coins}
-          games={games}
-          navigate={navigate}
         />
 
         <PaymentProof navigate={navigate} />
@@ -140,12 +141,12 @@ export default function Store() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider transition ${
                     active
-                      ? "bg-emerald-600 text-white"
-                      : "bg-white text-slate-500 shadow-sm"
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100 text-slate-500"
                   }`}
                 >
                   {t(tab.key)}
-                  <span className={active ? "text-emerald-100" : "text-slate-400"}>
+                  <span className={active ? "text-slate-300" : "text-slate-400"}>
                     {tab.count}
                   </span>
                 </button>

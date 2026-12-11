@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Flame } from "lucide-react";
 import { useI18n } from "../../i18n/index.js";
 import { SectionTitle } from "./StoreCards.jsx";
 import {
@@ -7,20 +7,32 @@ import {
   GAME_INFO,
   DRAFT_KEY,
   PASS_BASE_PRICE,
+  AVAILABLE_PACKAGE_IDS,
   formatCoin,
 } from "../../lib/robloxData.js";
 import { applyDiscount } from "../../lib/pricing.js";
 import { PACKAGES as LIENQUAN } from "../../lib/lienquanData.js";
 import { PACKAGES as FREEFIRE } from "../../lib/freefireData.js";
 
+const nf = new Intl.NumberFormat("vi-VN");
+
 // Gói đổi qua Game Pass (chỉ để hiển thị, giá thật do máy chủ quyết định)
 const PASS = [
-  { id: "pass-10", robux: 10, price: applyDiscount(PASS_BASE_PRICE["pass-10"]) },
-  { id: "pass-20", robux: 20, price: applyDiscount(PASS_BASE_PRICE["pass-20"]) },
-];
+  { id: "pass-10", robux: 10 },
+  { id: "pass-20", robux: 20 },
+].map((p) => ({
+  ...p,
+  base: PASS_BASE_PRICE[p.id],
+  price: applyDiscount(PASS_BASE_PRICE[p.id]),
+  soldOut: !AVAILABLE_PACKAGE_IDS.includes(p.id),
+  path: `/store/roblox?tab=pass&pkg=${p.id}`,
+}));
 
-const ITEMS = [
-  ...ROBLOX.map((p) => ({
+const CHEAPEST_PASS = Math.min(...PASS.map((p) => p.price));
+
+// Các gói còn lại (Game Pass đã có khu riêng ở trên cùng)
+const OTHERS = [
+  ...ROBLOX.filter((p) => !p.soldOut).map((p) => ({
     key: p.id,
     game: "Roblox",
     path: `/store/roblox?cat=${p.method === "Card Robux" ? "card" : "vng"}`,
@@ -30,18 +42,7 @@ const ITEMS = [
     image: p.image,
     draftId: p.id,
   })),
-  // Mỗi gói Game Pass tự thành một nhóm để cả 10 và 20 Robux đều được đề xuất
-  ...PASS.map((p) => ({
-    key: p.id,
-    group: p.id,
-    game: "Roblox Game Pass",
-    path: `/store/roblox?tab=pass&pkg=${p.id}`,
-    title: `${p.robux} Robux`,
-    sub: "Roblox · Game Pass",
-    price: p.price,
-    image: GAME_INFO.icon,
-  })),
-  ...LIENQUAN.map((p) => ({
+  ...LIENQUAN.filter((p) => !p.soldOut).map((p) => ({
     key: p.id,
     game: "Liên Quân Mobile",
     path: "/store/lien-quan",
@@ -50,7 +51,7 @@ const ITEMS = [
     price: p.amount,
     image: p.image,
   })),
-  ...FREEFIRE.map((p) => ({
+  ...FREEFIRE.filter((p) => !p.soldOut).map((p) => ({
     key: p.id,
     game: "Free Fire",
     path: "/store/free-fire",
@@ -61,37 +62,132 @@ const ITEMS = [
   })),
 ];
 
+// Dùng để tính "còn thiếu bao nhiêu Coin" (gồm cả Game Pass)
+const ALL_FOR_NEXT = [
+  ...PASS.filter((p) => !p.soldOut).map((p) => ({
+    price: p.price,
+    title: `${p.robux} Robux`,
+    game: "Roblox Game Pass",
+  })),
+  ...OTHERS,
+];
+
+// Logo Roblox, lỗi ảnh thì hiện ô đen có biểu tượng thay thế
+function RobloxLogo({ className = "h-11 w-11" }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span
+        className={`flex shrink-0 items-center justify-center rounded-xl bg-slate-900 ${className}`}
+      >
+        <span className="h-1/2 w-1/2 rotate-12 rounded-[3px] border-[3px] border-white" />
+      </span>
+    );
+  }
+  return (
+    <img
+      src={GAME_INFO.icon}
+      alt="Roblox"
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={`shrink-0 rounded-xl object-cover ${className}`}
+    />
+  );
+}
+
+function PassCard({ p, balance, en, onPick }) {
+  const known = balance != null;
+  const enough = known && balance >= p.price;
+
+  return (
+    <button
+      type="button"
+      disabled={p.soldOut}
+      onClick={() => onPick(p)}
+      className="relative flex flex-col overflow-hidden rounded-2xl bg-[#14161a] p-3.5 text-left text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <RobloxLogo className="h-12 w-12" />
+        {p.soldOut ? (
+          <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-extrabold uppercase">
+            {en ? "Sold out" : "Hết hàng"}
+          </span>
+        ) : p.price === CHEAPEST_PASS ? (
+          <span className="flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 px-2 py-0.5 text-[10px] font-extrabold uppercase">
+            <Flame size={10} />
+            {en ? "Best price" : "Rẻ nhất"}
+          </span>
+        ) : null}
+      </div>
+
+      <p className="mt-3 text-2xl font-black leading-none">
+        {p.robux}{" "}
+        <span className="text-sm font-bold text-slate-400">Robux</span>
+      </p>
+      <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+        Game Pass
+      </p>
+
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
+        <span className="font-mono text-sm font-extrabold">
+          {formatCoin(p.price)}
+        </span>
+        {p.price < p.base && (
+          <span className="font-mono text-[11px] text-slate-500 line-through">
+            {nf.format(p.base)}
+          </span>
+        )}
+      </div>
+
+      {known && !p.soldOut && (
+        <p
+          className={`mt-1.5 text-[11px] font-semibold ${
+            enough ? "text-emerald-400" : "text-slate-400"
+          }`}
+        >
+          {enough
+            ? en
+              ? "Enough Coin · redeem now"
+              : "Đủ Coin · đổi ngay"
+            : en
+            ? `Need ${formatCoin(p.price - balance)} more`
+            : `Còn thiếu ${formatCoin(p.price - balance)}`}
+        </p>
+      )}
+    </button>
+  );
+}
+
 export default function ForYouPackages({ coins, navigate }) {
   const { lang } = useI18n();
   const en = lang === "en";
   const [showAll, setShowAll] = useState(false);
 
-  if (coins == null) return null;
-  const balance = Number(coins) || 0;
+  const known = coins != null;
+  const balance = known ? Number(coins) || 0 : 0;
 
-  // Gói lớn nhất đổi được cho mỗi nhóm (hiện mặc định)
+  // Gói lớn nhất đổi được cho mỗi game (hiện mặc định)
   const best = {};
-  for (const it of ITEMS) {
-    const g = it.group || it.game;
-    if (it.price <= balance && (!best[g] || it.price > best[g].price)) {
-      best[g] = it;
+  if (known) {
+    for (const it of OTHERS) {
+      if (it.price <= balance && (!best[it.game] || it.price > best[it.game].price)) {
+        best[it.game] = it;
+      }
     }
   }
   const bestPerGame = Object.values(best).sort((a, b) => b.price - a.price);
-
-  // Tất cả gói đổi được (hiện khi bấm "Xem thêm")
-  const allAffordable = ITEMS.filter((i) => i.price <= balance).sort(
-    (a, b) => b.price - a.price
-  );
+  const allAffordable = known
+    ? OTHERS.filter((i) => i.price <= balance).sort((a, b) => b.price - a.price)
+    : [];
   const extra = allAffordable.length - bestPerGame.length;
-  const affordable = showAll ? allAffordable : bestPerGame;
+  const list = showAll ? allAffordable : bestPerGame;
 
   // Gói rẻ nhất còn thiếu Coin
-  const next = ITEMS.filter((i) => i.price > balance).sort(
-    (a, b) => a.price - b.price
-  )[0];
-
-  if (allAffordable.length === 0 && !next) return null;
+  const next = known
+    ? ALL_FOR_NEXT.filter((i) => i.price > balance).sort(
+        (a, b) => a.price - b.price
+      )[0]
+    : null;
 
   const pick = (it) => {
     if (it.draftId) {
@@ -109,87 +205,115 @@ export default function ForYouPackages({ coins, navigate }) {
   return (
     <section>
       <SectionTitle
-        accent={en ? "Packages" : "Gói"}
-        rest={en ? "for you" : "dành cho bạn"}
+        accent={en ? "Suggested" : "Gói"}
+        rest={en ? "packages" : "đề xuất"}
         right={
-          <span className="pb-0.5 font-mono text-[11px] text-slate-400">
-            {formatCoin(balance)}
-          </span>
+          known ? (
+            <span className="pb-0.5 font-mono text-[11px] font-bold text-slate-500">
+              {formatCoin(balance)}
+            </span>
+          ) : null
         }
       />
 
-      <div className="space-y-2.5">
-        {affordable.map((it) => (
-          <button
-            key={`${it.game}-${it.key}`}
-            type="button"
-            onClick={() => pick(it)}
-            className="flex w-full items-center justify-between rounded-2xl border border-emerald-200 bg-white px-3 py-3 text-left shadow-sm transition active:scale-[0.99]"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <img
-                src={it.image}
-                alt=""
-                className="h-11 w-11 shrink-0 rounded-xl object-cover"
-                loading="lazy"
-              />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900">
-                  {it.title}
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-400">{it.sub}</p>
-              </div>
-            </div>
-            <div className="ml-3 flex shrink-0 items-center gap-2">
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-extrabold text-emerald-700">
-                {formatCoin(it.price)}
-              </span>
-              <ChevronRight size={16} className="text-slate-300" />
-            </div>
-          </button>
+      {/* Game Pass: đẩy lên đầu, logo Roblox */}
+      <p className="-mt-1 mb-2.5 text-xs text-slate-500">
+        {en
+          ? "Roblox Game Pass · Robux arrives in about 120 hours"
+          : "Roblox Game Pass · Robux về tài khoản sau khoảng 120 giờ"}
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        {PASS.map((p) => (
+          <PassCard
+            key={p.id}
+            p={p}
+            balance={known ? balance : null}
+            en={en}
+            onPick={pick}
+          />
         ))}
-
-        {extra > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowAll((v) => !v)}
-            className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition active:scale-[0.99]"
-          >
-            {showAll
-              ? en
-                ? "Show less"
-                : "Thu gọn"
-              : en
-              ? `Show ${extra} more packages`
-              : `Xem thêm ${extra} gói khác`}
-          </button>
-        )}
-
-        {next && (
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <p className="text-sm text-slate-700">
-              {en ? "Need " : "Còn thiếu "}
-              <span className="font-bold text-slate-900">
-                {formatCoin(next.price - balance)}
-              </span>
-              {en ? " more to redeem " : " nữa để đổi "}
-              <span className="font-bold text-slate-900">{next.title}</span>
-              <span className="text-slate-400"> ({next.game})</span>
-            </p>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all"
-                style={{
-                  width: `${Math.min(
-                    100,
-                    Math.floor((balance / next.price) * 100)
-                  )}%`,
-                }}
-              />
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Các gói khác */}
+      {list.length > 0 && (
+        <div className="mt-4 space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            {en ? "More you can redeem" : "Gói khác bạn đổi được"}
+          </p>
+          {list.map((it) => (
+            <button
+              key={`${it.game}-${it.key}`}
+              type="button"
+              onClick={() => pick(it)}
+              className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-left transition active:scale-[0.99]"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <img
+                  src={it.image}
+                  alt=""
+                  className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                  loading="lazy"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-900">
+                    {it.title}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                    {it.sub}
+                  </p>
+                </div>
+              </div>
+              <div className="ml-3 flex shrink-0 items-center gap-1.5">
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-extrabold text-slate-700">
+                  {formatCoin(it.price)}
+                </span>
+                <ChevronRight size={16} className="text-slate-300" />
+              </div>
+            </button>
+          ))}
+
+          {extra > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="w-full rounded-2xl bg-slate-100 py-2.5 text-sm font-semibold text-slate-600 transition active:scale-[0.99]"
+            >
+              {showAll
+                ? en
+                  ? "Show less"
+                  : "Thu gọn"
+                : en
+                ? `Show ${extra} more packages`
+                : `Xem thêm ${extra} gói khác`}
+            </button>
+          )}
+        </div>
+      )}
+
+      {next && (
+        <div className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+          <p className="text-sm text-slate-700">
+            {en ? "Need " : "Còn thiếu "}
+            <span className="font-bold text-slate-900">
+              {formatCoin(next.price - balance)}
+            </span>
+            {en ? " more to redeem " : " nữa để đổi "}
+            <span className="font-bold text-slate-900">{next.title}</span>
+            <span className="text-slate-400"> ({next.game})</span>
+          </p>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-emerald-500 transition-all"
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.floor((balance / next.price) * 100)
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
     </section>
   );
 }
