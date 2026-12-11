@@ -51,12 +51,13 @@ const COLS = [
   { vi: "Thời gian", en: "Time" },
 ];
 
-const HINT_CSS = `
-@keyframes nx-swipe{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(6px,0,0)}}
-.nx-swipe-hint{animation:nx-swipe 1.4s ease-in-out infinite}
-`;
-
 const money = (n) => `${Math.round(Number(n) || 0).toLocaleString("vi-VN")}đ`;
+
+// Số cuối của mã (OD000524 -> 524) để xếp mã lớn lên trên
+const codeNum = (c) => {
+  const m = String(c ?? "").match(/(\d+)\s*$/);
+  return m ? Number(m[1]) : -1;
+};
 
 function fmtTime(iso) {
   try {
@@ -236,7 +237,10 @@ export default function PaymentProof() {
 
   const stats = data?.stats || {};
   const counts = stats.counts || {};
-  const rows = data?.rows || [];
+  // Mã lớn xếp trên (trong mỗi trang) để không bị nhảy 517 / 518 lộn xộn
+  const rows = [...(data?.rows || [])].sort(
+    (a, b) => codeNum(b.code) - codeNum(a.code)
+  );
   const total = data?.total || 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -261,7 +265,6 @@ export default function PaymentProof() {
 
   return (
     <section ref={topRef} className="scroll-mt-20">
-      <style>{HINT_CSS}</style>
       <div className="space-y-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-emerald-600">
@@ -458,7 +461,7 @@ export default function PaymentProof() {
               </table>
             </div>
 
-            {/* Bóng mờ bên phải / bên trái cho biết còn cột để vuốt */}
+            {/* Bóng mờ ở mép cho biết còn cột để vuốt */}
             <div
               className={`pointer-events-none absolute inset-y-px right-px w-12 rounded-r-2xl bg-gradient-to-l from-white to-transparent transition-opacity ${
                 edge.right ? "opacity-100" : "opacity-0"
@@ -469,12 +472,6 @@ export default function PaymentProof() {
                 edge.left ? "opacity-100" : "opacity-0"
               }`}
             />
-            {edge.right && !edge.left && (
-              <span className="nx-swipe-hint pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-white shadow">
-                {en ? "Swipe" : "Vuốt"}
-                <ChevronRight size={12} />
-              </span>
-            )}
           </div>
           <p className="mt-2 text-center text-[11px] text-slate-400">
             {en ? "← Swipe sideways to see more →" : "← Vuốt ngang để xem thêm →"}
