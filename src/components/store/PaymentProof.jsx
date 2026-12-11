@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ShieldCheck,
   CheckCircle2,
+  Check,
+  Clock,
   CreditCard,
   Gamepad2,
   ChevronLeft,
@@ -37,6 +39,17 @@ const KINDS = {
   },
 };
 
+// Các cột của bảng (vuốt ngang để xem thêm)
+const COLS = [
+  { vi: "Mã GD", en: "Order ID" },
+  { vi: "Người nhận", en: "Recipient" },
+  { vi: "Phương thức", en: "Method" },
+  { vi: "Số tiền (VNĐ)", en: "Amount (VND)" },
+  { vi: "Trạng thái", en: "Status" },
+  { vi: "Được thanh toán lúc", en: "Paid on" },
+  { vi: "Thời gian", en: "Time" },
+];
+
 const money = (n) => `${Math.round(Number(n) || 0).toLocaleString("vi-VN")}đ`;
 
 function fmtTime(iso) {
@@ -53,6 +66,22 @@ function fmtTime(iso) {
   } catch {
     return "";
   }
+}
+
+const dayKey = (d) =>
+  new Date(d).toLocaleDateString("en-CA", { timeZone: TZ });
+
+// "Hôm nay" / "Hôm qua" / ngày tháng
+function dayLabel(iso, en) {
+  const k = dayKey(iso);
+  if (k === dayKey(Date.now())) return en ? "Today" : "Hôm nay";
+  if (k === dayKey(Date.now() - 86400000)) return en ? "Yesterday" : "Hôm qua";
+  return new Date(iso).toLocaleDateString("vi-VN", {
+    timeZone: TZ,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 }
 
 function ago(iso, en) {
@@ -78,12 +107,12 @@ function Avatar({ src, name }) {
         loading="lazy"
         decoding="async"
         onError={() => setBad(true)}
-        className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"
+        className="h-9 w-9 shrink-0 rounded-full border border-slate-200 object-cover"
       />
     );
   }
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-500">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-500">
       {initial}
     </div>
   );
@@ -97,28 +126,12 @@ function Stat({ label, value, sub, tone }) {
         {label}
       </p>
       <p
-        className={`mt-1 font-mono text-[15px] font-extrabold leading-tight ${tone}`}
+        className={`mt-1 text-[15px] font-extrabold leading-tight tabular-nums ${tone}`}
       >
         {value}
       </p>
       <p className="mt-0.5 text-[10px] text-slate-400">{sub}</p>
     </div>
-  );
-}
-
-function RowSkeleton() {
-  return (
-    <li className="animate-pulse px-3 py-3">
-      <div className="h-3 w-28 rounded bg-slate-100" />
-      <div className="mt-3 flex items-center gap-3">
-        <div className="h-10 w-10 shrink-0 rounded-full bg-slate-100" />
-        <div className="flex-1 space-y-2">
-          <div className="h-3 w-24 rounded bg-slate-100" />
-          <div className="h-3 w-36 rounded bg-slate-100" />
-        </div>
-        <div className="h-8 w-16 rounded bg-slate-100" />
-      </div>
-    </li>
   );
 }
 
@@ -128,7 +141,7 @@ function KindBadge({ meta, en }) {
   const [logoFailed, setLogoFailed] = useState(false);
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${meta.cls}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${meta.cls}`}
     >
       {meta.logo && !logoFailed ? (
         <img
@@ -137,10 +150,10 @@ function KindBadge({ meta, en }) {
           loading="lazy"
           decoding="async"
           onError={() => setLogoFailed(true)}
-          className="h-3 w-3 rounded-sm object-cover"
+          className="h-3.5 w-3.5 rounded-sm object-cover"
         />
       ) : (
-        <Icon size={10} />
+        <Icon size={11} />
       )}
       {en ? meta.en : meta.vi}
     </span>
@@ -212,7 +225,6 @@ export default function PaymentProof() {
   return (
     <section ref={topRef} className="scroll-mt-20">
       <div className="space-y-4">
-        {/* Tiêu đề phẳng, trong suốt (không còn khung to) */}
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-emerald-600">
             <ShieldCheck size={13} />
@@ -259,7 +271,7 @@ export default function PaymentProof() {
                 key={tab.id}
                 type="button"
                 onClick={() => changeKind(tab.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider transition ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-extrabold uppercase tracking-wide transition ${
                   active
                     ? "bg-slate-900 text-white"
                     : "border border-slate-200 text-slate-500"
@@ -274,68 +286,127 @@ export default function PaymentProof() {
           })}
         </div>
 
-        {/* Danh sách trong suốt: chỉ có viền mỏng + đường kẻ ngang */}
-        <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200">
-          {loading && rows.length === 0 ? (
-            Array.from({ length: 4 }).map((_, i) => <RowSkeleton key={i} />)
-          ) : rows.length === 0 ? (
-            <li className="px-4 py-8 text-center text-sm text-slate-400">
-              {en ? "No transactions yet" : "Chưa có giao dịch nào"}
-            </li>
-          ) : (
-            rows.map((r) => {
-              const meta = KINDS[r.kind] || KINDS.game;
-              return (
-                <li
-                  key={r.code}
-                  className={`px-3 py-3 transition ${loading ? "opacity-60" : ""}`}
-                >
-                  {/* Mã đơn đứng đầu hàng */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[12px] font-extrabold tracking-wide text-amber-600">
-                      #{r.code}
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      {ago(r.paid_at, en)} · {fmtTime(r.paid_at)}
-                    </span>
-                  </div>
-
-                  <div className="mt-2.5 flex items-center gap-3">
-                    <Avatar src={r.avatar} name={r.name} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-bold text-slate-900">
-                          {r.name}
-                        </span>
-                        {r.uid != null && (
-                          <span className="shrink-0 font-mono text-[10px] text-slate-400">
-                            ID: #{r.uid}
+        {/* Bảng: vuốt ngang để xem thêm cột (giống mẫu duckmoney) */}
+        <div>
+          <div className="overflow-x-auto overscroll-x-contain rounded-2xl border border-slate-200 [scrollbar-width:thin]">
+            <table className="w-full min-w-[1000px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50">
+                  {COLS.map((c) => (
+                    <th
+                      key={c.vi}
+                      className="whitespace-nowrap px-4 py-3 text-[11px] font-extrabold uppercase tracking-wide text-slate-400"
+                    >
+                      {en ? c.en : c.vi}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className={loading ? "opacity-60 transition" : "transition"}>
+                {loading && rows.length === 0 ? (
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <tr key={i} className="animate-pulse border-b border-slate-100">
+                      <td colSpan={COLS.length} className="px-4 py-4">
+                        <div className="h-4 w-2/3 rounded bg-slate-100" />
+                      </td>
+                    </tr>
+                  ))
+                ) : rows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={COLS.length}
+                      className="px-4 py-8 text-center text-sm text-slate-400"
+                    >
+                      {en ? "No transactions yet" : "Chưa có giao dịch nào"}
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((r) => {
+                    const meta = KINDS[r.kind] || KINDS.game;
+                    return (
+                      <tr
+                        key={r.code}
+                        className="border-b border-slate-100 last:border-0"
+                      >
+                        {/* Mã GD */}
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span className="text-[13px] font-extrabold tabular-nums text-amber-600">
+                            #{r.code}
                           </span>
-                        )}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <KindBadge meta={meta} en={en} />
-                        <span className="truncate text-[11px] text-slate-500">
-                          {r.label}
-                          {r.detail ? ` · ${r.detail}` : ""}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="font-mono text-sm font-extrabold text-amber-600">
-                        {money(r.amount)}
-                      </p>
-                      <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-500/40 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
-                        <CheckCircle2 size={10} />
-                        {en ? "Paid" : "Đã thanh toán"}
-                      </span>
-                    </div>
-                  </div>
-                </li>
-              );
-            })
-          )}
-        </ul>
+                        </td>
+
+                        {/* Người nhận */}
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5 whitespace-nowrap">
+                            <Avatar src={r.avatar} name={r.name} />
+                            <div>
+                              <p className="text-[14px] font-bold leading-tight text-slate-900">
+                                {r.name}
+                              </p>
+                              {r.uid != null && (
+                                <p className="mt-0.5 text-[11px] leading-tight text-slate-400">
+                                  ID: #{r.uid}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Phương thức */}
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2 whitespace-nowrap">
+                            <KindBadge meta={meta} en={en} />
+                            <span className="text-[13px] font-semibold text-slate-700">
+                              {r.label}
+                              {r.detail ? ` · ${r.detail}` : ""}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Số tiền */}
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span className="text-[14px] font-extrabold tabular-nums text-amber-600">
+                            {money(r.amount)}
+                          </span>
+                        </td>
+
+                        {/* Trạng thái */}
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold text-emerald-600">
+                            <CheckCircle2 size={12} />
+                            {en ? "Paid" : "Đã thanh toán"}
+                          </span>
+                        </td>
+
+                        {/* Được thanh toán lúc */}
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span className="inline-flex items-center gap-1 text-[13px] font-bold text-sky-600">
+                            <Check size={13} />
+                            {dayLabel(r.paid_at, en)}
+                          </span>
+                        </td>
+
+                        {/* Thời gian */}
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <p className="flex items-center gap-1 text-[13px] font-semibold text-slate-700">
+                            <Clock size={12} className="text-slate-400" />
+                            {ago(r.paid_at, en)}
+                          </p>
+                          <p className="mt-0.5 text-[11px] tabular-nums text-slate-400">
+                            {fmtTime(r.paid_at)}
+                          </p>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-center text-[11px] text-slate-400">
+            {en ? "← Swipe sideways to see more →" : "← Vuốt ngang để xem thêm →"}
+          </p>
+        </div>
 
         {total > PAGE_SIZE && (
           <div className="flex items-center justify-between gap-2">
