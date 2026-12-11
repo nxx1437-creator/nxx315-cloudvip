@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { Moon, Sun, ChevronDown } from "lucide-react";
 import { useI18n } from "../i18n/index.js";
 import { AUTH_CSS } from "./AuthStyle.js";
+import { AUTH_CSS_V2 } from "./AuthStyleV2.js";
+import { AUTH_IMAGES } from "./authImages.js";
 import { AUTH_COPY } from "./authCopy.js";
 import { LOGO_STAR } from "./logoStar.js";
 
@@ -27,7 +29,10 @@ const readMode = () => {
   }
 };
 
-export default function AuthShell({ title, subtitle, footer, children }) {
+// chặn menu giữ lâu / chuột phải trên ảnh
+const noMenu = (e) => e.preventDefault();
+
+export default function AuthShell({ mode, title, subtitle, footer, children }) {
   const i18n = useI18n();
   const lang = i18n.lang === "en" ? "en" : "vi";
   const setLang = i18n.setLang || i18n.setLanguage || i18n.changeLanguage;
@@ -37,7 +42,7 @@ export default function AuthShell({ title, subtitle, footer, children }) {
   const menuRef = useRef(null);
 
   // lựa chọn đã lưu: đọc ngay lúc tạo trang nên không bị nháy sáng rồi mới tối
-  const [mode, setMode] = useState(readMode);
+  const [modeTheme, setMode] = useState(readMode);
 
   // chế độ của thiết bị, cập nhật trực tiếp khi thiết bị đổi
   const [sys, setSys] = useState(sysDark);
@@ -55,7 +60,7 @@ export default function AuthShell({ title, subtitle, footer, children }) {
   }, []);
 
   // light/dark là lựa chọn rõ ràng, system hoặc chưa chọn thì theo thiết bị
-  const dark = mode === "dark" ? true : mode === "light" ? false : sys;
+  const dark = modeTheme === "dark" ? true : modeTheme === "light" ? false : sys;
 
   // áp dụng ngay trước khi vẽ: class "dark" trên <html> (như useTheme) + báo cho nút Google
   useLayoutEffect(() => {
@@ -88,75 +93,145 @@ export default function AuthShell({ title, subtitle, footer, children }) {
   };
 
   const cur = LANGS.find((l) => l[0] === lang) || LANGS[0];
+  const theme = dark ? "dark" : "light";
 
+  // nút đổi giao diện sáng/tối + chọn ngôn ngữ
+  const topBar = (
+    <>
+      <button
+        type="button"
+        className="au-tbtn theme"
+        onClick={toggleTheme}
+        aria-label={c.themeAria}
+      >
+        {dark ? <Sun size={20} /> : <Moon size={20} />}
+      </button>
+
+      <div className="au-lang" ref={menuRef}>
+        <button
+          type="button"
+          className="au-tbtn"
+          onClick={() => setOpen((v) => !v)}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+        >
+          <span className="au-flag">{cur[1]}</span>
+          <ChevronDown size={16} />
+        </button>
+        {open && (
+          <div className="au-menu" role="listbox">
+            {LANGS.map(([code, flag, name]) => (
+              <button
+                key={code}
+                type="button"
+                role="option"
+                aria-selected={code === lang}
+                className={"au-mi" + (code === lang ? " on" : "")}
+                onClick={() => {
+                  if (typeof setLang === "function") setLang(code);
+                  setOpen(false);
+                }}
+              >
+                <span className="au-flag">{flag}</span>
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  // logo thương hiệu NXX315.STUDIO
+  const logo = (extra = "") => (
+    <Link to="/" className={"au-logo " + extra} aria-label="NXX315.Studio">
+      <img className="au-star" src={LOGO_STAR} alt="" aria-hidden="true" />
+      <span>
+        <span style={{ color: "var(--accfg)" }}>NXX315</span>
+        <em
+          style={{
+            fontFamily: "inherit",
+            fontStyle: "normal",
+            fontWeight: 800,
+            letterSpacing: "inherit",
+            color: "inherit",
+          }}
+        >
+          .STUDIO
+        </em>
+      </span>
+    </Link>
+  );
+
+  const css = <style>{AUTH_CSS + AUTH_CSS_V2}</style>;
+
+  /* ========== ĐĂNG KÝ: kiểu GitHub ========== */
+  if (mode === "register") {
+    const { heroBg, mascot } = AUTH_IMAGES;
+    return (
+      <div className="au au-gh" data-theme={theme}>
+        {css}
+        <div className="au-top au-top-abs">{topBar}</div>
+
+        <header className="au-hero" onContextMenu={noMenu}>
+          {heroBg ? (
+            <img className="au-img au-hero-bg" src={heroBg} alt="" draggable={false} />
+          ) : null}
+          <div className="au-hero-in">
+            {footer ? <div className="au-hero-row">{footer}</div> : null}
+            <h1 className="au-hero-h1">{title}</h1>
+            {subtitle ? <p className="au-hero-sub">{subtitle}</p> : null}
+          </div>
+        </header>
+
+        {mascot ? (
+          <div className="au-mascot" onContextMenu={noMenu}>
+            <img className="au-img" src={mascot} alt="" draggable={false} />
+          </div>
+        ) : null}
+
+        <main className={"au-gh-main" + (mascot ? " has-m" : "")}>
+          <div style={{ marginBottom: 18 }}>{logo()}</div>
+          <h2 className="au-gh-h2">
+            {lang === "en" ? "Sign up for NXX315.STUDIO" : "Đăng ký NXX315.STUDIO"}
+          </h2>
+          <div className="au-body">{children}</div>
+        </main>
+      </div>
+    );
+  }
+
+  /* ========== ĐĂNG NHẬP: kiểu Supabase ========== */
+  if (mode === "login") {
+    const sub =
+      subtitle || (lang === "en" ? "Sign in to your account" : "Đăng nhập vào tài khoản của bạn");
+    return (
+      <div className="au au-sb" data-theme={theme}>
+        {css}
+        <div className="au-top au-top-abs">{topBar}</div>
+
+        <main className="au-sb-main">
+          {logo("au-sb-logo")}
+          <h1 className="au-sb-h1">{title}</h1>
+          <p className="au-sb-sub">{sub}</p>
+          <div className="au-body">{children}</div>
+          {footer ? <div className="au-sb-foot">{footer}</div> : null}
+        </main>
+      </div>
+    );
+  }
+
+  /* ========== Các trang khác (quên mật khẩu, v.v.): giữ nguyên ========== */
   return (
-    <div className="au" data-theme={dark ? "dark" : "light"}>
-      <style>{AUTH_CSS}</style>
+    <div className="au" data-theme={theme}>
+      {css}
       <div className="au-bg" aria-hidden="true" />
 
       <main className="au-main">
-        <div className="au-top">
-          <button
-            type="button"
-            className="au-tbtn theme"
-            onClick={toggleTheme}
-            aria-label={c.themeAria}
-          >
-            {dark ? <Sun size={20} /> : <Moon size={20} />}
-          </button>
-
-          <div className="au-lang" ref={menuRef}>
-            <button
-              type="button"
-              className="au-tbtn"
-              onClick={() => setOpen((v) => !v)}
-              aria-haspopup="listbox"
-              aria-expanded={open}
-            >
-              <span className="au-flag">{cur[1]}</span>
-              <ChevronDown size={16} />
-            </button>
-            {open && (
-              <div className="au-menu" role="listbox">
-                {LANGS.map(([code, flag, name]) => (
-                  <button
-                    key={code}
-                    type="button"
-                    role="option"
-                    aria-selected={code === lang}
-                    className={"au-mi" + (code === lang ? " on" : "")}
-                    onClick={() => {
-                      if (typeof setLang === "function") setLang(code);
-                      setOpen(false);
-                    }}
-                  >
-                    <span className="au-flag">{flag}</span>
-                    {name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <div className="au-top">{topBar}</div>
 
         <div className="au-brand">
-          <Link to="/" className="au-logo" aria-label="NXX315.Studio">
-            <img className="au-star" src={LOGO_STAR} alt="" aria-hidden="true" />
-            <span>
-  <span style={{ color: "var(--accfg)" }}>NXX315</span>
-  <em
-    style={{
-      fontFamily: "inherit",
-      fontStyle: "normal",
-      fontWeight: 800,
-      letterSpacing: "inherit",
-      color: "inherit",
-    }}
-  >
-     .STUDIO
-  </em>
-</span>
-          </Link>
+          {logo()}
           <p className="au-tag">{c.tagline}</p>
         </div>
 
@@ -169,5 +244,4 @@ export default function AuthShell({ title, subtitle, footer, children }) {
       </main>
     </div>
   );
-                }
-
+}
