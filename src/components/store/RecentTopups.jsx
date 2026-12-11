@@ -114,7 +114,7 @@ export default function RecentTopups({ filter }) {
   const dur = Math.max(30, base.length * 5);
 
   return (
-    <div className="nx-ticker-wrap mt-4 flex items-center overflow-hidden rounded-full border border-emerald-200 bg-emerald-50">
+    <div className="nx-ticker-wrap flex items-center overflow-hidden rounded-full border border-emerald-200 bg-emerald-50">
       <style>{CSS}</style>
       <span className="z-10 flex shrink-0 items-center gap-2 rounded-full bg-emerald-600 py-2.5 pl-3.5 pr-3.5 text-[11px] font-extrabold uppercase tracking-wide text-white">
         <span className="relative flex h-2 w-2">
