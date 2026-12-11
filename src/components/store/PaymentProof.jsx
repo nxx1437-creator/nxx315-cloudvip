@@ -25,13 +25,13 @@ const KINDS = {
   },
   game: {
     icon: Gamepad2,
-    cls: "border-violet-200 bg-violet-50 text-violet-700",
+    cls: "border-violet-300/60 text-violet-600",
     vi: "Nạp game",
     en: "Game top-up",
   },
   card: {
     icon: CreditCard,
-    cls: "border-amber-200 bg-amber-50 text-amber-700",
+    cls: "border-amber-300/70 text-amber-600",
     vi: "Thẻ cào",
     en: "Cards",
   },
@@ -83,15 +83,16 @@ function Avatar({ src, name }) {
     );
   }
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-extrabold text-emerald-700">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-500">
       {initial}
     </div>
   );
 }
 
+// Ô thống kê trong suốt: chỉ có viền mỏng, không nền, không đổ bóng
 function Stat({ label, value, sub, tone }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 p-3">
       <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
         {label}
       </p>
@@ -107,13 +108,16 @@ function Stat({ label, value, sub, tone }) {
 
 function RowSkeleton() {
   return (
-    <li className="flex animate-pulse items-center gap-3 px-3 py-3">
-      <div className="h-10 w-10 shrink-0 rounded-full bg-slate-100" />
-      <div className="flex-1 space-y-2">
-        <div className="h-3 w-24 rounded bg-slate-100" />
-        <div className="h-3 w-36 rounded bg-slate-100" />
+    <li className="animate-pulse px-3 py-3">
+      <div className="h-3 w-28 rounded bg-slate-100" />
+      <div className="mt-3 flex items-center gap-3">
+        <div className="h-10 w-10 shrink-0 rounded-full bg-slate-100" />
+        <div className="flex-1 space-y-2">
+          <div className="h-3 w-24 rounded bg-slate-100" />
+          <div className="h-3 w-36 rounded bg-slate-100" />
+        </div>
+        <div className="h-8 w-16 rounded bg-slate-100" />
       </div>
-      <div className="h-8 w-16 rounded bg-slate-100" />
     </li>
   );
 }
@@ -207,18 +211,19 @@ export default function PaymentProof() {
 
   return (
     <section ref={topRef} className="scroll-mt-20">
-      <div className="space-y-3">
-        <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm">
-          <h2 className="text-xl font-extrabold leading-tight tracking-tight text-slate-900">
-            {en ? "Payment proof" : "Bằng chứng thanh toán"}
-          </h2>
-          <div className="mt-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-emerald-700">
-            <ShieldCheck size={14} />
+      <div className="space-y-4">
+        {/* Tiêu đề phẳng, trong suốt (không còn khung to) */}
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-emerald-600">
+            <ShieldCheck size={13} />
             {en
               ? "Automatic & transparent 24/7"
               : "Thanh toán tự động & minh bạch 24/7"}
-          </div>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
+          </span>
+          <h2 className="mt-3 text-xl font-extrabold leading-tight tracking-tight text-slate-900">
+            {en ? "Payment proof" : "Bằng chứng thanh toán"}
+          </h2>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
             {en
               ? "Redemptions completed for members, including Roblox Game Pass orders. Recipient names are partially hidden for privacy."
               : "Tổng hợp các đơn đổi thưởng đã hoàn tất cho thành viên, gồm cả đơn Roblox Game Pass. Tên người nhận được ẩn một phần để bảo mật."}
@@ -230,7 +235,7 @@ export default function PaymentProof() {
             label={en ? "Paid out" : "Đã thanh toán"}
             value={money(stats.total_amount)}
             sub={en ? "Total value" : "Tổng giá trị"}
-            tone="text-emerald-700"
+            tone="text-emerald-600"
           />
           <Stat
             label={en ? "Completed" : "Đơn hoàn tất"}
@@ -257,7 +262,7 @@ export default function PaymentProof() {
                 className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider transition ${
                   active
                     ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-500"
+                    : "border border-slate-200 text-slate-500"
                 }`}
               >
                 {tab.label}
@@ -269,7 +274,8 @@ export default function PaymentProof() {
           })}
         </div>
 
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        {/* Danh sách trong suốt: chỉ có viền mỏng + đường kẻ ngang */}
+        <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200">
           {loading && rows.length === 0 ? (
             Array.from({ length: 4 }).map((_, i) => <RowSkeleton key={i} />)
           ) : rows.length === 0 ? (
@@ -282,44 +288,48 @@ export default function PaymentProof() {
               return (
                 <li
                   key={r.code}
-                  className={`flex items-center gap-3 px-3 py-3 transition ${
-                    loading ? "opacity-60" : ""
-                  }`}
+                  className={`px-3 py-3 transition ${loading ? "opacity-60" : ""}`}
                 >
-                  <Avatar src={r.avatar} name={r.name} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-bold text-slate-900">
-                        {r.name}
-                      </span>
-                      {r.uid != null && (
-                        <span className="shrink-0 font-mono text-[10px] text-slate-400">
-                          #{r.uid}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <KindBadge meta={meta} en={en} />
-                      <span className="truncate text-[11px] text-slate-500">
-                        {r.label}
-                        {r.detail ? ` · ${r.detail}` : ""}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 font-mono text-[10px] text-slate-400">
-                      #{r.code} · {fmtTime(r.paid_at)}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="font-mono text-sm font-extrabold text-emerald-700">
-                      {money(r.amount)}
-                    </p>
-                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                      <CheckCircle2 size={10} />
-                      {en ? "Paid" : "Đã thanh toán"}
+                  {/* Mã đơn đứng đầu hàng */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[12px] font-extrabold tracking-wide text-amber-600">
+                      #{r.code}
                     </span>
-                    <p className="mt-0.5 text-[10px] text-slate-400">
-                      {ago(r.paid_at, en)}
-                    </p>
+                    <span className="text-[10px] text-slate-400">
+                      {ago(r.paid_at, en)} · {fmtTime(r.paid_at)}
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5 flex items-center gap-3">
+                    <Avatar src={r.avatar} name={r.name} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-sm font-bold text-slate-900">
+                          {r.name}
+                        </span>
+                        {r.uid != null && (
+                          <span className="shrink-0 font-mono text-[10px] text-slate-400">
+                            ID: #{r.uid}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <KindBadge meta={meta} en={en} />
+                        <span className="truncate text-[11px] text-slate-500">
+                          {r.label}
+                          {r.detail ? ` · ${r.detail}` : ""}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-mono text-sm font-extrabold text-amber-600">
+                        {money(r.amount)}
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-500/40 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                        <CheckCircle2 size={10} />
+                        {en ? "Paid" : "Đã thanh toán"}
+                      </span>
+                    </div>
                   </div>
                 </li>
               );
@@ -333,7 +343,7 @@ export default function PaymentProof() {
               type="button"
               disabled={page === 0 || loading}
               onClick={() => goPage(page - 1)}
-              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-600 transition disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 transition disabled:opacity-40"
             >
               <ChevronLeft size={14} />
               {en ? "Prev" : "Trước"}
@@ -347,7 +357,7 @@ export default function PaymentProof() {
               type="button"
               disabled={page + 1 >= totalPages || loading}
               onClick={() => goPage(page + 1)}
-              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-600 transition disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 transition disabled:opacity-40"
             >
               {en ? "Next" : "Sau"}
               <ChevronRight size={14} />
