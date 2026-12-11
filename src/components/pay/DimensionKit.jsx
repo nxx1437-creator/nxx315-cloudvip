@@ -24,14 +24,14 @@ export function DimensionFont() {
   return null;
 }
 
-// Dải "vừa nạp" tự hiện dưới thanh đầu của mọi trang /store/<game>
-// (chỉ hiện đơn của đúng game đó).
+// Dải "vừa nạp" tự hiện ở mọi trang /store/<game>, đặt dưới phần nội dung chính
+// (không nằm trên đầu). Chỉ hiện đơn hôm nay của đúng game đó.
 function GameTopups() {
   const { pathname } = useLocation();
   const game = gameFromPath(pathname);
   if (!game) return null;
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pt-4">
+    <div className="mx-auto -mt-2 mb-6 w-full max-w-3xl px-4">
       <RecentTopups
         key={game}
         filter={(r) => rowMatchesGame(game, r)}
@@ -42,15 +42,16 @@ function GameTopups() {
 
 export function PageShell({ children }) {
   const kids = React.Children.toArray(children);
+  // [0] = thanh đầu, [1] = nội dung chính, dải "vừa nạp" nằm ngay sau nội dung chính
   return (
     <div
       className="min-h-screen bg-white pb-36 text-gray-900 antialiased"
       style={{ fontFamily: FONT, fontWeight: 500 }}
     >
       <DimensionFont />
-      {kids.length > 0 ? kids[0] : null}
+      {kids.slice(0, 2)}
       <GameTopups />
-      {kids.slice(1)}
+      {kids.slice(2)}
     </div>
   );
 }

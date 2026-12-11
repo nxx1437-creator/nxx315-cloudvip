@@ -12,6 +12,10 @@ const CSS = `
 .nx-ticker-wrap:hover .nx-ticker{animation-play-state:paused}
 `;
 
+const TZ = "Asia/Ho_Chi_Minh";
+const dayKey = (d) =>
+  new Date(d).toLocaleDateString("en-CA", { timeZone: TZ });
+
 let cache = null;
 let cacheAt = 0;
 
@@ -63,7 +67,7 @@ function Item({ r, en }) {
 }
 
 // Dùng trong trang của từng game. `filter(row)` chọn những đơn thuộc game đó.
-// Ví dụ trang Roblox: <RecentTopups filter={isRobloxRow} />
+// Chỉ hiện đơn thanh toán TRONG HÔM NAY (giờ Việt Nam); không có đơn nào thì ẩn hẳn dải.
 export default function RecentTopups({ filter }) {
   const { lang } = useI18n();
   const en = lang === "en";
@@ -94,7 +98,11 @@ export default function RecentTopups({ filter }) {
     };
   }, []);
 
-  const rows = (filter ? all.filter(filter) : all).slice(0, 10);
+  const today = dayKey(Date.now());
+  const rows = all
+    .filter((r) => r.paid_at && dayKey(r.paid_at) === today)
+    .filter((r) => (filter ? filter(r) : true))
+    .slice(0, 10);
   if (rows.length === 0) return null;
 
   // Lặp danh sách cho đủ dài rồi nhân đôi để chạy vòng liền mạch (dịch -50%)
