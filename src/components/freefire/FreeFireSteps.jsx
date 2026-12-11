@@ -140,25 +140,25 @@ function PackageCard({ pkg, active, onSelect }) {
       {active && !soldOut && (
         <CheckCircle2
           size={16}
-          className="absolute right-1.5 top-1.5 text-gray-900"
+          className="absolute right-1.5 top-1.5 z-10 text-gray-900"
           fill="#111827"
           stroke="white"
         />
       )}
 
       <div className={soldOut ? "opacity-40 grayscale" : ""}>
-        <div className="mx-auto mb-1.5 h-10 w-10 overflow-hidden rounded-lg">
+        <div className="mx-auto mb-2 aspect-[16/10] w-full overflow-hidden rounded-lg bg-gray-100">
           <img
             src={pkg.image}
             alt={`${pkg.diamond} Kim Cương`}
-            className="h-full w-full object-contain"
+            className="h-full w-full scale-150 object-cover"
             onError={(e) => {
               e.currentTarget.style.opacity = "0.3";
             }}
           />
         </div>
 
-        <p className="text-[16px] font-semibold leading-none text-gray-900">
+        <p className="text-[17px] font-semibold leading-none text-gray-900">
           {pkg.diamond.toLocaleString("vi-VN")}
         </p>
         <p className="mt-0.5 text-[11px] text-gray-500">Kim Cương</p>
