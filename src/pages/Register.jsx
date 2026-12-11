@@ -347,16 +347,21 @@ export default function Register() {
             </p>
           </form>
 
-          <div className="au-or">{t("login.orContinue")}</div>
+          {/* Thiết bị đã có tài khoản: ẩn nút Google để khỏi hiện nút mờ ghi "Đăng nhập với tên ..." trên trang đăng ký */}
+          {!ipBlocked && (
+            <>
+              <div className="au-or">{t("login.orContinue")}</div>
 
-          <div className={"au-google" + (blocked ? " off" : "")}>
-            <GoogleButton
-              text="signup_with"
-              label={t("reg.google")}
-              onFallbackClick={handleGoogle}
-              onError={(m) => setError({ text: m })}
-            />
-          </div>
+              <div className={"au-google" + (blocked ? " off" : "")}>
+                <GoogleButton
+                  text="signup_with"
+                  label={t("reg.google")}
+                  onFallbackClick={handleGoogle}
+                  onError={(m) => setError({ text: m })}
+                />
+              </div>
+            </>
+          )}
         </>
       )}
     </AuthShell>

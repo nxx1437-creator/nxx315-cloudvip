@@ -192,9 +192,6 @@ export default function AuthShell({ mode, title, subtitle, footer, children }) {
 
         <main className={"au-gh-main" + (mascot ? " has-m" : "")}>
           <div style={{ marginBottom: 18 }}>{logo()}</div>
-          <h2 className="au-gh-h2">
-            {lang === "en" ? "Sign up for NXX315.STUDIO" : "Đăng ký NXX315.STUDIO"}
-          </h2>
           <div className="au-body">{children}</div>
         </main>
       </div>
