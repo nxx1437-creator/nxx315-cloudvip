@@ -12,6 +12,7 @@ import RobloxPassFlow from "../components/RobloxPassFlow.jsx";
 import RobloxPlusFlow from "../components/RobloxPlusFlow.jsx";
 import RobloxHub from "../components/RobloxHub.jsx";
 import RobloxPackageList from "../components/RobloxPackageList.jsx";
+import RecentTopups from "../components/store/RecentTopups.jsx";
 import { AccountStep } from "../components/RobloxSteps.jsx";
 import { useI18n } from "../i18n/index.js";
 import {
@@ -21,6 +22,10 @@ import {
   DRAFT_KEY,
   LAST_USERNAME_KEY,
 } from "../lib/robloxData.js";
+
+// Chỉ lấy những đơn Roblox cho dải "vừa nạp" của trang này
+const isRobloxRow = (r) =>
+  r.kind === "pass" || /roblox|robux/i.test(`${r.label || ""} ${r.detail || ""}`);
 
 function loadDraft() {
   try {
@@ -222,6 +227,11 @@ export default function Roblox() {
               </p>
             </div>
           </Panel>
+
+          {/* Dải "vừa nạp" chạy ngang: chỉ hiện những người vừa nạp Roblox */}
+          <div className="mb-4">
+            <RecentTopups filter={isRobloxRow} />
+          </div>
 
           {!category && <RobloxHub onPick={pickCategory} />}
 
