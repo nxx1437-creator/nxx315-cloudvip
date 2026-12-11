@@ -3,11 +3,13 @@ import { supabase } from "../../lib/supabaseClient.js";
 import { useI18n } from "../../i18n/index.js";
 
 // Dải chữ chạy "vừa nạp" từ phải sang trái.
-// Chỉ dùng transform (GPU) để không gây giật khi cuộn; nhớ dữ liệu 60 giây.
+// Chỉ dùng transform (GPU) nên không giật khi cuộn.
+// Không tắt theo "giảm chuyển động" của máy nữa: nhiều máy Android bật chế độ
+// tiết kiệm pin / tắt hiệu ứng làm chữ đứng im.
 const CSS = `
-@keyframes store-marquee{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
-.store-marquee-track{animation:store-marquee var(--dur,40s) linear infinite;will-change:transform}
-@media (prefers-reduced-motion:reduce){.store-marquee-track{animation:none}}
+@keyframes nx-ticker{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+.nx-ticker{animation:nx-ticker var(--dur,40s) linear infinite;will-change:transform}
+.nx-ticker-wrap:hover .nx-ticker{animation-play-state:paused}
 `;
 
 let cache = null;
@@ -60,10 +62,12 @@ function Item({ r, en }) {
   );
 }
 
-export default function RecentTopups() {
+// Dùng trong trang của từng game. `filter(row)` chọn những đơn thuộc game đó.
+// Ví dụ trang Roblox: <RecentTopups filter={isRobloxRow} />
+export default function RecentTopups({ filter }) {
   const { lang } = useI18n();
   const en = lang === "en";
-  const [rows, setRows] = useState(cache || []);
+  const [all, setAll] = useState(cache || []);
 
   useEffect(() => {
     if (cache && Date.now() - cacheAt < 60 * 1000) return undefined;
@@ -72,15 +76,15 @@ export default function RecentTopups() {
       try {
         const { data, error } = await supabase.rpc("get_payment_proof", {
           p_kind: "all",
-          p_limit: 20,
+          p_limit: 40,
           p_offset: 0,
         });
         if (error || !data?.rows) return;
         // "Vừa nạp" = nạp game / Game Pass, không tính đổi thẻ cào
-        const list = data.rows.filter((r) => r.kind !== "card").slice(0, 10);
+        const list = data.rows.filter((r) => r.kind !== "card");
         cache = list;
         cacheAt = Date.now();
-        if (alive) setRows(list);
+        if (alive) setAll(list);
       } catch {
         // lỗi mạng: ẩn dải chữ chạy
       }
@@ -90,14 +94,17 @@ export default function RecentTopups() {
     };
   }, []);
 
+  const rows = (filter ? all.filter(filter) : all).slice(0, 10);
   if (rows.length === 0) return null;
 
-  // Nhân đôi danh sách để chạy vòng lặp liền mạch (dịch -50%)
-  const loop = [...rows, ...rows];
-  const dur = Math.max(24, rows.length * 7);
+  // Lặp danh sách cho đủ dài rồi nhân đôi để chạy vòng liền mạch (dịch -50%)
+  const base = [];
+  while (base.length < 8) base.push(...rows);
+  const loop = [...base, ...base];
+  const dur = Math.max(30, base.length * 5);
 
   return (
-    <div className="flex items-center overflow-hidden rounded-full border border-slate-200">
+    <div className="nx-ticker-wrap flex items-center overflow-hidden rounded-full border border-slate-200 bg-white">
       <style>{CSS}</style>
       <span className="z-10 flex shrink-0 items-center gap-1.5 bg-white py-2 pl-3 pr-2.5 text-[11px] font-extrabold uppercase tracking-wide text-slate-900">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -105,7 +112,7 @@ export default function RecentTopups() {
       </span>
       <div className="min-w-0 flex-1 overflow-hidden">
         <div
-          className="store-marquee-track flex w-max items-center gap-8 pr-8"
+          className="nx-ticker flex w-max items-center gap-8 pr-8"
           style={{ "--dur": `${dur}s` }}
         >
           {loop.map((r, i) => (
