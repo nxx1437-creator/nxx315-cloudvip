@@ -23,6 +23,14 @@ import useStoreRanking, {
 import { trackGameView, getImageUrl } from "../lib/storeData.js";
 import { useI18n } from "../i18n/index.js";
 
+// Tắt hiệu ứng làm mờ nền (backdrop-filter) trên trang Store: thanh đầu/thanh dưới
+// dính khi cuộn và các nhãn trên thẻ game là nguyên nhân chính gây giật khi cuộn trên điện thoại.
+const FAST_CSS = `.store-fast header,.store-fast nav,.store-fast [class*="backdrop-blur"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}`;
+
+// Các khối nằm dưới màn hình: trình duyệt bỏ qua vẽ cho tới khi cuộn đến gần
+const LAZY_SECTION =
+  "[content-visibility:auto] [contain-intrinsic-size:auto_640px]";
+
 export default function Store() {
   const { t, lang } = useI18n();
   const en = lang === "en";
@@ -98,7 +106,8 @@ export default function Store() {
   };
 
   return (
-    <div className="min-h-screen bg-white pb-28 font-['Be_Vietnam_Pro',sans-serif] text-slate-900">
+    <div className="store-fast min-h-screen bg-white pb-28 font-['Be_Vietnam_Pro',sans-serif] text-slate-900">
+      <style>{FAST_CSS}</style>
       <TopHeader />
 
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-4">
@@ -119,9 +128,11 @@ export default function Store() {
           }
         />
 
-        <PaymentProof navigate={navigate} />
+        <div className={LAZY_SECTION}>
+          <PaymentProof navigate={navigate} />
+        </div>
 
-        <section id="store-list">
+        <section id="store-list" className={LAZY_SECTION}>
           <SectionTitle
             accent={en ? "Game" : "Danh sách"}
             rest={en ? "categories" : "game"}
@@ -164,9 +175,13 @@ export default function Store() {
           )}
         </section>
 
-        <CardBanner navigate={navigate} />
+        <div className={LAZY_SECTION}>
+          <CardBanner navigate={navigate} />
+        </div>
 
-        <StoreHistoryPreview />
+        <div className={LAZY_SECTION}>
+          <StoreHistoryPreview />
+        </div>
       </main>
 
       <BottomNav />

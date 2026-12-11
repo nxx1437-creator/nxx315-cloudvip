@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ChevronRight, Flame } from "lucide-react";
 import { useI18n } from "../../i18n/index.js";
+import { supabase } from "../../lib/supabaseClient.js";
 import { SectionTitle } from "./StoreCards.jsx";
 import {
   PACKAGES as ROBLOX,
@@ -72,6 +73,40 @@ const ALL_FOR_NEXT = [
   ...OTHERS,
 ];
 
+// Số đơn đặt theo gói trong 30 ngày qua (không tính đơn bị từ chối/hủy), nhớ 60 giây
+let popCache = null;
+let popAt = 0;
+
+function usePopular() {
+  const [pop, setPop] = useState(popCache || {});
+
+  useEffect(() => {
+    if (popCache && Date.now() - popAt < 60 * 1000) return undefined;
+    let alive = true;
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc("get_popular_packages", {
+          p_days: 30,
+          p_limit: 12,
+        });
+        if (error || !Array.isArray(data)) return;
+        const map = {};
+        for (const r of data) map[r.package_id] = Number(r.orders) || 0;
+        popCache = map;
+        popAt = Date.now();
+        if (alive) setPop(map);
+      } catch {
+        // lỗi mạng: bỏ qua, không hiện mục "được đặt nhiều"
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return pop;
+}
+
 // Logo Roblox, lỗi ảnh thì hiện ô đen có biểu tượng thay thế
 function RobloxLogo({ className = "h-11 w-11" }) {
   const [failed, setFailed] = useState(false);
@@ -89,13 +124,14 @@ function RobloxLogo({ className = "h-11 w-11" }) {
       src={GAME_INFO.icon}
       alt="Roblox"
       loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className={`shrink-0 rounded-xl object-cover ${className}`}
     />
   );
 }
 
-function PassCard({ p, balance, en, onPick }) {
+function PassCard({ p, balance, orders, en, onPick }) {
   const known = balance != null;
   const enough = known && balance >= p.price;
 
@@ -139,9 +175,17 @@ function PassCard({ p, balance, en, onPick }) {
         )}
       </div>
 
+      {orders > 0 && (
+        <p className="mt-1.5 text-[11px] font-semibold text-amber-400">
+          {en
+            ? `${orders} orders in 30 days`
+            : `${orders} đơn trong 30 ngày`}
+        </p>
+      )}
+
       {known && !p.soldOut && (
         <p
-          className={`mt-1.5 text-[11px] font-semibold ${
+          className={`mt-1 text-[11px] font-semibold ${
             enough ? "text-emerald-400" : "text-slate-400"
           }`}
         >
@@ -158,18 +202,64 @@ function PassCard({ p, balance, en, onPick }) {
   );
 }
 
+function PackageRow({ it, badge, onPick }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(it)}
+      className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-left transition active:scale-[0.99]"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <img
+          src={it.image}
+          alt=""
+          className="h-10 w-10 shrink-0 rounded-xl object-cover"
+          loading="lazy"
+          decoding="async"
+        />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-slate-900">{it.title}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-slate-400">
+            {it.sub}
+            {badge && (
+              <span className="flex shrink-0 items-center gap-0.5 font-bold text-amber-600">
+                <Flame size={10} />
+                {badge}
+              </span>
+            )}
+          </p>
+        </div>
+      </div>
+      <div className="ml-3 flex shrink-0 items-center gap-1.5">
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-extrabold text-slate-700">
+          {formatCoin(it.price)}
+        </span>
+        <ChevronRight size={16} className="text-slate-300" />
+      </div>
+    </button>
+  );
+}
+
 export default function ForYouPackages({ coins, navigate }) {
   const { lang } = useI18n();
   const en = lang === "en";
   const [showAll, setShowAll] = useState(false);
+  const pop = usePopular();
 
   const known = coins != null;
   const balance = known ? Number(coins) || 0 : 0;
 
+  // Gói được đặt nhiều nhất (không tính Game Pass vì đã có khu riêng)
+  const popular = OTHERS.filter((it) => (pop[it.key] || 0) > 0)
+    .sort((a, b) => pop[b.key] - pop[a.key])
+    .slice(0, 4);
+  const popKeys = new Set(popular.map((it) => it.key));
+  const rest = OTHERS.filter((it) => !popKeys.has(it.key));
+
   // Gói lớn nhất đổi được cho mỗi game (hiện mặc định)
   const best = {};
   if (known) {
-    for (const it of OTHERS) {
+    for (const it of rest) {
       if (it.price <= balance && (!best[it.game] || it.price > best[it.game].price)) {
         best[it.game] = it;
       }
@@ -177,7 +267,7 @@ export default function ForYouPackages({ coins, navigate }) {
   }
   const bestPerGame = Object.values(best).sort((a, b) => b.price - a.price);
   const allAffordable = known
-    ? OTHERS.filter((i) => i.price <= balance).sort((a, b) => b.price - a.price)
+    ? rest.filter((i) => i.price <= balance).sort((a, b) => b.price - a.price)
     : [];
   const extra = allAffordable.length - bestPerGame.length;
   const list = showAll ? allAffordable : bestPerGame;
@@ -228,11 +318,29 @@ export default function ForYouPackages({ coins, navigate }) {
             key={p.id}
             p={p}
             balance={known ? balance : null}
+            orders={pop[p.id] || 0}
             en={en}
             onPick={pick}
           />
         ))}
       </div>
+
+      {/* Gói được đặt nhiều */}
+      {popular.length > 0 && (
+        <div className="mt-4 space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            {en ? "Most ordered (30 days)" : "Được đặt nhiều (30 ngày)"}
+          </p>
+          {popular.map((it) => (
+            <PackageRow
+              key={`pop-${it.game}-${it.key}`}
+              it={it}
+              badge={en ? `${pop[it.key]} orders` : `${pop[it.key]} đơn`}
+              onPick={pick}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Các gói khác */}
       {list.length > 0 && (
@@ -241,35 +349,7 @@ export default function ForYouPackages({ coins, navigate }) {
             {en ? "More you can redeem" : "Gói khác bạn đổi được"}
           </p>
           {list.map((it) => (
-            <button
-              key={`${it.game}-${it.key}`}
-              type="button"
-              onClick={() => pick(it)}
-              className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-left transition active:scale-[0.99]"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <img
-                  src={it.image}
-                  alt=""
-                  className="h-10 w-10 shrink-0 rounded-xl object-cover"
-                  loading="lazy"
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-900">
-                    {it.title}
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-400">
-                    {it.sub}
-                  </p>
-                </div>
-              </div>
-              <div className="ml-3 flex shrink-0 items-center gap-1.5">
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-extrabold text-slate-700">
-                  {formatCoin(it.price)}
-                </span>
-                <ChevronRight size={16} className="text-slate-300" />
-              </div>
-            </button>
+            <PackageRow key={`${it.game}-${it.key}`} it={it} onPick={pick} />
           ))}
 
           {extra > 0 && (

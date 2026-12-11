@@ -9,22 +9,31 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabaseClient.js";
 import { useI18n } from "../../i18n/index.js";
+import { GAME_INFO } from "../../lib/robloxData.js";
 
 const PAGE_SIZE = 8;
 const TZ = "Asia/Ho_Chi_Minh";
 
+// Thứ tự khai báo ở đây = thứ tự các tab (Game Pass đứng đầu)
 const KINDS = {
-  card: {
-    icon: CreditCard,
-    cls: "border-amber-200 bg-amber-50 text-amber-700",
-    vi: "Thẻ cào",
-    en: "Cards",
+  pass: {
+    icon: Gamepad2,
+    logo: true,
+    cls: "border-slate-800 bg-slate-900 text-white",
+    vi: "Game Pass",
+    en: "Game Pass",
   },
   game: {
     icon: Gamepad2,
     cls: "border-violet-200 bg-violet-50 text-violet-700",
     vi: "Nạp game",
     en: "Game top-up",
+  },
+  card: {
+    icon: CreditCard,
+    cls: "border-amber-200 bg-amber-50 text-amber-700",
+    vi: "Thẻ cào",
+    en: "Cards",
   },
 };
 
@@ -67,6 +76,7 @@ function Avatar({ src, name }) {
         src={src}
         alt=""
         loading="lazy"
+        decoding="async"
         onError={() => setBad(true)}
         className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"
       />
@@ -105,6 +115,31 @@ function RowSkeleton() {
       </div>
       <div className="h-8 w-16 rounded bg-slate-100" />
     </li>
+  );
+}
+
+// Huy hiệu loại đơn: Game Pass thì hiện logo Roblox
+function KindBadge({ meta, en }) {
+  const Icon = meta.icon;
+  const [logoFailed, setLogoFailed] = useState(false);
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${meta.cls}`}
+    >
+      {meta.logo && !logoFailed ? (
+        <img
+          src={GAME_INFO.icon}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setLogoFailed(true)}
+          className="h-3 w-3 rounded-sm object-cover"
+        />
+      ) : (
+        <Icon size={10} />
+      )}
+      {en ? meta.en : meta.vi}
+    </span>
   );
 }
 
@@ -185,8 +220,8 @@ export default function PaymentProof() {
           </div>
           <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
             {en
-              ? "Redemptions completed for members. Recipient names are partially hidden for privacy."
-              : "Tổng hợp các đơn đổi thưởng đã hoàn tất cho thành viên. Tên người nhận được ẩn một phần để bảo mật."}
+              ? "Redemptions completed for members, including Roblox Game Pass orders. Recipient names are partially hidden for privacy."
+              : "Tổng hợp các đơn đổi thưởng đã hoàn tất cho thành viên, gồm cả đơn Roblox Game Pass. Tên người nhận được ẩn một phần để bảo mật."}
           </p>
         </div>
 
@@ -221,14 +256,12 @@ export default function PaymentProof() {
                 onClick={() => changeKind(tab.id)}
                 className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider transition ${
                   active
-                    ? "bg-emerald-600 text-white"
-                    : "bg-white text-slate-500 shadow-sm"
+                    ? "bg-slate-900 text-white"
+                    : "bg-slate-100 text-slate-500"
                 }`}
               >
                 {tab.label}
-                <span
-                  className={active ? "text-emerald-100" : "text-slate-400"}
-                >
+                <span className={active ? "text-slate-300" : "text-slate-400"}>
                   {tab.count ?? 0}
                 </span>
               </button>
@@ -246,7 +279,6 @@ export default function PaymentProof() {
           ) : (
             rows.map((r) => {
               const meta = KINDS[r.kind] || KINDS.game;
-              const Icon = meta.icon;
               return (
                 <li
                   key={r.code}
@@ -267,12 +299,7 @@ export default function PaymentProof() {
                       )}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${meta.cls}`}
-                      >
-                        <Icon size={10} />
-                        {en ? meta.en : meta.vi}
-                      </span>
+                      <KindBadge meta={meta} en={en} />
                       <span className="truncate text-[11px] text-slate-500">
                         {r.label}
                         {r.detail ? ` · ${r.detail}` : ""}
@@ -306,7 +333,7 @@ export default function PaymentProof() {
               type="button"
               disabled={page === 0 || loading}
               onClick={() => goPage(page - 1)}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-slate-600 shadow-sm transition disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-600 transition disabled:opacity-40"
             >
               <ChevronLeft size={14} />
               {en ? "Prev" : "Trước"}
@@ -320,7 +347,7 @@ export default function PaymentProof() {
               type="button"
               disabled={page + 1 >= totalPages || loading}
               onClick={() => goPage(page + 1)}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-slate-600 shadow-sm transition disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-600 transition disabled:opacity-40"
             >
               {en ? "Next" : "Sau"}
               <ChevronRight size={14} />
