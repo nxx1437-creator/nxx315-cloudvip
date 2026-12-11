@@ -142,23 +142,12 @@ export default function AuthShell({ mode, title, subtitle, footer, children }) {
     </>
   );
 
-  // logo thương hiệu NXX315.STUDIO
+  // logo thương hiệu NXX315
   const logo = (extra = "") => (
-    <Link to="/" className={"au-logo " + extra} aria-label="NXX315.Studio">
+    <Link to="/" className={"au-logo " + extra} aria-label="NXX315">
       <img className="au-star" src={LOGO_STAR} alt="" aria-hidden="true" />
       <span>
         <span style={{ color: "var(--accfg)" }}>NXX315</span>
-        <em
-          style={{
-            fontFamily: "inherit",
-            fontStyle: "normal",
-            fontWeight: 800,
-            letterSpacing: "inherit",
-            color: "inherit",
-          }}
-        >
-          .STUDIO
-        </em>
       </span>
     </Link>
   );
