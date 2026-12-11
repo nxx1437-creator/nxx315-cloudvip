@@ -1,5 +1,8 @@
 import React, { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Coins } from "lucide-react";
+import RecentTopups from "../store/RecentTopups.jsx";
+import { gameFromPath, rowMatchesGame } from "../store/gameFilters.js";
 
 // Bộ giao diện dùng chung cho các trang nạp (nền trắng, viền xám nhạt, nút viên thuốc đen)
 const FONT = "'DM Sans','Be Vietnam Pro',ui-sans-serif,system-ui,sans-serif";
@@ -21,14 +24,33 @@ export function DimensionFont() {
   return null;
 }
 
+// Dải "vừa nạp" tự hiện dưới thanh đầu của mọi trang /store/<game>
+// (chỉ hiện đơn của đúng game đó).
+function GameTopups() {
+  const { pathname } = useLocation();
+  const game = gameFromPath(pathname);
+  if (!game) return null;
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 pt-4">
+      <RecentTopups
+        key={game}
+        filter={(r) => rowMatchesGame(game, r)}
+      />
+    </div>
+  );
+}
+
 export function PageShell({ children }) {
+  const kids = React.Children.toArray(children);
   return (
     <div
       className="min-h-screen bg-white pb-36 text-gray-900 antialiased"
       style={{ fontFamily: FONT, fontWeight: 500 }}
     >
       <DimensionFont />
-      {children}
+      {kids.length > 0 ? kids[0] : null}
+      <GameTopups />
+      {kids.slice(1)}
     </div>
   );
 }
@@ -329,4 +351,4 @@ export function CoinPayPanel({
       </GhostButton>
     </div>
   );
-      }
+}
