@@ -7,8 +7,8 @@ import BottomNav from "../components/BottomNav.jsx";
 import {
   SectionTitle,
   FeaturedRow,
-  CoverGrid,
 } from "../components/store/StoreCards.jsx";
+import GameListGrid from "../components/store/GameListGrid.jsx";
 import { StoreHistoryPreview } from "../components/store/StoreExtras.jsx";
 import CardBanner from "../components/store/CardBanner.jsx";
 import ForYouPackages from "../components/store/ForYouPackages.jsx";
@@ -169,7 +169,7 @@ export default function Store() {
           </div>
 
           {filteredGames.length > 0 ? (
-            <CoverGrid games={filteredGames} onSelect={handleGameClick} />
+            <GameListGrid games={filteredGames} onSelect={handleGameClick} />
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center">
               <Search size={30} className="mx-auto mb-2 text-slate-300" />
