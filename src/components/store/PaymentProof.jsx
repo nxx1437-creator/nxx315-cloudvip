@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
 import { supabase } from "../../lib/supabaseClient.js";
 import { useI18n } from "../../i18n/index.js";
 import { GAME_INFO } from "../../lib/robloxData.js";
+import { fmtCode } from "./proofFormat.js";
 
 const PAGE_SIZE = 8;
 const TZ = "Asia/Ho_Chi_Minh";
@@ -49,6 +50,11 @@ const COLS = [
   { vi: "Được thanh toán lúc", en: "Paid on" },
   { vi: "Thời gian", en: "Time" },
 ];
+
+const HINT_CSS = `
+@keyframes nx-swipe{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(6px,0,0)}}
+.nx-swipe-hint{animation:nx-swipe 1.4s ease-in-out infinite}
+`;
 
 const money = (n) => `${Math.round(Number(n) || 0).toLocaleString("vi-VN")}đ`;
 
@@ -170,6 +176,31 @@ export default function PaymentProof() {
   const [error, setError] = useState(false);
   const topRef = useRef(null);
 
+  // Vuốt ngang: theo dõi đầu/cuối bảng để hiện bóng mờ gợi ý + kéo bằng chuột trên máy tính
+  const scroller = useRef(null);
+  const drag = useRef(null);
+  const [edge, setEdge] = useState({ left: false, right: true });
+
+  const updateEdge = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const left = el.scrollLeft > 6;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 6;
+    setEdge((p) => (p.left === left && p.right === right ? p : { left, right }));
+  }, []);
+
+  const onPointerDown = (e) => {
+    if (e.pointerType !== "mouse" || !scroller.current) return;
+    drag.current = { x: e.clientX, left: scroller.current.scrollLeft };
+  };
+  const onPointerMove = (e) => {
+    if (!drag.current || !scroller.current) return;
+    scroller.current.scrollLeft = drag.current.left - (e.clientX - drag.current.x);
+  };
+  const endDrag = () => {
+    drag.current = null;
+  };
+
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -193,6 +224,12 @@ export default function PaymentProof() {
       alive = false;
     };
   }, [kind, page]);
+
+  useEffect(() => {
+    updateEdge();
+    window.addEventListener("resize", updateEdge);
+    return () => window.removeEventListener("resize", updateEdge);
+  }, [data, updateEdge]);
 
   // Lỗi tải lần đầu thì ẩn khối này, không làm hỏng trang Store
   if (error && !data) return null;
@@ -224,6 +261,7 @@ export default function PaymentProof() {
 
   return (
     <section ref={topRef} className="scroll-mt-20">
+      <style>{HINT_CSS}</style>
       <div className="space-y-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-emerald-600">
@@ -286,122 +324,157 @@ export default function PaymentProof() {
           })}
         </div>
 
-        {/* Bảng: vuốt ngang để xem thêm cột (giống mẫu duckmoney) */}
+        {/* Bảng: vuốt / kéo ngang để xem thêm cột (giống mẫu duckmoney) */}
         <div>
-          <div className="overflow-x-auto overscroll-x-contain rounded-2xl border border-slate-200 [scrollbar-width:thin]">
-            <table className="w-full min-w-[1000px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50">
-                  {COLS.map((c) => (
-                    <th
-                      key={c.vi}
-                      className="whitespace-nowrap px-4 py-3 text-[11px] font-extrabold uppercase tracking-wide text-slate-400"
-                    >
-                      {en ? c.en : c.vi}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className={loading ? "opacity-60 transition" : "transition"}>
-                {loading && rows.length === 0 ? (
-                  Array.from({ length: 4 }).map((_, i) => (
-                    <tr key={i} className="animate-pulse border-b border-slate-100">
-                      <td colSpan={COLS.length} className="px-4 py-4">
-                        <div className="h-4 w-2/3 rounded bg-slate-100" />
-                      </td>
-                    </tr>
-                  ))
-                ) : rows.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={COLS.length}
-                      className="px-4 py-8 text-center text-sm text-slate-400"
-                    >
-                      {en ? "No transactions yet" : "Chưa có giao dịch nào"}
-                    </td>
-                  </tr>
-                ) : (
-                  rows.map((r) => {
-                    const meta = KINDS[r.kind] || KINDS.game;
-                    return (
-                      <tr
-                        key={r.code}
-                        className="border-b border-slate-100 last:border-0"
+          <div className="relative">
+            <div
+              ref={scroller}
+              onScroll={updateEdge}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onPointerLeave={endDrag}
+              onPointerCancel={endDrag}
+              className="overflow-x-auto overscroll-x-contain rounded-2xl border border-slate-200 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:cursor-grab md:active:cursor-grabbing"
+              style={{ touchAction: "pan-x pan-y" }}
+            >
+              <table className="w-full min-w-[980px] select-none border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50">
+                    {COLS.map((c) => (
+                      <th
+                        key={c.vi}
+                        className="whitespace-nowrap px-4 py-3.5 text-[11px] font-extrabold uppercase tracking-wide text-slate-400"
                       >
-                        {/* Mã GD */}
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <span className="text-[13px] font-extrabold tabular-nums text-amber-600">
-                            #{r.code}
-                          </span>
-                        </td>
-
-                        {/* Người nhận */}
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5 whitespace-nowrap">
-                            <Avatar src={r.avatar} name={r.name} />
-                            <div>
-                              <p className="text-[14px] font-bold leading-tight text-slate-900">
-                                {r.name}
-                              </p>
-                              {r.uid != null && (
-                                <p className="mt-0.5 text-[11px] leading-tight text-slate-400">
-                                  ID: #{r.uid}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Phương thức */}
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2 whitespace-nowrap">
-                            <KindBadge meta={meta} en={en} />
-                            <span className="text-[13px] font-semibold text-slate-700">
-                              {r.label}
-                              {r.detail ? ` · ${r.detail}` : ""}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Số tiền */}
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <span className="text-[14px] font-extrabold tabular-nums text-amber-600">
-                            {money(r.amount)}
-                          </span>
-                        </td>
-
-                        {/* Trạng thái */}
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold text-emerald-600">
-                            <CheckCircle2 size={12} />
-                            {en ? "Paid" : "Đã thanh toán"}
-                          </span>
-                        </td>
-
-                        {/* Được thanh toán lúc */}
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <span className="inline-flex items-center gap-1 text-[13px] font-bold text-sky-600">
-                            <Check size={13} />
-                            {dayLabel(r.paid_at, en)}
-                          </span>
-                        </td>
-
-                        {/* Thời gian */}
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <p className="flex items-center gap-1 text-[13px] font-semibold text-slate-700">
-                            <Clock size={12} className="text-slate-400" />
-                            {ago(r.paid_at, en)}
-                          </p>
-                          <p className="mt-0.5 text-[11px] tabular-nums text-slate-400">
-                            {fmtTime(r.paid_at)}
-                          </p>
+                        {en ? c.en : c.vi}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody
+                  className={loading ? "opacity-60 transition" : "transition"}
+                >
+                  {loading && rows.length === 0 ? (
+                    Array.from({ length: 4 }).map((_, i) => (
+                      <tr
+                        key={i}
+                        className="animate-pulse border-b border-slate-100"
+                      >
+                        <td colSpan={COLS.length} className="px-4 py-4">
+                          <div className="h-4 w-2/3 rounded bg-slate-100" />
                         </td>
                       </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                    ))
+                  ) : rows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={COLS.length}
+                        className="px-4 py-8 text-center text-sm text-slate-400"
+                      >
+                        {en ? "No transactions yet" : "Chưa có giao dịch nào"}
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.map((r) => {
+                      const meta = KINDS[r.kind] || KINDS.game;
+                      return (
+                        <tr
+                          key={r.code}
+                          className="border-b border-slate-100 last:border-0"
+                        >
+                          {/* Mã GD */}
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <span className="font-mono text-[13px] font-extrabold tabular-nums tracking-tight text-amber-600">
+                              {fmtCode(r.code, r.kind)}
+                            </span>
+                          </td>
+
+                          {/* Người nhận */}
+                          <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-2.5 whitespace-nowrap">
+                              <Avatar src={r.avatar} name={r.name} />
+                              <div>
+                                <p className="text-[14px] font-bold leading-tight text-slate-900">
+                                  {r.name}
+                                </p>
+                                {r.uid != null && (
+                                  <p className="mt-0.5 text-[11px] leading-tight text-slate-400">
+                                    ID: #{r.uid}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Phương thức */}
+                          <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-2 whitespace-nowrap">
+                              <KindBadge meta={meta} en={en} />
+                              <span className="text-[13px] font-semibold text-slate-700">
+                                {r.label}
+                                {r.detail ? ` · ${r.detail}` : ""}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Số tiền */}
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <span className="text-[14px] font-extrabold tabular-nums text-amber-600">
+                              {money(r.amount)}
+                            </span>
+                          </td>
+
+                          {/* Trạng thái */}
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold text-emerald-600">
+                              <CheckCircle2 size={12} />
+                              {en ? "Paid" : "Đã thanh toán"}
+                            </span>
+                          </td>
+
+                          {/* Được thanh toán lúc */}
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <span className="inline-flex items-center gap-1 text-[13px] font-bold text-sky-600">
+                              <Check size={13} />
+                              {dayLabel(r.paid_at, en)}
+                            </span>
+                          </td>
+
+                          {/* Thời gian */}
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <p className="flex items-center gap-1 text-[13px] font-semibold text-slate-700">
+                              <Clock size={12} className="text-slate-400" />
+                              {ago(r.paid_at, en)}
+                            </p>
+                            <p className="mt-0.5 text-[11px] tabular-nums text-slate-400">
+                              {fmtTime(r.paid_at)}
+                            </p>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Bóng mờ bên phải / bên trái cho biết còn cột để vuốt */}
+            <div
+              className={`pointer-events-none absolute inset-y-px right-px w-12 rounded-r-2xl bg-gradient-to-l from-white to-transparent transition-opacity ${
+                edge.right ? "opacity-100" : "opacity-0"
+              }`}
+            />
+            <div
+              className={`pointer-events-none absolute inset-y-px left-px w-8 rounded-l-2xl bg-gradient-to-r from-white to-transparent transition-opacity ${
+                edge.left ? "opacity-100" : "opacity-0"
+              }`}
+            />
+            {edge.right && !edge.left && (
+              <span className="nx-swipe-hint pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-white shadow">
+                {en ? "Swipe" : "Vuốt"}
+                <ChevronRight size={12} />
+              </span>
+            )}
           </div>
           <p className="mt-2 text-center text-[11px] text-slate-400">
             {en ? "← Swipe sideways to see more →" : "← Vuốt ngang để xem thêm →"}
