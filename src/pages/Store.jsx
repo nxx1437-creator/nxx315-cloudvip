@@ -13,6 +13,7 @@ import { StoreHistoryPreview } from "../components/store/StoreExtras.jsx";
 import CardBanner from "../components/store/CardBanner.jsx";
 import ForYouPackages from "../components/store/ForYouPackages.jsx";
 import PaymentProof from "../components/store/PaymentProof.jsx";
+import RecentTopups from "../components/store/RecentTopups.jsx";
 import ScanAIIntroModal from "../components/store/ScanAIIntroModal.jsx";
 
 import useProfile from "../hooks/useProfile.js";
@@ -111,7 +112,10 @@ export default function Store() {
       <TopHeader />
 
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-4">
-        {/* Gói đề xuất (Game Pass trước) nằm trên cùng */}
+        {/* Dải "vừa nạp" chạy từ phải sang trái */}
+        <RecentTopups />
+
+        {/* Gói đề xuất (Game Pass trước) */}
         <ForYouPackages
           coins={profile?.coins}
           games={games}
