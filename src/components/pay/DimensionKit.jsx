@@ -24,14 +24,13 @@ export function DimensionFont() {
   return null;
 }
 
-// Dải "vừa nạp" tự hiện ở mọi trang /store/<game>, đặt dưới phần nội dung chính
-// (không nằm trên đầu). Chỉ hiện đơn hôm nay của đúng game đó.
+// Dải "vừa nạp" tự hiện ở mọi trang /store/<game>. Chỉ hiện đơn hôm nay của đúng game đó.
 function GameTopups() {
   const { pathname } = useLocation();
   const game = gameFromPath(pathname);
   if (!game) return null;
   return (
-    <div className="mx-auto -mt-2 mb-6 w-full max-w-3xl px-4">
+    <div className="mb-4">
       <RecentTopups
         key={game}
         filter={(r) => rowMatchesGame(game, r)}
@@ -42,16 +41,35 @@ function GameTopups() {
 
 export function PageShell({ children }) {
   const kids = React.Children.toArray(children);
-  // [0] = thanh đầu, [1] = nội dung chính, dải "vừa nạp" nằm ngay sau nội dung chính
+  const main = kids[1];
+
+  // Chèn dải "vừa nạp" ngay dưới tiêu đề / banner game (phần tử đầu trong <main>),
+  // để vào trang là thấy liền nhưng không nằm trên cùng.
+  let content = kids.slice(1);
+  if (main && main.type === "main") {
+    const inner = React.Children.toArray(main.props.children);
+    content = [
+      React.cloneElement(
+        main,
+        undefined,
+        inner[0],
+        <GameTopups key="game-topups" />,
+        ...inner.slice(1)
+      ),
+      ...kids.slice(2),
+    ];
+  } else {
+    content = [kids[1], <GameTopups key="game-topups" />, ...kids.slice(2)];
+  }
+
   return (
     <div
       className="min-h-screen bg-white pb-36 text-gray-900 antialiased"
       style={{ fontFamily: FONT, fontWeight: 500 }}
     >
       <DimensionFont />
-      {kids.slice(0, 2)}
-      <GameTopups />
-      {kids.slice(2)}
+      {kids[0]}
+      {content}
     </div>
   );
 }
