@@ -63,7 +63,7 @@ export function PackageStep({
   const availableCount = PACKAGES.filter((p) => !p.soldOut).length;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <Notice title="Kiểm tra kỹ UID trước khi nạp">
         Kim Cương sẽ nạp vào UID đã xác nhận. Sai UID không hoàn tiền.
       </Notice>
@@ -74,7 +74,7 @@ export function PackageStep({
         sub={`${availableCount} gói khả dụng`}
       />
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {PACKAGES.map((pkg) => (
           <PackageCard
             key={pkg.id}
@@ -85,7 +85,7 @@ export function PackageStep({
         ))}
       </div>
 
-      <div className="pt-1">
+      <div className="pt-2">
         <TermsPanel>
           <TermsCheckbox
             checked={agreedTerms}
@@ -97,13 +97,13 @@ export function PackageStep({
         <PillButton
           onClick={onContinue}
           disabled={!selectedPackage || selectedPackage.soldOut || !agreedTerms}
-          className="mt-3 w-full"
+          className="mt-4 h-14 w-full"
         >
           Tiếp tục
-          <ChevronRight size={16} />
+          <ChevronRight size={18} />
         </PillButton>
         {!selectedPackage && (
-          <p className="mt-2 text-center text-[12px] text-gray-500">
+          <p className="mt-3 text-center text-[13px] text-gray-500">
             Chọn một gói để tiếp tục
           </p>
         )}
@@ -123,48 +123,52 @@ function PackageCard({ pkg, active, onSelect }) {
       onClick={() => {
         if (!soldOut) onSelect(pkg);
       }}
-      className={`relative overflow-hidden rounded-xl border px-2 py-2.5 text-center transition-colors ${
+      className={`relative overflow-hidden rounded-[24px] border p-3.5 text-left transition-all duration-200 ${
         soldOut
           ? "cursor-not-allowed border-gray-200 bg-gray-50"
           : active
-          ? "border-gray-900 bg-white ring-1 ring-gray-900"
-          : "border-gray-200 bg-white hover:border-gray-300"
+          ? "border-gray-900 bg-white shadow-md ring-1 ring-gray-900"
+          : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
       }`}
     >
       {soldOut && (
-        <span className="absolute right-1.5 top-1.5 z-10 rounded bg-gray-900 px-1.5 py-px text-[10px] text-white">
+        <span className="absolute right-3 top-3 z-10 rounded-full bg-gray-900 px-2 py-0.5 text-[11px] font-medium text-white">
           Hết hàng
         </span>
       )}
 
       {active && !soldOut && (
         <CheckCircle2
-          size={16}
-          className="absolute right-1.5 top-1.5 z-10 text-gray-900"
+          size={20}
+          className="absolute right-3 top-3 text-gray-900"
           fill="#111827"
           stroke="white"
         />
       )}
 
       <div className={soldOut ? "opacity-40 grayscale" : ""}>
-        <div className="mx-auto mb-2 aspect-[16/10] w-full overflow-hidden rounded-lg bg-gray-100">
+        <div className="mx-auto mb-3 aspect-square w-full max-w-[84px] overflow-hidden rounded-[16px] bg-gray-100">
           <img
             src={pkg.image}
             alt={`${pkg.diamond} Kim Cương`}
-            className="h-full w-full scale-150 object-cover"
+            className="h-full w-full object-cover"
             onError={(e) => {
               e.currentTarget.style.opacity = "0.3";
             }}
           />
         </div>
 
-        <p className="text-[17px] font-semibold leading-none text-gray-900">
-          {pkg.diamond.toLocaleString("vi-VN")}
-        </p>
-        <p className="mt-0.5 text-[11px] text-gray-500">Kim Cương</p>
-        <p className="mt-1.5 text-[13px] font-semibold text-gray-900">
-          {formatPrice(pkg.amount)}
-        </p>
+        <div className="text-center">
+          <p className="text-[22px] font-semibold leading-none tracking-[-0.035em] text-gray-900">
+            {pkg.diamond.toLocaleString("vi-VN")}
+          </p>
+          <p className="mt-1 text-[13px] text-gray-500">
+            Kim Cương
+          </p>
+          <div className="mt-3 border-t border-gray-100 pt-3 text-[15px] font-semibold text-gray-900">
+            {formatPrice(pkg.amount)}
+          </div>
+        </div>
       </div>
     </button>
   );
@@ -185,12 +189,12 @@ export function PaymentStep({
 }) {
   if (!order) {
     return (
-      <Panel className="mx-auto max-w-2xl p-6 text-center">
-        <XCircle className="mx-auto mb-3 text-red-500" size={36} />
-        <h2 className="text-[18px] font-semibold text-gray-900">
+      <Panel className="mx-auto max-w-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+        <XCircle className="mx-auto mb-3 text-red-500" size={40} />
+        <h2 className="text-[20px] font-semibold tracking-[-0.035em] text-gray-900">
           Không tìm thấy đơn hàng
         </h2>
-        <div className="mx-auto mt-4 max-w-[200px]">
+        <div className="mx-auto mt-5 max-w-[200px]">
           <PillButton onClick={onBack}>Quay lại</PillButton>
         </div>
       </Panel>
@@ -200,30 +204,32 @@ export function PaymentStep({
   const diamond = selectedPackage?.diamond ?? order.ff_diamond;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-3">
+    <div className="mx-auto max-w-2xl space-y-4">
       <SectionHeader
         icon={Wallet}
         title="Thanh toán"
         sub="Thanh toán bằng Coin trong ví"
       />
-
-      <CoinPayPanel
-        amount={order.amount}
-        orderCode={order.order_code}
-        rows={[
-          {
-            label: "Gói",
-            value: `${Number(diamond || 0).toLocaleString("vi-VN")} Kim Cương`,
-          },
-          { label: "UID", value: order.ff_uid || uid },
-        ]}
-        balance={profile?.coins}
-        loading={loadingProfile}
-        paying={paying}
-        onPay={onCoinPayment}
-        onBack={onBack}
-        onEarn={onEarn}
-      />
+      
+      <div className="overflow-hidden rounded-[24px] border border-gray-200 bg-white shadow-sm">
+        <CoinPayPanel
+          amount={order.amount}
+          orderCode={order.order_code}
+          rows={[
+            {
+              label: "Gói",
+              value: `${Number(diamond || 0).toLocaleString("vi-VN")} Kim Cương`,
+            },
+            { label: "UID", value: order.ff_uid || uid },
+          ]}
+          balance={profile?.coins}
+          loading={loadingProfile}
+          paying={paying}
+          onPay={onCoinPayment}
+          onBack={onBack}
+          onEarn={onEarn}
+        />
+      </div>
     </div>
   );
 }
