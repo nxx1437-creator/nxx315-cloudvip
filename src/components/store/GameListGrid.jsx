@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { getImageUrl } from "../../lib/storeData.js";
 
-// Danh sách game dạng lưới gọn 3 cột có logo: logo nhỏ + tên game.
+// Danh sách game dạng lưới 3 cột: logo + tên game, nền xám rất nhạt, không viền cho sạch mắt.
 const SUB = {
   "/store/roblox": "Robux · Game Pass",
   "/store/play-together": "Thỏi Vàng",
@@ -27,18 +27,18 @@ function Logo({ game }) {
   if (!bad && game.logo) {
     return (
       <img
-        src={getImageUrl(game.logo, 120)}
+        src={getImageUrl(game.logo, 160)}
         alt={game.name}
         loading="lazy"
         decoding="async"
         onError={() => setBad(true)}
-        className="h-11 w-11 rounded-xl border border-slate-200 object-cover"
+        className="h-14 w-14 rounded-2xl object-cover"
       />
     );
   }
   return (
     <div
-      className="flex h-11 w-11 items-center justify-center rounded-xl text-[16px] font-bold text-white"
+      className="flex h-14 w-14 items-center justify-center rounded-2xl text-[18px] font-bold text-white"
       style={{ background: fb.bg }}
     >
       {fb.text}
@@ -48,22 +48,22 @@ function Logo({ game }) {
 
 export default function GameListGrid({ games, onSelect }) {
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 gap-2.5">
       {games.map((g) => (
         <button
           key={g.id ?? g.path}
           type="button"
           title={SUB[g.path] || "Nạp game"}
           onClick={() => onSelect(g)}
-          className="relative flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-2.5 text-center transition active:scale-[0.98]"
+          className="relative flex flex-col items-center gap-2 rounded-2xl bg-slate-50 px-2 py-3 text-center transition active:scale-[0.97] active:bg-slate-100"
         >
           {g.hot && (
-            <span className="absolute right-1 top-1 rounded bg-orange-500 px-1 py-px text-[8px] font-bold text-white">
+            <span className="absolute right-1.5 top-1.5 rounded-md bg-orange-500 px-1.5 py-px text-[9px] font-bold text-white">
               Hot
             </span>
           )}
           <Logo game={g} />
-          <p className="line-clamp-2 min-h-[2rem] text-[12px] font-semibold leading-4 text-slate-800">
+          <p className="line-clamp-2 min-h-[2rem] text-[12.5px] font-semibold leading-4 text-slate-800">
             {g.name}
           </p>
         </button>
