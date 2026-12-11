@@ -8,7 +8,9 @@ import { useI18n } from "../../i18n/index.js";
 // tiết kiệm pin / tắt hiệu ứng làm chữ đứng im.
 const CSS = `
 @keyframes nx-ticker{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes nx-ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}
 .nx-ticker{animation:nx-ticker var(--dur,40s) linear infinite;will-change:transform}
+.nx-ping{animation:nx-ping 1.6s ease-out infinite}
 .nx-ticker-wrap:hover .nx-ticker{animation-play-state:paused}
 `;
 
@@ -42,12 +44,12 @@ function MiniAvatar({ src, name }) {
         loading="lazy"
         decoding="async"
         onError={() => setBad(true)}
-        className="h-4 w-4 shrink-0 rounded-full object-cover"
+        className="h-6 w-6 shrink-0 rounded-full object-cover"
       />
     );
   }
   return (
-    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[9px] font-bold text-slate-600">
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-extrabold text-emerald-700">
       {initial}
     </span>
   );
@@ -56,11 +58,11 @@ function MiniAvatar({ src, name }) {
 function Item({ r, en }) {
   const what = [r.detail, r.label].filter(Boolean).join(" · ");
   return (
-    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] text-slate-500">
+    <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[13px] text-slate-600">
       <MiniAvatar src={r.avatar} name={r.name} />
-      <span className="font-semibold text-slate-800">{r.name}</span>
-      <span>{en ? "topped up" : "vừa nạp"}</span>
-      <span className="font-semibold text-slate-800">{what}</span>
+      <b className="font-extrabold text-slate-900">{r.name}</b>
+      <span>{en ? "just topped up" : "vừa nạp"}</span>
+      <b className="font-extrabold text-emerald-700">{what}</b>
       <span className="text-slate-400">· {ago(r.paid_at, en)}</span>
     </span>
   );
@@ -112,15 +114,18 @@ export default function RecentTopups({ filter }) {
   const dur = Math.max(30, base.length * 5);
 
   return (
-    <div className="nx-ticker-wrap mt-4 flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+    <div className="nx-ticker-wrap mt-4 flex items-center overflow-hidden rounded-full border border-emerald-200 bg-emerald-50">
       <style>{CSS}</style>
-      <span className="z-10 flex shrink-0 items-center gap-1.5 border-r border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[12px] font-semibold text-emerald-700">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      <span className="z-10 flex shrink-0 items-center gap-2 rounded-full bg-emerald-600 py-2.5 pl-3.5 pr-3.5 text-[11px] font-extrabold uppercase tracking-wide text-white">
+        <span className="relative flex h-2 w-2">
+          <span className="nx-ping absolute inline-flex h-full w-full rounded-full bg-white" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+        </span>
         {en ? "Live" : "Vừa nạp"}
       </span>
       <div className="min-w-0 flex-1 overflow-hidden">
         <div
-          className="nx-ticker flex w-max items-center gap-6 pl-3 pr-6"
+          className="nx-ticker flex w-max items-center gap-8 pl-4 pr-8"
           style={{ "--dur": `${dur}s` }}
         >
           {loop.map((r, i) => (
