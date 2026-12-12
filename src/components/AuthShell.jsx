@@ -142,7 +142,7 @@ export default function AuthShell({ mode, title, subtitle, footer, children }) {
     </>
   );
 
-  // logo thương hiệu NXX315STUDIO (không có dấu chấm)
+  // logo thương hiệu NXX315 STUDIO (không có dấu chấm, có khoảng cách nhỏ giữa hai phần)
   const logo = (extra = "") => (
     <Link to="/" className={"au-logo " + extra} aria-label="NXX315 Studio">
       <img className="au-star" src={LOGO_STAR} alt="" aria-hidden="true" />
@@ -155,6 +155,7 @@ export default function AuthShell({ mode, title, subtitle, footer, children }) {
             fontWeight: 800,
             letterSpacing: "inherit",
             color: "inherit",
+            marginLeft: "0.28em",
           }}
         >
           STUDIO
