@@ -166,31 +166,34 @@ export default function AuthShell({ mode, title, subtitle, footer, children }) {
 
   const css = <style>{AUTH_CSS + AUTH_CSS_V2}</style>;
 
-  /* ========== ĐĂNG KÝ: thẻ đặt giữa trang ========== */
+  /* ========== ĐĂNG KÝ: kiểu GitHub ========== */
   if (mode === "register") {
-    const { mascot } = AUTH_IMAGES;
+    const { heroBg, mascot } = AUTH_IMAGES;
     return (
-      <div className="au au-rg" data-theme={theme}>
+      <div className="au au-gh" data-theme={theme}>
         {css}
         <div className="au-top au-top-abs">{topBar}</div>
 
-        <main className="au-rg-main">
-          <div className="au-rg-card">
-            <div className="au-rg-head">
-              {mascot ? (
-                <div className="au-rg-mascot" onContextMenu={noMenu}>
-                  <img className="au-img" src={mascot} alt="" draggable={false} />
-                </div>
-              ) : null}
-              <div className="au-rg-logowrap">{logo()}</div>
-              <h1 className="au-rg-h1">{title}</h1>
-              {subtitle ? <p className="au-rg-sub">{subtitle}</p> : null}
-            </div>
-
-            <div className="au-body">{children}</div>
-
-            {footer ? <div className="au-rg-foot">{footer}</div> : null}
+        <header className="au-hero" onContextMenu={noMenu}>
+          {heroBg ? (
+            <img className="au-img au-hero-bg" src={heroBg} alt="" draggable={false} />
+          ) : null}
+          <div className="au-hero-in">
+            {footer ? <div className="au-hero-row">{footer}</div> : null}
+            <h1 className="au-hero-h1">{title}</h1>
+            {subtitle ? <p className="au-hero-sub">{subtitle}</p> : null}
           </div>
+        </header>
+
+        {mascot ? (
+          <div className="au-mascot" onContextMenu={noMenu}>
+            <img className="au-img" src={mascot} alt="" draggable={false} />
+          </div>
+        ) : null}
+
+        <main className={"au-gh-main" + (mascot ? " has-m" : "")}>
+          <div style={{ marginBottom: 18 }}>{logo()}</div>
+          <div className="au-body">{children}</div>
         </main>
       </div>
     );
