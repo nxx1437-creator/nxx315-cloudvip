@@ -42,7 +42,7 @@ export const AUTH_CSS_V2 = `
 .au-hero-h1{margin-top:18px;font-weight:700;font-size:clamp(26px,7.5vw,32px);line-height:1.2;letter-spacing:-.02em}
 .au-hero-sub{margin-top:12px;font-size:16px;line-height:1.5;color:#e6edf3}
 .au-mascot{position:relative;z-index:2;height:0;display:flex;justify-content:center}
-.au-mascot .au-img{height:96px;width:auto;transform:translateY(-48px);filter:drop-shadow(0 10px 16px rgba(60,40,160,.35))}
+.au-mascot .au-img{height:96px;width:auto;transform:translateY(-48px);filter:drop-shadow(0 5px 8px rgba(60,40,160,.16))}
 .au-gh-main{max-width:480px;margin:0 auto;padding:28px 24px 48px}
 .au-gh-main.has-m{padding-top:68px}
 .au-gh-h2{font-weight:700;font-size:26px;letter-spacing:-.02em;margin-bottom:24px}
