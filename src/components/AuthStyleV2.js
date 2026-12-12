@@ -35,16 +35,16 @@ export const AUTH_CSS_V2 = `
    radial-gradient(1px 1px at 8% 60%,rgba(255,255,255,.5),transparent),
    linear-gradient(180deg,#000 0%,#000 50%,#2b1d73 100%)}
 .au-hero-bg{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
-.au-hero-in{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:68px 24px 72px}
+.au-hero-in{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:68px 24px 88px}
 .au-hero-row{font-size:15px;color:#e6edf3}
 .au-hero .au-link{color:#fff;text-decoration:underline;text-decoration-color:#fff}
 .au-hero-row .au-link::after{content:" \\2192"}
 .au-hero-h1{margin-top:18px;font-weight:700;font-size:clamp(26px,7.5vw,32px);line-height:1.2;letter-spacing:-.02em}
 .au-hero-sub{margin-top:12px;font-size:16px;line-height:1.5;color:#e6edf3}
 .au-mascot{position:relative;z-index:2;height:0;display:flex;justify-content:center}
-.au-mascot .au-img{height:96px;width:auto;transform:translateY(-48px);filter:drop-shadow(0 5px 8px rgba(60,40,160,.16))}
+.au-mascot .au-img{height:136px;width:auto;transform:translateY(-68px);filter:drop-shadow(0 5px 8px rgba(60,40,160,.16))}
 .au-gh-main{max-width:480px;margin:0 auto;padding:28px 24px 48px}
-.au-gh-main.has-m{padding-top:68px}
+.au-gh-main.has-m{padding-top:88px}
 .au-gh-h2{font-weight:700;font-size:26px;letter-spacing:-.02em;margin-bottom:24px}
 
 /* ===== ĐĂNG NHẬP (kiểu Supabase) ===== */
