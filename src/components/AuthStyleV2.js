@@ -23,12 +23,17 @@ export const AUTH_CSS_V2 = `
 /* ===== ĐĂNG KÝ (kiểu GitHub) ===== */
 .au-hero{position:relative;overflow:hidden;color:#fff;
   background:
+   radial-gradient(ellipse 80% 120px at 50% 100%,rgba(150,100,255,.75),rgba(99,60,220,.3) 55%,transparent 78%),
    radial-gradient(1.5px 1.5px at 12% 22%,rgba(255,255,255,.8),transparent),
    radial-gradient(1px 1px at 78% 18%,rgba(255,255,255,.7),transparent),
    radial-gradient(1.5px 1.5px at 60% 55%,rgba(255,255,255,.6),transparent),
    radial-gradient(1px 1px at 30% 70%,rgba(255,255,255,.6),transparent),
    radial-gradient(1px 1px at 90% 62%,rgba(255,255,255,.6),transparent),
-   linear-gradient(180deg,#000 0%,#000 55%,#2b1d73 100%)}
+   radial-gradient(1px 1px at 45% 38%,rgba(255,255,255,.7),transparent),
+   radial-gradient(1.5px 1.5px at 20% 86%,rgba(255,255,255,.7),transparent),
+   radial-gradient(1px 1px at 72% 84%,rgba(255,255,255,.8),transparent),
+   radial-gradient(1px 1px at 8% 60%,rgba(255,255,255,.5),transparent),
+   linear-gradient(180deg,#000 0%,#000 50%,#2b1d73 100%)}
 .au-hero-bg{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
 .au-hero-in{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:68px 24px 72px}
 .au-hero-row{font-size:15px;color:#e6edf3}
@@ -37,7 +42,7 @@ export const AUTH_CSS_V2 = `
 .au-hero-h1{margin-top:18px;font-weight:700;font-size:clamp(26px,7.5vw,32px);line-height:1.2;letter-spacing:-.02em}
 .au-hero-sub{margin-top:12px;font-size:16px;line-height:1.5;color:#e6edf3}
 .au-mascot{position:relative;z-index:2;height:0;display:flex;justify-content:center}
-.au-mascot .au-img{height:96px;width:auto;transform:translateY(-48px)}
+.au-mascot .au-img{height:96px;width:auto;transform:translateY(-48px);filter:drop-shadow(0 10px 16px rgba(60,40,160,.35))}
 .au-gh-main{max-width:480px;margin:0 auto;padding:28px 24px 48px}
 .au-gh-main.has-m{padding-top:68px}
 .au-gh-h2{font-weight:700;font-size:26px;letter-spacing:-.02em;margin-bottom:24px}
