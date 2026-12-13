@@ -7,9 +7,13 @@ export default function useSession() {
   const [needsTermsAcceptance, setNeedsTermsAcceptance] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  console.log('useSession init'); // 👈 Thêm dòng này
 useEffect(() => {
     let alive = true;
+
+    // Chốt chặn: sau 8 giây vẫn chưa xong (WebView TikTok/Zalo treo, mạng chặn...) thì thoát trạng thái đang tải
+    const failSafe = setTimeout(() => {
+      if (alive) setLoading(false);
+    }, 8000);
 
     supabase.auth
       .getSession()
@@ -43,20 +47,18 @@ useEffect(() => {
 
     return () => {
       alive = false;
+      clearTimeout(failSafe);
       subscription.unsubscribe();
     };
   }, []);
 
   const checkProfile = async (userId) => {
-    console.log('checkProfile:', userId); // 👈 Thêm dòng này
     try {
       const { data, error } = await supabase
         .from('profiles')
         .select('terms_accepted_at, terms_version, is_admin')
         .eq('id', userId)
         .single();
-
-      console.log('Profile data:', data, error); // 👈 Thêm dòng này
 
       if (error) throw error;
 
