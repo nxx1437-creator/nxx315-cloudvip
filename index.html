@@ -53,7 +53,7 @@
       html.dark, html.dark body { background-color: #0b1120; color-scheme: dark; }
 
       /* =====================================================
-         MÀN HÌNH CHỜ: viền ngôi sao 4 cánh, dải màu chạy quanh viền
+         MÀN HÌNH CHỜ (tối giản): ngôi sao nhỏ nhấp nhẹ + thanh chạy mảnh
          ===================================================== */
       #initial-loader {
         position: fixed;
@@ -63,45 +63,76 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 18px;
+        gap: 22px;
         padding: 24px;
         text-align: center;
-        background: #ffffff;
+        background: #fafafa;
+        color: #10b981;
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        transition: opacity 0.5s ease;
+        transition: opacity 0.4s ease;
       }
-      html.dark #initial-loader { background: #0b1120; }
+      html.dark #initial-loader { background: #0b1120; color: #34d399; }
       #initial-loader.hide { opacity: 0; pointer-events: none; }
 
-      .ld-star { width: 96px; height: 96px; overflow: visible; }
-      .ld-star path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-      .ld-star .main { stroke-width: 3.4; }
-      .ld-star .glow { stroke-width: 6; opacity: 0.45; }
+      .ld-star {
+        width: 44px;
+        height: 44px;
+        animation: ld-pulse 1.6s ease-in-out infinite;
+      }
+      .ld-star path {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 4;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      @keyframes ld-pulse {
+        0%, 100% { opacity: 0.45; transform: scale(0.94); }
+        50%      { opacity: 1;    transform: scale(1); }
+      }
 
-      .ld-logo { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; color: #0f172a; }
-      .ld-logo .b { color: #1e6fd9; }
-      html.dark .ld-logo { color: #f1f5f9; }
-      html.dark .ld-logo .b { color: #34d399; }
-
-      .ld-hint { margin: 0; font-size: 13px; color: #64748b; }
-      html.dark .ld-hint { color: #94a3b8; }
+      .ld-bar {
+        position: relative;
+        width: 120px;
+        height: 2px;
+        border-radius: 2px;
+        background: rgba(15, 23, 42, 0.08);
+        overflow: hidden;
+      }
+      html.dark .ld-bar { background: rgba(255, 255, 255, 0.1); }
+      .ld-bar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 40%;
+        border-radius: 2px;
+        background: currentColor;
+        animation: ld-slide 1.2s ease-in-out infinite;
+      }
+      @keyframes ld-slide {
+        0%   { transform: translateX(-100%); }
+        100% { transform: translateX(300%); }
+      }
 
       /* Dòng hỗ trợ: chỉ hiện khi tải lâu */
       .ld-help {
         margin: 0;
-        max-width: 320px;
-        font-size: 13.5px;
+        max-width: 300px;
+        font-size: 13px;
         line-height: 1.55;
-        color: #475569;
+        color: #64748b;
         opacity: 0;
         transform: translateY(6px);
         transition: opacity 0.5s ease, transform 0.5s ease;
         pointer-events: none;
       }
-      .ld-help a { color: #1e6fd9; font-weight: 600; text-decoration: none; }
-      html.dark .ld-help { color: #cbd5e1; }
-      html.dark .ld-help a { color: #34d399; }
+      .ld-help a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+      html.dark .ld-help { color: #94a3b8; }
       #initial-loader.slow .ld-help { opacity: 1; transform: none; pointer-events: auto; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ld-star { animation: none; }
+      }
     </style>
     
     <!-- ===== Structured Data (JSON-LD) — ORGANIZATION ===== -->
@@ -138,25 +169,9 @@
 
     <div id="initial-loader">
       <svg class="ld-star" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id="ldg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="60" spreadMethod="repeat">
-            <stop offset="0" stop-color="#22d3ee" />
-            <stop offset="0.25" stop-color="#6366f1" />
-            <stop offset="0.5" stop-color="#ec4899" />
-            <stop offset="0.75" stop-color="#f59e0b" />
-            <stop offset="1" stop-color="#22d3ee" />
-            <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="60 60" dur="2.2s" repeatCount="indefinite" />
-          </linearGradient>
-          <filter id="ldb" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="2.4" />
-          </filter>
-        </defs>
-        <path class="glow" stroke="url(#ldg)" filter="url(#ldb)" d="M50 6 C54 34 66 46 94 50 C66 54 54 66 50 94 C46 66 34 54 6 50 C34 46 46 34 50 6 Z" />
-        <path class="main" stroke="url(#ldg)" d="M50 6 C54 34 66 46 94 50 C66 54 54 66 50 94 C46 66 34 54 6 50 C34 46 46 34 50 6 Z" />
+        <path d="M50 6 C54 34 66 46 94 50 C66 54 54 66 50 94 C46 66 34 54 6 50 C34 46 46 34 50 6 Z" />
       </svg>
-
-      <div class="ld-logo">NXX315 <span class="b">Studio</span></div>
-      <p class="ld-hint">Đang tải...</p>
+      <div class="ld-bar"></div>
       <p class="ld-help">Bạn đang gặp sự cố? Liên hệ <a href="mailto:support@nxx315.com">support@nxx315.com</a> để được hỗ trợ</p>
     </div>
 
