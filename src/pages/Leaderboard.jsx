@@ -6,6 +6,7 @@
 // - CHỈ TIÊU: sửa số ở hằng số TARGETS bên dưới (theo chế độ + khung thời gian). "Tất cả thời gian" không có chỉ tiêu.
 // - PHẦN THƯỞNG đua top tuần: sửa số ở hằng số PRIZES. Chỉ hiện ở bảng Tổng Coin, khung "Tuần này" (kèm đồng hồ đếm ngược
 //   đến 0h thứ Hai giờ Việt Nam). Hạng nào đạt chỉ tiêu mới được nhận thưởng, chưa đạt thì không có (không dồn xuống hạng dưới).
+//   Đang TẮT (PRIZE_RACE_ON = false) vì tuần này chưa có đợt đua top; đổi thành true khi mở đợt mới.
 // - LbAvatar vẫn được export cho PublicProfile.jsx / ProfileCard.jsx dùng (thêm userId => hiện khung avatar đã mua)
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -40,7 +41,9 @@ const targetOf = (mode, period) => TARGETS[mode]?.[period] || 0;
 // PHẦN THƯỞNG đua top tuần (đơn vị: xu). Chỉ hiện ở bảng Tổng Coin, khung "Tuần này"
 // Đã giảm 30% (trước đây: 25000 / 15000 / 10000)
 const PRIZES = { 1: 17500, 2: 10500, 3: 7000 };
-const hasPrize = (mode, period) => mode === "coins" && period === "week";
+// Công tắc: false = ẩn khung "Phần thưởng đua top tuần" + dòng thưởng ở thẻ top 3 (chưa có đợt đua mới); true = hiện lại
+const PRIZE_RACE_ON = false;
+const hasPrize = (mode, period) => PRIZE_RACE_ON && mode === "coins" && period === "week";
 
 const POLL_MS = 10000;
 const TOP_N = 10;
@@ -469,7 +472,7 @@ export default function Leaderboard() {
           </div>
         </Card>
 
-        {/* Phần thưởng đua top tuần (chỉ bảng Tổng Coin, khung "Tuần này") */}
+        {/* Phần thưởng đua top tuần (chỉ bảng Tổng Coin, khung "Tuần này"; đang tắt bằng PRIZE_RACE_ON) */}
         {prizeOn && <PrizeBanner target={target} />}
 
         {loading ? (
@@ -641,11 +644,13 @@ export default function Leaderboard() {
                 ],
                 [
                   "Chỉ tiêu và thưởng:",
-                  ` Mỗi khung thời gian (trừ Tất cả thời gian) có một mức tối thiểu. Người chơi đạt mức này sẽ có nhãn Đạt chỉ tiêu; thanh tiến độ trong thẻ "Top hiện tại của bạn" cho biết bạn còn thiếu bao nhiêu. Ở bảng Tổng Coin tuần này, Top 1 / 2 / 3 đạt chỉ tiêu ${fmt(
-                    TARGETS.coins.week
-                  )} xu sẽ nhận thưởng ${fmt(PRIZES[1])} / ${fmt(PRIZES[2])} / ${fmt(
-                    PRIZES[3]
-                  )} xu; hạng nào chưa đạt chỉ tiêu thì không có thưởng.`,
+                  PRIZE_RACE_ON
+                    ? ` Mỗi khung thời gian (trừ Tất cả thời gian) có một mức tối thiểu. Người chơi đạt mức này sẽ có nhãn Đạt chỉ tiêu; thanh tiến độ trong thẻ "Top hiện tại của bạn" cho biết bạn còn thiếu bao nhiêu. Ở bảng Tổng Coin tuần này, Top 1 / 2 / 3 đạt chỉ tiêu ${fmt(
+                        TARGETS.coins.week
+                      )} xu sẽ nhận thưởng ${fmt(PRIZES[1])} / ${fmt(PRIZES[2])} / ${fmt(
+                        PRIZES[3]
+                      )} xu; hạng nào chưa đạt chỉ tiêu thì không có thưởng.`
+                    : ` Mỗi khung thời gian (trừ Tất cả thời gian) có một mức tối thiểu. Người chơi đạt mức này sẽ có nhãn Đạt chỉ tiêu; thanh tiến độ trong thẻ "Top hiện tại của bạn" cho biết bạn còn thiếu bao nhiêu.`,
                 ],
                 [
                   "Xem trang cá nhân:",
