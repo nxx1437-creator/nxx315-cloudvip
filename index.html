@@ -53,8 +53,8 @@
       html.dark, html.dark body { background-color: #0b1120; color-scheme: dark; }
 
       /* =====================================================
-         MÀN HÌNH CHỜ (tối giản): ngôi sao thon, một vệt sáng
-         gradient tím-hồng có đuôi mờ dần chạy vòng quanh viền
+         MÀN HÌNH CHỜ (tối giản): ngôi sao được vẽ ra từng nét
+         (gradient tím-hồng) rồi xóa dần, lặp lại liên tục
          ===================================================== */
       #initial-loader {
         position: fixed;
@@ -77,24 +77,25 @@
         height: 150px;
         overflow: visible;
       }
-      /* 3 lớp chồng nhau, cùng đầu: lớp dài mờ nhất = đuôi, lớp ngắn đậm nhất = đầu */
-      .ld-star .r {
+      .ld-star .runner {
         fill: none;
         stroke: url(#ld-grad);
+        stroke-width: 2.4;
         stroke-linejoin: round;
         stroke-linecap: round;
-        animation: ld-run 1.8s linear infinite;
+        stroke-dasharray: 100 100;
+        stroke-dashoffset: 100;
+        animation: ld-draw 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
       }
-      .ld-star .r1 { stroke-width: 1.6; stroke-dasharray: 34 66; --s: 0;  opacity: 0.25; }
-      .ld-star .r2 { stroke-width: 2;   stroke-dasharray: 22 78; --s: 12; opacity: 0.55; }
-      .ld-star .r3 { stroke-width: 2.6; stroke-dasharray: 10 90; --s: 24; }
       .ld-s1 { stop-color: #8b5cf6; }
       .ld-s2 { stop-color: #ec4899; }
       html.dark .ld-s1 { stop-color: #a78bfa; }
       html.dark .ld-s2 { stop-color: #f472b6; }
-      @keyframes ld-run {
-        from { stroke-dashoffset: calc(var(--s) * -1); }
-        to   { stroke-dashoffset: calc(var(--s) * -1 - 100); }
+      /* 0-50%: vẽ ra cả ngôi sao | 50-100%: xóa dần theo cùng chiều */
+      @keyframes ld-draw {
+        0%   { stroke-dashoffset: 100; }
+        50%  { stroke-dashoffset: 0; }
+        100% { stroke-dashoffset: -100; }
       }
 
       /* Dòng hỗ trợ: chỉ hiện khi tải lâu (đặt cố định ở dưới để không làm lệch ngôi sao) */
@@ -118,7 +119,7 @@
       #initial-loader.slow .ld-help { opacity: 1; transform: none; pointer-events: auto; }
 
       @media (prefers-reduced-motion: reduce) {
-        .ld-star .r { animation-duration: 4s; }
+        .ld-star .runner { animation-duration: 5s; }
       }
     </style>
     
@@ -161,11 +162,8 @@
             <stop class="ld-s1" offset="0" />
             <stop class="ld-s2" offset="1" />
           </linearGradient>
-          <path id="ld-path" pathLength="100" d="M48.99 8.35Q50.00 5.00 51.01 8.35L59.42 36.33Q59.99 38.25 61.99 38.20L91.20 37.55Q94.70 37.48 91.82 39.47L67.81 56.11Q66.17 57.25 66.83 59.14L76.47 86.72Q77.63 90.02 74.84 87.90L51.59 70.21Q50.00 69.00 48.41 70.21L25.16 87.90Q22.37 90.02 23.53 86.72L33.17 59.14Q33.83 57.25 32.19 56.11L8.18 39.47Q5.30 37.48 8.80 37.55L38.01 38.20Q40.01 38.25 40.58 36.33Z" />
         </defs>
-        <use href="#ld-path" class="r r1" />
-        <use href="#ld-path" class="r r2" />
-        <use href="#ld-path" class="r r3" />
+        <path class="runner" pathLength="100" d="M48.99 8.35Q50.00 5.00 51.01 8.35L59.42 36.33Q59.99 38.25 61.99 38.20L91.20 37.55Q94.70 37.48 91.82 39.47L67.81 56.11Q66.17 57.25 66.83 59.14L76.47 86.72Q77.63 90.02 74.84 87.90L51.59 70.21Q50.00 69.00 48.41 70.21L25.16 87.90Q22.37 90.02 23.53 86.72L33.17 59.14Q33.83 57.25 32.19 56.11L8.18 39.47Q5.30 37.48 8.80 37.55L38.01 38.20Q40.01 38.25 40.58 36.33Z" />
       </svg>
       <p class="ld-help">Bạn đang gặp sự cố? Liên hệ <a href="mailto:support@nxx315.com">support@nxx315.com</a> để được hỗ trợ</p>
     </div>
