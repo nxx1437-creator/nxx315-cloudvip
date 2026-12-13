@@ -323,6 +323,19 @@
         word-break: break-word;
       }
       .ld-err:empty { display: none; }
+      /* Gợi ý mở bằng trình duyệt khi đang ở trong TikTok / Zalo / Facebook... */
+      .ld-inapp {
+        margin: 0;
+        padding: 9px 12px;
+        font-size: 13px;
+        line-height: 1.5;
+        font-weight: 700;
+        color: #0b2b4a;
+        background: rgba(255,255,255,0.8);
+        border: 1px solid rgba(255,255,255,0.95);
+        border-radius: 14px;
+        box-shadow: 0 6px 16px rgba(12,60,110,0.15);
+      }
 
       /* =====================================================
          MÀN HÌNH CHỜ — GIAO DIỆN ĐEN
@@ -379,6 +392,12 @@
       }
       html.dark .ld-help { color: #cbd5e1; text-shadow: none; }
       html.dark .ld-err { color: #94a3b8; }
+      html.dark .ld-inapp {
+        color: #e2e8f0;
+        background: rgba(18,26,43,0.88);
+        border: 1px solid rgba(255,255,255,0.15);
+        box-shadow: none;
+      }
 
       /* =====================================================
          REDUCED MOTION — Cách 1
@@ -456,6 +475,7 @@
       <p class="loader-hint">Đang tải...</p>
 
       <div class="ld-foot">
+        <p class="ld-inapp" id="ld-inapp" hidden></p>
         <p class="ld-help">Bạn đang gặp sự cố? Liên hệ <a href="mailto:support@nxx315.com">support@nxx315.com</a> để được hỗ trợ</p>
         <p class="ld-err" id="ld-err"></p>
       </div>
@@ -478,6 +498,28 @@
             loader.style.display = "none";
           }, 500);
         }
+
+        // Nhận biết trình duyệt tích hợp trong app (TikTok, Zalo, Facebook, Messenger, Instagram...)
+        // Các trình duyệt này hay giữ cache cũ / tải file JS không ổn định, nên gợi ý mở bằng Chrome/Safari
+        function detectInApp() {
+          var ua = navigator.userAgent || "";
+          if (/musical_ly|BytedanceWebview|TikTok|trill/i.test(ua)) return "TikTok";
+          if (/Zalo/i.test(ua)) return "Zalo";
+          if (/Messenger|FBAN\/Orca/i.test(ua)) return "Messenger";
+          if (/FBAN|FBAV|FB_IAB/i.test(ua)) return "Facebook";
+          if (/Instagram/i.test(ua)) return "Instagram";
+          if (/Line\//i.test(ua)) return "LINE";
+          return "";
+        }
+        try {
+          var appName = detectInApp();
+          var inappEl = document.getElementById("ld-inapp");
+          if (appName && inappEl) {
+            inappEl.textContent =
+              "Bạn đang mở trong " + appName + ". Bấm dấu ⋯ (3 chấm) → \u201CMở bằng trình duyệt\u201D để vào web ổn định hơn.";
+            inappEl.hidden = false;
+          }
+        } catch (e) {}
 
         // Hiện lý do lỗi (nếu có) ngay trên màn hình chờ để người dùng chụp gửi hỗ trợ
         window.__ldShowErr = function () {
@@ -550,7 +592,7 @@
           observer.observe(rootEl, { childList: true, subtree: true });
         }
 
-        // Tải lâu (6 giây) thì hiện dòng hỗ trợ + mã lỗi
+        // Tải lâu (6 giây) thì hiện gợi ý mở bằng trình duyệt (nếu ở trong app), dòng hỗ trợ và mã lỗi
         setTimeout(function () {
           if (!hidden) loader.classList.add("slow");
         }, 6000);
