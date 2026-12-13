@@ -68,8 +68,8 @@ linear-gradient(180deg,#000 0%,#030210 48%,#1a0f4a 76%,#5a3fd8 100%)}
 
 /* ===== ĐĂNG KÝ: form phẳng trên nền trắng, linh vật nằm giữa ranh giới đen/trắng ===== */
 .au-rg-stage{position:relative;max-width:480px;margin:0 auto;padding:0 20px 48px}
-.au-rg-mascot{position:absolute;left:50%;top:-78px;z-index:3;pointer-events:none;animation:auBobC 4s ease-in-out infinite}
-.au-rg-mascot .au-img{height:150px;width:auto;filter:drop-shadow(0 8px 14px rgba(40,20,120,.35))}
+.au-rg-mascot{position:absolute;left:50%;right:auto;bottom:auto;margin:0;width:max-content;top:-78px;z-index:3;pointer-events:none;animation:auBobC 4s ease-in-out infinite}
+.au-rg-mascot .au-img{height:150px;width:auto;max-width:none;filter:drop-shadow(0 8px 14px rgba(40,20,120,.35))}
 @keyframes auBobC{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-4px)}}
 .au-rg-card{position:relative;padding:96px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
 .au-rg-card::before{display:none}
