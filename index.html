@@ -54,7 +54,8 @@
         });
       })();
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <!-- Font tải không chặn trang: trong TikTok/Zalo nếu Google Fonts chậm thì trang vẫn hiện bình thường -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" media="print" onload="this.media='all'" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -95,194 +96,47 @@
       html.dark, html.dark body { background-color: #0b1120; color-scheme: dark; }
 
       /* =====================================================
-         FRUTIGER AERO LOADER
+         MÀN HÌNH CHỜ — NGÔI SAO VIỀN CHẠY (kiểu Supabase)
          ===================================================== */
       #initial-loader {
         position: fixed;
         inset: 0;
         z-index: 99999;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        font-family: "Frutiger", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+        background: #fcfcfc;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         transition: opacity 0.5s ease;
         overflow: hidden;
-
-        /* Bầu trời → cỏ */
-        background:
-          radial-gradient(ellipse at 50% 100%,
-            #b8e986 0%,
-            #6cc24a 16%,
-            #e6f6ff 42%,
-            #a8dcff 62%,
-            #4aa8f0 82%,
-            #1e6fd9 100%);
       }
+      html.dark #initial-loader { background: #0b1120; }
+      #initial-loader.hide { opacity: 0; pointer-events: none; }
 
-      /* Tia nắng + sheen */
-      #initial-loader::before {
-        content: "";
-        position: absolute; inset: 0;
-        pointer-events: none;
-        background:
-          radial-gradient(circle at 78% 20%,
-            rgba(255,255,255,0.95) 0%,
-            rgba(255,245,200,0.55) 10%,
-            rgba(255,255,255,0) 34%),
-          linear-gradient(115deg,
-            transparent 42%,
-            rgba(255,255,255,0.35) 50%,
-            transparent 58%);
+      .ld-star { width: 96px; height: 96px; overflow: visible; }
+      .ld-star path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+      /* Viền sao mờ làm nền */
+      .ld-base { stroke: rgba(62, 207, 142, 0.22); stroke-width: 2.4; }
+      html.dark .ld-base { stroke: rgba(62, 207, 142, 0.18); }
+      /* Hai đoạn viền màu chạy vòng quanh ngôi sao */
+      .ld-run {
+        stroke-width: 3.2;
+        stroke-dasharray: 26 74;
+        stroke-dashoffset: 0;
+        animation: ld-trace 2.4s linear infinite;
       }
-
-      /* Bong bóng trôi */
-      #initial-loader::after {
-        content: "";
-        position: absolute; inset: 0;
-        pointer-events: none;
-        background-image:
-          radial-gradient(circle at 14% 82%, rgba(255,255,255,0.85) 0 4px, transparent 6px),
-          radial-gradient(circle at 34% 66%, rgba(255,255,255,0.65) 0 8px, transparent 12px),
-          radial-gradient(circle at 62% 88%, rgba(255,255,255,0.75) 0 6px, transparent 9px),
-          radial-gradient(circle at 84% 72%, rgba(255,255,255,0.55) 0 10px, transparent 15px);
-        animation: aero-drift 22s ease-in-out infinite alternate;
+      .ld-run2 {
+        stroke-width: 3;
+        stroke-dasharray: 14 86;
+        animation-delay: -1.2s;
       }
-
-      @keyframes aero-drift {
-        from { transform: translate3d(0, 0, 0); }
-        to   { transform: translate3d(-30px, -50px, 0); }
+      @keyframes ld-trace {
+        from { stroke-dashoffset: 0; }
+        to   { stroke-dashoffset: -100; }
       }
-
-      #initial-loader.hide {
-        opacity: 0;
-        pointer-events: none;
-      }
-
-      /* ==== LOGO ==== */
-      .loader-logo {
-        position: relative;
-        z-index: 2;
-        font-size: 22px;
-        font-weight: 800;
-        letter-spacing: -0.5px;
-        margin-bottom: 28px;
-        display: flex;
-        align-items: baseline;
-        gap: 6px;
-        padding: 14px 26px;
-        border-radius: 22px;
-        background: linear-gradient(180deg,
-          rgba(255,255,255,0.9) 0%,
-          rgba(255,255,255,0.6) 45%,
-          rgba(200,235,255,0.55) 100%);
-        border: 1px solid rgba(255,255,255,0.85);
-        backdrop-filter: blur(14px) saturate(150%);
-        -webkit-backdrop-filter: blur(14px) saturate(150%);
-        box-shadow:
-          0 10px 30px rgba(12,60,110,0.18),
-          inset 0 1px 0 rgba(255,255,255,0.85),
-          inset 0 -10px 20px rgba(120,190,255,0.25);
-      }
-
-      .loader-logo::before {
-        content: "";
-        position: absolute;
-        inset: 5px 14px auto 14px;
-        height: 40%;
-        border-radius: 18px 18px 60% 60% / 18px 18px 100% 100%;
-        background: linear-gradient(180deg,
-          rgba(255,255,255,0.95),
-          rgba(255,255,255,0) 100%);
-        pointer-events: none;
-      }
-
-      .loader-logo .part-dark {
-        color: #0b2b4a;
-        text-shadow: 0 1px 0 rgba(255,255,255,0.7);
-      }
-
-      .loader-logo .part-blue {
-        color: #1e6fd9;
-        text-shadow: 0 1px 0 rgba(255,255,255,0.7);
-      }
-
-      /* ==== 2 CỤC BÓNG AQUA ==== */
-      .loader-balls {
-        position: relative;
-        z-index: 2;
-        width: 80px;
-        height: 18px;
-      }
-
-      .ball {
-        position: absolute;
-        top: 50%;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        margin-top: -8px;
-        border: 1.5px solid rgba(255,255,255,0.95);
-        background-image:
-          radial-gradient(circle at 30% 25%,
-            rgba(255,255,255,1) 0%,
-            rgba(255,255,255,0.6) 18%,
-            rgba(255,255,255,0) 42%),
-          linear-gradient(180deg,
-            rgba(255,255,255,0.7) 0%,
-            rgba(255,255,255,0.1) 40%,
-            rgba(255,255,255,0) 55%,
-            rgba(255,255,255,0.35) 100%);
-        background-blend-mode: screen, normal;
-      }
-
-      .ball-blue {
-        left: 0;
-        background-color: #1e6fd9;
-        box-shadow:
-          0 8px 16px rgba(20,80,150,0.45),
-          0 0 12px rgba(74,168,240,0.55),
-          inset 0 -5px 10px rgba(0,40,90,0.5);
-        animation: ball-blue-move 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-      }
-
-      .ball-green {
-        right: 0;
-        background-color: #6cc24a;
-        box-shadow:
-          0 8px 16px rgba(40,110,50,0.45),
-          0 0 12px rgba(108,194,74,0.55),
-          inset 0 -5px 10px rgba(20,70,30,0.5);
-        animation: ball-green-move 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-      }
-
-      @keyframes ball-blue-move {
-        0%, 100% { transform: translateX(0); }
-        50%      { transform: translateX(64px); }
-      }
-
-      @keyframes ball-green-move {
-        0%, 100% { transform: translateX(0); }
-        50%      { transform: translateX(-64px); }
-      }
-
-      /* ==== Text hint ==== */
-      .loader-hint {
-        position: relative;
-        z-index: 2;
-        font-size: 12px;
-        color: #0b2b4a;
-        margin-top: 26px;
-        font-weight: 600;
-        letter-spacing: 0.3px;
-        padding: 6px 14px;
-        border-radius: 999px;
-        background: rgba(255,255,255,0.7);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        border: 1px solid rgba(255,255,255,0.8);
-        text-shadow: 0 1px 0 rgba(255,255,255,0.6);
-        margin-bottom: 0;
+      @media (prefers-reduced-motion: reduce) {
+        .ld-run { animation-duration: 4.8s; }
+        #initial-loader { transition: opacity 0.3s ease; }
       }
 
       /* ==== Khối hỗ trợ: chỉ hiện khi tải lâu (6 giây) ==== */
@@ -310,15 +164,14 @@
         margin: 0;
         font-size: 13px;
         line-height: 1.55;
-        color: #0b2b4a;
-        text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+        color: #475569;
       }
       .ld-help a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
       .ld-err {
         margin: 0;
         font-size: 11px;
         line-height: 1.4;
-        color: #0b2b4a;
+        color: #475569;
         opacity: 0.75;
         word-break: break-word;
       }
@@ -331,101 +184,18 @@
         line-height: 1.5;
         font-weight: 700;
         color: #0b2b4a;
-        background: rgba(255,255,255,0.8);
-        border: 1px solid rgba(255,255,255,0.95);
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 14px;
-        box-shadow: 0 6px 16px rgba(12,60,110,0.15);
+        box-shadow: 0 6px 16px rgba(12,60,110,0.1);
       }
-
-      /* =====================================================
-         MÀN HÌNH CHỜ — GIAO DIỆN ĐEN
-         ===================================================== */
-      html.dark #initial-loader {
-        background:
-          radial-gradient(ellipse at 50% 100%,
-            #0f3a36 0%,
-            #0c2230 38%,
-            #0b1120 75%,
-            #080d1a 100%);
-      }
-      html.dark #initial-loader::before {
-        background:
-          radial-gradient(circle at 78% 20%,
-            rgba(52,211,153,0.16) 0%,
-            rgba(52,211,153,0.05) 12%,
-            rgba(255,255,255,0) 34%);
-      }
-      html.dark #initial-loader::after {
-        background-image:
-          radial-gradient(circle at 14% 82%, rgba(255,255,255,0.18) 0 4px, transparent 6px),
-          radial-gradient(circle at 34% 66%, rgba(255,255,255,0.12) 0 8px, transparent 12px),
-          radial-gradient(circle at 62% 88%, rgba(255,255,255,0.14) 0 6px, transparent 9px),
-          radial-gradient(circle at 84% 72%, rgba(255,255,255,0.10) 0 10px, transparent 15px);
-      }
-      html.dark .loader-logo {
-        background: linear-gradient(180deg,
-          rgba(30,41,64,0.92) 0%,
-          rgba(18,26,43,0.9) 100%);
-        border: 1px solid rgba(255,255,255,0.12);
-        box-shadow:
-          0 10px 30px rgba(0,0,0,0.45),
-          inset 0 1px 0 rgba(255,255,255,0.08);
-      }
-      html.dark .loader-logo::before {
-        background: linear-gradient(180deg,
-          rgba(255,255,255,0.08),
-          rgba(255,255,255,0) 100%);
-      }
-      html.dark .loader-logo .part-dark {
-        color: #f1f5f9;
-        text-shadow: none;
-      }
-      html.dark .loader-logo .part-blue {
-        color: #34d399;
-        text-shadow: none;
-      }
-      html.dark .loader-hint {
-        color: #cbd5e1;
-        background: rgba(18,26,43,0.85);
-        border: 1px solid rgba(255,255,255,0.12);
-        text-shadow: none;
-      }
-      html.dark .ld-help { color: #cbd5e1; text-shadow: none; }
+      html.dark .ld-help { color: #cbd5e1; }
       html.dark .ld-err { color: #94a3b8; }
       html.dark .ld-inapp {
         color: #e2e8f0;
         background: rgba(18,26,43,0.88);
         border: 1px solid rgba(255,255,255,0.15);
         box-shadow: none;
-      }
-
-      /* =====================================================
-         REDUCED MOTION — Cách 1
-         ===================================================== */
-      @media (prefers-reduced-motion: reduce) {
-        #initial-loader::after { animation: none; }
-        #initial-loader::before {
-          background:
-            radial-gradient(circle at 78% 20%,
-              rgba(255,255,255,0.95) 0%,
-              rgba(255,245,200,0.55) 10%,
-              rgba(255,255,255,0) 34%);
-        }
-        html.dark #initial-loader::before {
-          background:
-            radial-gradient(circle at 78% 20%,
-              rgba(52,211,153,0.16) 0%,
-              rgba(255,255,255,0) 34%);
-        }
-
-        .ball-blue {
-          animation: ball-blue-move 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-        }
-        .ball-green {
-          animation: ball-green-move 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-        }
-
-        #initial-loader { transition: opacity 0.3s ease; }
       }
     </style>
     
@@ -462,17 +232,21 @@
     <div id="root"></div>
 
     <div id="initial-loader">
-      <div class="loader-logo">
-        <span class="part-dark">NXX315</span>
-        <span class="part-blue">Studio</span>
-      </div>
-
-      <div class="loader-balls">
-        <div class="ball ball-blue"></div>
-        <div class="ball ball-green"></div>
-      </div>
-
-      <p class="loader-hint">Đang tải...</p>
+      <svg class="ld-star" viewBox="0 0 100 100" role="img" aria-label="Đang tải">
+        <defs>
+          <linearGradient id="ld-g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3ecf8e" />
+            <stop offset="1" stop-color="#86efac" />
+          </linearGradient>
+          <linearGradient id="ld-g2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#22d3ee" />
+            <stop offset="1" stop-color="#8b5cf6" />
+          </linearGradient>
+        </defs>
+        <path class="ld-base" d="M50 8 L61.2 36.6 L91.8 38.4 L68.1 57.9 L75.9 87.6 L50 71 L24.1 87.6 L31.9 57.9 L8.2 38.4 L38.8 36.6 Z" />
+        <path class="ld-run ld-run1" pathLength="100" stroke="url(#ld-g1)" d="M50 8 L61.2 36.6 L91.8 38.4 L68.1 57.9 L75.9 87.6 L50 71 L24.1 87.6 L31.9 57.9 L8.2 38.4 L38.8 36.6 Z" />
+        <path class="ld-run ld-run2" pathLength="100" stroke="url(#ld-g2)" d="M50 8 L61.2 36.6 L91.8 38.4 L68.1 57.9 L75.9 87.6 L50 71 L24.1 87.6 L31.9 57.9 L8.2 38.4 L38.8 36.6 Z" />
+      </svg>
 
       <div class="ld-foot">
         <p class="ld-inapp" id="ld-inapp" hidden></p>
