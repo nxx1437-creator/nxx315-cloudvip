@@ -12,6 +12,37 @@
         } catch (e) {}
       })();
     </script>
+    <!-- Bắt lỗi SỚM NHẤT (trước khi tải file JS chính) để màn hình chờ có thể hiện lý do khi web kẹt -->
+    <script>
+      (function () {
+        window.__ldErrs = [];
+        function push(t) {
+          try {
+            window.__ldErrs.push(String(t).slice(0, 160));
+            if (window.__ldShowErr) window.__ldShowErr();
+          } catch (e) {}
+        }
+        window.addEventListener(
+          "error",
+          function (e) {
+            var t = e && e.target;
+            if (t && t !== window && t.tagName) {
+              if (t.tagName === "SCRIPT" || t.tagName === "LINK") {
+                var u = String(t.src || t.href || "");
+                push("Không tải được: " + u.split("/").pop().split("?")[0]);
+              }
+              return;
+            }
+            push((e && e.message) || "Lỗi không xác định");
+          },
+          true
+        );
+        window.addEventListener("unhandledrejection", function (e) {
+          var r = e && e.reason;
+          push((r && r.message) || r || "Lỗi không xác định");
+        });
+      })();
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -98,25 +129,53 @@
         100% { stroke-dashoffset: -100; }
       }
 
-      /* Dòng hỗ trợ: chỉ hiện khi tải lâu (đặt cố định ở dưới để không làm lệch ngôi sao) */
-      .ld-help {
+      /* Khối phía dưới: chỉ hiện khi tải lâu (đặt cố định ở dưới để không làm lệch ngôi sao) */
+      .ld-foot {
         position: absolute;
         left: 0;
         right: 0;
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 48px);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
         margin: 0 auto;
-        max-width: 300px;
-        font-size: 13px;
-        line-height: 1.55;
-        color: #64748b;
+        max-width: 320px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
         opacity: 0;
         transform: translateY(6px);
         transition: opacity 0.5s ease, transform 0.5s ease;
         pointer-events: none;
       }
+      #initial-loader.slow .ld-foot { opacity: 1; transform: none; pointer-events: auto; }
+      .ld-help {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.55;
+        color: #64748b;
+      }
       .ld-help a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
       html.dark .ld-help { color: #94a3b8; }
-      #initial-loader.slow .ld-help { opacity: 1; transform: none; pointer-events: auto; }
+      .ld-retry {
+        appearance: none;
+        border: 1px solid rgba(139, 92, 246, 0.45);
+        background: transparent;
+        color: #8b5cf6;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 8px 18px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      html.dark .ld-retry { color: #a78bfa; border-color: rgba(167, 139, 250, 0.5); }
+      .ld-err {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.4;
+        color: #94a3b8;
+        word-break: break-word;
+      }
+      .ld-err:empty { display: none; }
 
       @media (prefers-reduced-motion: reduce) {
         .ld-star .runner { animation-duration: 5s; }
@@ -165,7 +224,11 @@
         </defs>
         <path class="runner" pathLength="100" d="M48.61 9.97Q50.00 6.22 51.39 9.97L60.42 34.45Q61.46 37.27 64.45 37.50L87.86 39.35Q91.85 39.67 88.91 42.38L70.75 59.21Q68.55 61.25 69.20 64.18L74.98 89.88Q75.86 93.78 72.56 91.52L52.48 77.77Q50.00 76.07 47.52 77.77L27.44 91.52Q24.14 93.78 25.02 89.88L30.80 64.18Q31.45 61.25 29.25 59.21L11.09 42.38Q8.15 39.67 12.14 39.35L35.55 37.50Q38.54 37.27 39.58 34.45Z" />
       </svg>
-      <p class="ld-help">Bạn đang gặp sự cố? Liên hệ <a href="mailto:support@nxx315.com">support@nxx315.com</a> để được hỗ trợ</p>
+      <div class="ld-foot">
+        <p class="ld-help">Bạn đang gặp sự cố? Liên hệ <a href="mailto:support@nxx315.com">support@nxx315.com</a> để được hỗ trợ</p>
+        <button class="ld-retry" id="ld-retry" type="button">Tải lại trang</button>
+        <p class="ld-err" id="ld-err"></p>
+      </div>
     </div>
 
     <!-- Dòng script chính gọi React -->
@@ -186,6 +249,43 @@
           }, 500);
         }
 
+        // Hiện lý do lỗi (nếu có) ngay trên màn hình chờ để người dùng chụp gửi hỗ trợ
+        window.__ldShowErr = function () {
+          var el = document.getElementById("ld-err");
+          var list = window.__ldErrs || [];
+          if (el && list.length) el.textContent = "Mã lỗi: " + list[list.length - 1];
+        };
+        window.__ldShowErr();
+
+        // Xóa service worker + cache cũ rồi tải lại (dùng cho nút "Tải lại trang" và tự cứu)
+        function cleanReload() {
+          var done = false;
+          function go() {
+            if (done) return;
+            done = true;
+            window.location.reload();
+          }
+          setTimeout(go, 2500); // chốt chặn: không chờ quá 2,5 giây
+          try {
+            var p1 = (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+              ? navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                })
+              : Promise.resolve();
+            var p2 = window.caches
+              ? caches.keys().then(function (keys) {
+                  return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                })
+              : Promise.resolve();
+            Promise.all([p1, p2]).then(go, go);
+          } catch (e) {
+            go();
+          }
+        }
+
+        var btn = document.getElementById("ld-retry");
+        if (btn) btn.addEventListener("click", cleanReload);
+
         var rootEl = document.getElementById("root");
         if (rootEl) {
           var observer = new MutationObserver(function () {
@@ -197,10 +297,22 @@
           observer.observe(rootEl, { childList: true, subtree: true });
         }
 
-        // Tải lâu (6 giây) thì hiện dòng "Bạn đang gặp sự cố? Liên hệ support..."
+        // Tải lâu (6 giây) thì hiện dòng hỗ trợ + nút "Tải lại trang"
         setTimeout(function () {
           if (!hidden) loader.classList.add("slow");
         }, 6000);
+
+        // 15 giây vẫn chưa vào được web: tự dọn cache cũ và tải lại 1 lần (mỗi phiên)
+        setTimeout(function () {
+          if (hidden) return;
+          try {
+            if (sessionStorage.getItem("ld_auto_reload")) return;
+            sessionStorage.setItem("ld_auto_reload", "1");
+          } catch (e) {
+            return;
+          }
+          cleanReload();
+        }, 15000);
 
         // Chốt chặn cuối: sau 60 giây vẫn chưa có gì thì tắt màn hình chờ để không bị treo mãi
         setTimeout(hideLoader, 60000);
