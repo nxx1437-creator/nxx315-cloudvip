@@ -121,8 +121,8 @@ export default function LienQuan() {
       setPlayerError("ID người chơi chỉ được chứa số.");
       return;
     }
-    if (cleanUid.length < 8 || cleanUid.length > 15) {
-      setPlayerError("ID người chơi không hợp lệ (phải từ 8-15 chữ số).");
+    if (cleanUid.length < 8 || cleanUid.length > 17) {
+      setPlayerError("ID người chơi không hợp lệ (phải từ 8-17 chữ số).");
       return;
     }
 
@@ -156,11 +156,12 @@ export default function LienQuan() {
         return;
       }
 
+      // Gửi ID dạng chuỗi: ID 17 chữ số vượt ngưỡng số nguyên chính xác của JS
       const { data, error } = await supabase.functions.invoke(
         "create-lienquan-order",
         {
           body: {
-            uid: Number(player.userId),
+            uid: String(player.userId),
             amount: Number(selectedPackage.amount),
             quanhuy: Number(selectedPackage.quanhuy),
             package_id: selectedPackage.id,
