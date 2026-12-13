@@ -53,7 +53,7 @@
       html.dark, html.dark body { background-color: #0b1120; color-scheme: dark; }
 
       /* =====================================================
-         MÀN HÌNH CHỜ (tối giản): ngôi sao bo tròn, một đoạn nét
+         MÀN HÌNH CHỜ (tối giản): ngôi sao thon, một đoạn nét
          gradient tím-hồng chạy vòng quanh viền
          ===================================================== */
       #initial-loader {
@@ -80,7 +80,7 @@
       .ld-star .runner {
         fill: none;
         stroke: url(#ld-grad);
-        stroke-width: 2.2;
+        stroke-width: 2;
         stroke-linejoin: round;
         stroke-linecap: round;
         stroke-dasharray: 16 84;
@@ -155,12 +155,12 @@
     <div id="initial-loader">
       <svg class="ld-star" viewBox="0 0 100 100" aria-hidden="true">
         <defs>
-          <linearGradient id="ld-grad" gradientUnits="userSpaceOnUse" x1="10" y1="5" x2="90" y2="85">
+          <linearGradient id="ld-grad" gradientUnits="userSpaceOnUse" x1="10" y1="5" x2="90" y2="90">
             <stop class="ld-s1" offset="0" />
             <stop class="ld-s2" offset="1" />
           </linearGradient>
         </defs>
-        <path class="runner" pathLength="100" d="M47.08 10.36Q50.00 4.00 52.92 10.36L61.26 28.57Q62.93 32.20 66.90 32.66L86.80 34.98Q93.75 35.79 88.60 40.53L73.87 54.09Q70.92 56.80 71.71 60.72L75.66 80.35Q77.04 87.21 70.94 83.78L53.49 73.96Q50.00 72.00 46.51 73.96L29.06 83.78Q22.96 87.21 24.34 80.35L28.29 60.72Q29.08 56.80 26.13 54.09L11.40 40.53Q6.25 35.79 13.20 34.98L33.10 32.66Q37.07 32.20 38.74 28.57Z" />
+        <path class="runner" pathLength="100" d="M48.99 8.35Q50.00 5.00 51.01 8.35L59.42 36.33Q59.99 38.25 61.99 38.20L91.20 37.55Q94.70 37.48 91.82 39.47L67.81 56.11Q66.17 57.25 66.83 59.14L76.47 86.72Q77.63 90.02 74.84 87.90L51.59 70.21Q50.00 69.00 48.41 70.21L25.16 87.90Q22.37 90.02 23.53 86.72L33.17 59.14Q33.83 57.25 32.19 56.11L8.18 39.47Q5.30 37.48 8.80 37.55L38.01 38.20Q40.01 38.25 40.58 36.33Z" />
       </svg>
       <p class="ld-help">Bạn đang gặp sự cố? Liên hệ <a href="mailto:support@nxx315.com">support@nxx315.com</a> để được hỗ trợ</p>
     </div>
