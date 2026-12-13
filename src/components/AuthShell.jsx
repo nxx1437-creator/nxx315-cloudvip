@@ -14,6 +14,32 @@ const LANGS = [
   ["en", "🇬🇧", "English"],
 ];
 
+// Nội dung khu giới thiệu ở đầu trang đăng ký
+const RG_COPY = {
+  vi: {
+    kicker: "NXX315 STUDIO REWARDS",
+    h1: "Làm nhiệm vụ, tích xu, đổi quà game",
+    sub: "Nhận xu từ nhiệm vụ mỗi ngày, rồi đổi Robux, thẻ game hoặc rút về ví.",
+    wallet: "Ví xu của bạn",
+    demo: "Minh họa",
+    bal: "12.500",
+    unit: "xu",
+    today: "Nhiệm vụ hôm nay",
+    tags: ["Robux", "Thẻ game", "Rút về ví"],
+  },
+  en: {
+    kicker: "NXX315 STUDIO REWARDS",
+    h1: "Do tasks, earn coins, redeem game rewards",
+    sub: "Turn daily tasks into coins, then swap them for Robux, game cards or a wallet payout.",
+    wallet: "Your coin wallet",
+    demo: "Preview",
+    bal: "12,500",
+    unit: "coins",
+    today: "Today's tasks",
+    tags: ["Robux", "Game cards", "Cash out"],
+  },
+};
+
 const DARK_Q = "(prefers-color-scheme: dark)";
 const KEY = "theme_mode"; // cùng khóa với hooks/useTheme.js: "light" | "dark" | "system"
 
@@ -166,34 +192,69 @@ export default function AuthShell({ mode, title, subtitle, footer, children }) {
 
   const css = <style>{AUTH_CSS + AUTH_CSS_V2}</style>;
 
-  /* ========== ĐĂNG KÝ: kiểu GitHub ========== */
+  /* ========== ĐĂNG KÝ: khu giới thiệu Rewards + card xanh trắng ========== */
   if (mode === "register") {
-    const { heroBg, mascot } = AUTH_IMAGES;
+    const { mascot } = AUTH_IMAGES;
+    const r = RG_COPY[lang];
     return (
       <div className="au au-gh" data-theme={theme}>
         {css}
-        <div className="au-top au-top-abs">{topBar}</div>
 
-        <header className="au-hero" onContextMenu={noMenu}>
-          {heroBg ? (
-            <img className="au-img au-hero-bg" src={heroBg} alt="" draggable={false} />
-          ) : null}
-          <div className="au-hero-in">
-            {footer ? <div className="au-hero-row">{footer}</div> : null}
-            <h1 className="au-hero-h1">{title}</h1>
-            {subtitle ? <p className="au-hero-sub">{subtitle}</p> : null}
+        <div className="au-top au-top-abs au-rg-top">
+          {logo("au-rg-logo")}
+          <div className="au-rg-tools">{topBar}</div>
+        </div>
+
+        <header className="au-rg-hero" onContextMenu={noMenu}>
+          <span className="au-rg-ring r1" aria-hidden="true" />
+          <span className="au-rg-ring r2" aria-hidden="true" />
+          <div className="au-rg-in">
+            <span className="au-rg-kicker">
+              <i />
+              {r.kicker}
+            </span>
+            <h1 className="au-rg-h1">{r.h1}</h1>
+            <p className="au-rg-sub">{r.sub}</p>
+
+            <div className="au-rg-wallet" aria-hidden="true">
+              <div className="au-rg-wtop">
+                <span>{r.wallet}</span>
+                <em>{r.demo}</em>
+              </div>
+              <div className="au-rg-bal">
+                <i className="au-rg-coin" />
+                <strong>{r.bal}</strong>
+                <span>{r.unit}</span>
+              </div>
+              <div className="au-rg-bar">
+                <i />
+              </div>
+              <div className="au-rg-wrow">
+                <span>{r.today}</span>
+                <span>3/5</span>
+              </div>
+              <div className="au-rg-tags">
+                {r.tags.map((tg) => (
+                  <span key={tg}>{tg}</span>
+                ))}
+              </div>
+            </div>
           </div>
         </header>
 
-        {mascot ? (
-          <div className="au-mascot" onContextMenu={noMenu}>
-            <img className="au-img" src={mascot} alt="" draggable={false} />
-          </div>
-        ) : null}
+        <main className="au-rg-stage">
+          {mascot ? (
+            <div className="au-rg-mascot" onContextMenu={noMenu}>
+              <img className="au-img" src={mascot} alt="" draggable={false} />
+            </div>
+          ) : null}
 
-        <main className={"au-gh-main" + (mascot ? " has-m" : "")}>
-          <div style={{ marginBottom: 18 }}>{logo()}</div>
-          <div className="au-body">{children}</div>
+          <section className="au-rg-card">
+            <h2 className="au-rg-h2">{title}</h2>
+            {subtitle ? <p className="au-rg-hsub">{subtitle}</p> : null}
+            <div className="au-body">{children}</div>
+            {footer ? <div className="au-rg-foot">{footer}</div> : null}
+          </section>
         </main>
       </div>
     );
