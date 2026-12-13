@@ -53,7 +53,7 @@
       html.dark, html.dark body { background-color: #0b1120; color-scheme: dark; }
 
       /* =====================================================
-         MÀN HÌNH CHỜ (tối giản): ngôi sao nhỏ nhấp nhẹ + thanh chạy mảnh
+         MÀN HÌNH CHỜ (tối giản): ngôi sao lớn nhấp nhẹ + thanh chạy mảnh
          ===================================================== */
       #initial-loader {
         position: fixed;
@@ -63,7 +63,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 22px;
+        gap: 34px;
         padding: 24px;
         text-align: center;
         background: #fafafa;
@@ -75,27 +75,27 @@
       #initial-loader.hide { opacity: 0; pointer-events: none; }
 
       .ld-star {
-        width: 44px;
-        height: 44px;
-        animation: ld-pulse 1.6s ease-in-out infinite;
+        width: 112px;
+        height: 112px;
+        animation: ld-pulse 1.8s ease-in-out infinite;
       }
       .ld-star path {
         fill: none;
         stroke: currentColor;
-        stroke-width: 4;
+        stroke-width: 3;
         stroke-linejoin: round;
         stroke-linecap: round;
       }
       @keyframes ld-pulse {
-        0%, 100% { opacity: 0.45; transform: scale(0.94); }
-        50%      { opacity: 1;    transform: scale(1); }
+        0%, 100% { opacity: 0.5; transform: scale(0.95); }
+        50%      { opacity: 1;   transform: scale(1); }
       }
 
       .ld-bar {
         position: relative;
-        width: 120px;
-        height: 2px;
-        border-radius: 2px;
+        width: 160px;
+        height: 3px;
+        border-radius: 3px;
         background: rgba(15, 23, 42, 0.08);
         overflow: hidden;
       }
@@ -105,7 +105,7 @@
         position: absolute;
         inset: 0;
         width: 40%;
-        border-radius: 2px;
+        border-radius: 3px;
         background: currentColor;
         animation: ld-slide 1.2s ease-in-out infinite;
       }
