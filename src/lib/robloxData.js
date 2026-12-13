@@ -41,7 +41,7 @@ export const PASS_BASE_PRICE = {
 // Robux Plus: người dùng tự nhập số Robux, không cần game pass, không giảm giá theo ngày.
 // PHẢI giống PLUS_* trong create-roblox-order (Supabase).
 export const PLUS_ID = "plus-custom";
-export const PLUS_MIN = 50;
+export const PLUS_MIN = 20;
 export const PLUS_MAX = 100000;
 export const PLUS_COIN_PER_ROBUX = 175;
 
@@ -56,7 +56,7 @@ export const ROBLOX_CATEGORIES = [
   {
     id: "plus",
     title: "Roblox (Robux Plus)",
-    desc: "Chỉ cần nhập số Robux muốn nhận (tối thiểu 50), không cần tạo game pass. Tài khoản Roblox phải trên 16 tuổi.",
+    desc: "Chỉ cần nhập số Robux muốn nhận (tối thiểu 20), không cần tạo game pass. Tài khoản Roblox phải trên 16 tuổi.",
   },
   {
     id: "card",
