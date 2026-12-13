@@ -13,11 +13,21 @@
       "source": "/taskvn-postback",
       "destination": "https://npuisbtdyejdlpqffibw.supabase.co/functions/v1/taskvn-postback"
     },
+    { "source": "/assets/(.*)\\.js", "destination": "/recover.js" },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
       "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/recover.js",
       "headers": [
         {
           "key": "Cache-Control",
