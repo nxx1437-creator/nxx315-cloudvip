@@ -53,70 +53,55 @@
       html.dark, html.dark body { background-color: #0b1120; color-scheme: dark; }
 
       /* =====================================================
-         MÀN HÌNH CHỜ (tối giản): ngôi sao lớn nhấp nhẹ + thanh chạy mảnh
+         MÀN HÌNH CHỜ (tối giản): ngôi sao bo tròn, một đoạn nét
+         gradient tím-hồng chạy vòng quanh viền
          ===================================================== */
       #initial-loader {
         position: fixed;
         inset: 0;
         z-index: 99999;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 34px;
         padding: 24px;
         text-align: center;
         background: #fafafa;
-        color: #10b981;
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         transition: opacity 0.4s ease;
       }
-      html.dark #initial-loader { background: #0b1120; color: #34d399; }
+      html.dark #initial-loader { background: #0b1120; }
       #initial-loader.hide { opacity: 0; pointer-events: none; }
 
       .ld-star {
-        width: 112px;
-        height: 112px;
-        animation: ld-pulse 1.8s ease-in-out infinite;
+        width: 150px;
+        height: 150px;
+        overflow: visible;
       }
-      .ld-star path {
+      .ld-star .runner {
         fill: none;
-        stroke: currentColor;
-        stroke-width: 3;
+        stroke: url(#ld-grad);
+        stroke-width: 2.2;
         stroke-linejoin: round;
         stroke-linecap: round;
+        stroke-dasharray: 16 84;
+        animation: ld-run 1.7s linear infinite;
       }
-      @keyframes ld-pulse {
-        0%, 100% { opacity: 0.5; transform: scale(0.95); }
-        50%      { opacity: 1;   transform: scale(1); }
-      }
-
-      .ld-bar {
-        position: relative;
-        width: 160px;
-        height: 3px;
-        border-radius: 3px;
-        background: rgba(15, 23, 42, 0.08);
-        overflow: hidden;
-      }
-      html.dark .ld-bar { background: rgba(255, 255, 255, 0.1); }
-      .ld-bar::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        width: 40%;
-        border-radius: 3px;
-        background: currentColor;
-        animation: ld-slide 1.2s ease-in-out infinite;
-      }
-      @keyframes ld-slide {
-        0%   { transform: translateX(-100%); }
-        100% { transform: translateX(300%); }
+      .ld-s1 { stop-color: #8b5cf6; }
+      .ld-s2 { stop-color: #ec4899; }
+      html.dark .ld-s1 { stop-color: #a78bfa; }
+      html.dark .ld-s2 { stop-color: #f472b6; }
+      @keyframes ld-run {
+        from { stroke-dashoffset: 0; }
+        to   { stroke-dashoffset: -100; }
       }
 
-      /* Dòng hỗ trợ: chỉ hiện khi tải lâu */
+      /* Dòng hỗ trợ: chỉ hiện khi tải lâu (đặt cố định ở dưới để không làm lệch ngôi sao) */
       .ld-help {
-        margin: 0;
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 48px);
+        margin: 0 auto;
         max-width: 300px;
         font-size: 13px;
         line-height: 1.55;
@@ -131,7 +116,7 @@
       #initial-loader.slow .ld-help { opacity: 1; transform: none; pointer-events: auto; }
 
       @media (prefers-reduced-motion: reduce) {
-        .ld-star { animation: none; }
+        .ld-star .runner { animation-duration: 4s; }
       }
     </style>
     
@@ -169,9 +154,14 @@
 
     <div id="initial-loader">
       <svg class="ld-star" viewBox="0 0 100 100" aria-hidden="true">
-        <path d="M50 6 C54 34 66 46 94 50 C66 54 54 66 50 94 C46 66 34 54 6 50 C34 46 46 34 50 6 Z" />
+        <defs>
+          <linearGradient id="ld-grad" gradientUnits="userSpaceOnUse" x1="10" y1="5" x2="90" y2="85">
+            <stop class="ld-s1" offset="0" />
+            <stop class="ld-s2" offset="1" />
+          </linearGradient>
+        </defs>
+        <path class="runner" pathLength="100" d="M47.08 10.36Q50.00 4.00 52.92 10.36L61.26 28.57Q62.93 32.20 66.90 32.66L86.80 34.98Q93.75 35.79 88.60 40.53L73.87 54.09Q70.92 56.80 71.71 60.72L75.66 80.35Q77.04 87.21 70.94 83.78L53.49 73.96Q50.00 72.00 46.51 73.96L29.06 83.78Q22.96 87.21 24.34 80.35L28.29 60.72Q29.08 56.80 26.13 54.09L11.40 40.53Q6.25 35.79 13.20 34.98L33.10 32.66Q37.07 32.20 38.74 28.57Z" />
       </svg>
-      <div class="ld-bar"></div>
       <p class="ld-help">Bạn đang gặp sự cố? Liên hệ <a href="mailto:support@nxx315.com">support@nxx315.com</a> để được hỗ trợ</p>
     </div>
 
