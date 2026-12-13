@@ -38,7 +38,8 @@ const TARGETS = {
 const targetOf = (mode, period) => TARGETS[mode]?.[period] || 0;
 
 // PHẦN THƯỞNG đua top tuần (đơn vị: xu). Chỉ hiện ở bảng Tổng Coin, khung "Tuần này"
-const PRIZES = { 1: 25000, 2: 15000, 3: 10000 };
+// Đã giảm 30% (trước đây: 25000 / 15000 / 10000)
+const PRIZES = { 1: 17500, 2: 10500, 3: 7000 };
 const hasPrize = (mode, period) => mode === "coins" && period === "week";
 
 const POLL_MS = 10000;
