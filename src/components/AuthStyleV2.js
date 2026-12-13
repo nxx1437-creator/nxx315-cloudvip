@@ -26,46 +26,45 @@ export const AUTH_CSS_V2 = `
 /* ===== ĐĂNG KÝ: thanh trên (logo trái, nút phải) ===== */
 .au-rg-top{left:50%;right:auto;transform:translateX(-50%);width:100%;max-width:480px;padding:0 16px;align-items:center;justify-content:space-between;color:#fff;--accfg:#c9f7e0}
 .au-rg-tools{display:flex;gap:10px}
-.au-rg-logo{font-size:19px!important;gap:8px}
-.au.au-gh .au-rg-top .au-tbtn,.au.au-gh .au-rg-top .au-tbtn.theme{height:38px;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.32);color:#fff}
+.au-rg-logo{font-size:18px!important;gap:8px}
+.au.au-gh .au-rg-top .au-tbtn,.au.au-gh .au-rg-top .au-tbtn.theme{height:36px;min-width:36px;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.32);color:#fff}
 
-/* ===== ĐĂNG KÝ: khu giới thiệu NXX315 Studio Rewards ===== */
-.au-rg-hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(155deg,#0a6e49 0%,#0f9a68 55%,#2fbf8c 100%)}
+/* ===== ĐĂNG KÝ: khu giới thiệu NXX315 Studio Rewards (gọn) ===== */
+.au-rg-hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(155deg,#0a6e49 0%,#0f9a68 60%,#25b583 100%)}
 .au-gh[data-theme="dark"] .au-rg-hero{background:linear-gradient(155deg,#04261c 0%,#0a4a36 55%,#0e6e4e 100%)}
 .au-rg-ring{position:absolute;border-radius:50%;pointer-events:none}
-.au-rg-ring.r1{width:260px;height:260px;right:-90px;top:-70px;border:1.5px solid rgba(255,255,255,.16)}
-.au-rg-ring.r2{width:160px;height:160px;left:-64px;bottom:34px;background:rgba(255,255,255,.06)}
-.au-rg-in{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:78px 20px 64px}
-.au-rg-kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);font-size:11.5px;font-weight:700;letter-spacing:.08em}
-.au-rg-kicker i{display:block;width:7px;height:7px;border-radius:50%;background:#bff5da;box-shadow:0 0 0 3px rgba(191,245,218,.25)}
-.au-rg-h1{margin-top:14px;max-width:15em;font-weight:800;font-size:clamp(25px,7.4vw,32px);line-height:1.15;letter-spacing:-.025em}
-.au-rg-sub{margin-top:10px;max-width:30em;font-size:14.5px;line-height:1.55;color:rgba(255,255,255,.88)}
+.au-rg-ring.r1{width:240px;height:240px;right:-90px;top:-80px;border:1.5px solid rgba(255,255,255,.14)}
+.au-rg-ring.r2{width:130px;height:130px;left:-50px;bottom:40px;background:rgba(255,255,255,.05)}
+.au-rg-in{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:62px 20px 52px}
+.au-rg-kicker{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);font-size:10.5px;font-weight:700;letter-spacing:.08em}
+.au-rg-kicker i{display:block;width:6px;height:6px;border-radius:50%;background:#bff5da}
+.au-rg-h1{margin-top:12px;max-width:15em;font-weight:800;font-size:clamp(22px,6.4vw,27px);line-height:1.18;letter-spacing:-.025em}
+.au-rg-sub{margin-top:8px;max-width:28em;font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.88)}
 
 /* đồ họa ví xu minh họa */
-.au-rg-wallet{margin-top:20px;width:min(200px,58%);padding:13px 14px;border-radius:18px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.au-rg-wtop{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:rgba(255,255,255,.85)}
-.au-rg-wtop em{font-style:normal;font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.18);white-space:nowrap}
-.au-rg-bal{display:flex;align-items:center;gap:6px;margin-top:6px}
-.au-rg-bal strong{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.au-rg-bal span{font-size:12px;color:rgba(255,255,255,.82)}
-.au-rg-coin{display:block;flex-shrink:0;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b3,#f6c445 60%,#d9a021);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
-.au-rg-bar{margin-top:10px;height:7px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
+.au-rg-wallet{margin-top:14px;width:min(190px,56%);padding:11px 12px;border-radius:16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.au-rg-wtop{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.85)}
+.au-rg-wtop em{font-style:normal;font-size:9.5px;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.18);white-space:nowrap}
+.au-rg-bal{display:flex;align-items:center;gap:6px;margin-top:5px}
+.au-rg-bal strong{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.au-rg-bal span{font-size:11.5px;color:rgba(255,255,255,.82)}
+.au-rg-coin{display:block;flex-shrink:0;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b3,#f6c445 60%,#d9a021);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.au-rg-bar{margin-top:8px;height:6px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
 .au-rg-bar i{display:block;width:60%;height:100%;border-radius:inherit;background:#fff}
-.au-rg-wrow{display:flex;justify-content:space-between;margin-top:6px;font-size:11.5px;color:rgba(255,255,255,.85)}
-.au-rg-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.au-rg-tags span{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.94);color:#0a6e49}
+.au-rg-wrow{display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:rgba(255,255,255,.85)}
+.au-rg-tags{display:none}
 
 /* ===== ĐĂNG KÝ: card xanh trắng độc lập + mascot góc phải ===== */
-.au-rg-stage{position:relative;max-width:480px;margin:-40px auto 0;padding:0 16px 48px}
-.au-rg-mascot{position:absolute;right:6px;top:-122px;z-index:3;pointer-events:none;animation:auBob 4s ease-in-out infinite}
-.au-rg-mascot .au-img{height:150px;width:auto;filter:drop-shadow(0 8px 12px rgba(5,60,40,.28))}
-@keyframes auBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-.au-rg-card{position:relative;overflow:hidden;padding:28px 20px 22px;border-radius:24px;background:var(--card);border:1px solid rgba(15,138,92,.2);box-shadow:0 18px 44px rgba(8,70,48,.16)}
+.au-rg-stage{position:relative;max-width:480px;margin:-36px auto 0;padding:0 16px 48px}
+.au-rg-mascot{position:absolute;right:14px;top:-96px;z-index:3;pointer-events:none;animation:auBob 4s ease-in-out infinite}
+.au-rg-mascot .au-img{height:118px;width:auto;filter:drop-shadow(0 6px 10px rgba(5,60,40,.25))}
+@keyframes auBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.au-rg-card{position:relative;overflow:hidden;padding:26px 20px 22px;border-radius:24px;background:var(--card);border:1px solid rgba(15,138,92,.2);box-shadow:0 16px 40px rgba(8,70,48,.14)}
 .au-rg-card::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--acc2),var(--acc),#5fd6a6)}
-.au-gh[data-theme="dark"] .au-rg-card{border-color:var(--line);box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.au-gh[data-theme="dark"] .au-rg-card{border-color:var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45)}
 .au-rg-h2{font-weight:800;font-size:24px;line-height:1.2;letter-spacing:-.02em;color:var(--fg)}
 .au-rg-hsub{margin-top:4px;font-size:14px;color:var(--mut)}
-.au-rg-card .au-body{margin-top:18px}
+.au-rg-card .au-body{margin-top:16px}
 .au-rg-foot{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);text-align:center;font-size:14px;color:var(--mut)}
 .au-rg-foot .au-link::after{content:" \\2192"}
 
