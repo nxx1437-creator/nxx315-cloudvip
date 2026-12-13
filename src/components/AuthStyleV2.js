@@ -66,12 +66,12 @@ linear-gradient(180deg,#000 0%,#030210 48%,#1a0f4a 76%,#5a3fd8 100%)}
 .au-rg-inc b{display:block;font-size:16px;font-weight:600}
 .au-rg-inc p{margin-top:4px;font-size:15px;line-height:1.5;color:rgba(255,255,255,.9)}
 
-/* ===== ĐĂNG KÝ: form phẳng trên nền trắng, linh vật nằm giữa ranh giới đen/trắng ===== */
+/* ===== ĐĂNG KÝ: linh vật nằm gọn trong vùng tím (căn giữa bằng margin auto, không dùng transform) ===== */
 .au-rg-stage{position:relative;max-width:480px;margin:0 auto;padding:0 20px 48px}
-.au-rg-mascot{position:absolute;left:50%;right:auto;bottom:auto;margin:0;width:max-content;top:-78px;z-index:3;pointer-events:none;animation:auBobC 4s ease-in-out infinite}
-.au-rg-mascot .au-img{height:150px;width:auto;max-width:none;filter:drop-shadow(0 8px 14px rgba(40,20,120,.35))}
-@keyframes auBobC{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-4px)}}
-.au-rg-card{position:relative;padding:96px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
+.au-rg-mascot{position:absolute;left:0;right:0;bottom:auto;margin:0 auto;width:max-content;max-width:none;top:-128px;z-index:3;pointer-events:none;transform:none;animation:auBobV 4s ease-in-out infinite}
+.au-rg-mascot .au-img{height:132px;width:auto;max-width:none;filter:drop-shadow(0 8px 14px rgba(40,20,120,.35))}
+@keyframes auBobV{0%,100%{margin-top:0}50%{margin-top:-4px}}
+.au-rg-card{position:relative;padding:40px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
 .au-rg-card::before{display:none}
 .au-rg-h2{font-weight:700;font-size:28px;line-height:1.2;letter-spacing:-.02em;color:var(--fg)}
 .au-rg-hsub{margin-top:6px;font-size:15px;color:var(--mut)}
