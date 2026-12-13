@@ -30,6 +30,11 @@
               if (t.tagName === "SCRIPT" || t.tagName === "LINK") {
                 var u = String(t.src || t.href || "");
                 push("Không tải được: " + u.split("/").pop().split("?")[0]);
+                // File JS/CSS trong /assets không tải được = trang cũ trỏ tới file đã bị xóa sau khi deploy
+                if (u.indexOf("/assets/") !== -1) {
+                  window.__ldAssetFail = true;
+                  if (window.__ldAutoFix) window.__ldAutoFix();
+                }
               }
               return;
             }
@@ -40,6 +45,12 @@
         window.addEventListener("unhandledrejection", function (e) {
           var r = e && e.reason;
           push((r && r.message) || r || "Lỗi không xác định");
+        });
+        // Vite báo lỗi khi chunk động không tải được sau deploy
+        window.addEventListener("vite:preloadError", function (e) {
+          try { e.preventDefault(); } catch (x) {}
+          window.__ldAssetFail = true;
+          if (window.__ldAutoFix) window.__ldAutoFix();
         });
       })();
     </script>
@@ -257,13 +268,20 @@
         };
         window.__ldShowErr();
 
-        // Xóa service worker + cache cũ rồi tải lại (dùng cho nút "Tải lại trang" và tự cứu)
+        // Xóa service worker + cache cũ rồi tải lại (dùng cho nút "Tải lại trang" và tự cứu).
+        // Thêm tham số ?_r=... để chắc chắn lấy index.html mới, không dùng bản cũ trong cache của trình duyệt/webview.
         function cleanReload() {
           var done = false;
           function go() {
             if (done) return;
             done = true;
-            window.location.reload();
+            try {
+              var u = new URL(window.location.href);
+              u.searchParams.set("_r", Date.now().toString(36));
+              window.location.replace(u.toString());
+            } catch (e) {
+              window.location.reload();
+            }
           }
           setTimeout(go, 2500); // chốt chặn: không chờ quá 2,5 giây
           try {
@@ -283,6 +301,20 @@
           }
         }
 
+        // Tự sửa khi file JS/CSS trong /assets không tải được (thường do vừa deploy bản mới):
+        // dọn cache và tải lại NGAY, chỉ 1 lần mỗi phiên để không bị lặp vô hạn
+        window.__ldAutoFix = function () {
+          if (hidden) return;
+          try {
+            if (sessionStorage.getItem("ld_fix_reload")) return;
+            sessionStorage.setItem("ld_fix_reload", "1");
+          } catch (e) {
+            return;
+          }
+          cleanReload();
+        };
+        if (window.__ldAssetFail) window.__ldAutoFix();
+
         var btn = document.getElementById("ld-retry");
         if (btn) btn.addEventListener("click", cleanReload);
 
@@ -291,6 +323,11 @@
           var observer = new MutationObserver(function () {
             if (rootEl.children.length > 0) {
               setTimeout(hideLoader, 250);
+              // Vào web thành công: cho phép tự sửa lại ở lần deploy sau
+              try {
+                sessionStorage.removeItem("ld_fix_reload");
+                sessionStorage.removeItem("ld_auto_reload");
+              } catch (e) {}
               observer.disconnect();
             }
           });
