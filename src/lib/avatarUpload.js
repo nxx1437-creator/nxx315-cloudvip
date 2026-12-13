@@ -78,11 +78,48 @@ export async function checkAvatarUploadLimit(userId) {
 }
 
 /**
+ * Tự động xóa các avatar CŨ của user trong bucket "avatars" (giữ lại file mới vừa tải lên).
+ * - Chỉ xóa file có tên bắt đầu bằng "avatar" (avatar-123.jpg, avatar.png...).
+ *   KHÔNG đụng tới ảnh nền trang chủ (home-bg-*) vì chúng dùng chung bucket + thư mục của user.
+ * - Chỉ được gọi SAU KHI file mới đã tải lên xong và hồ sơ đã trỏ sang ảnh mới,
+ *   nên lỗi giữa chừng không bao giờ làm user mất avatar.
+ * - Không ném lỗi: xóa thất bại chỉ ghi cảnh báo, không ảnh hưởng việc đổi avatar.
+ */
+async function removeOldAvatars(userId, keepFileName) {
+  try {
+    const { data: existing, error: listError } = await supabase.storage
+      .from("avatars")
+      .list(userId, { limit: 1000 });
+    if (listError) throw listError;
+
+    const oldPaths = (existing || [])
+      .filter((f) => f.name && f.name !== keepFileName && /^avatar([-_.]|$)/i.test(f.name))
+      .map((f) => `${userId}/${f.name}`);
+    if (!oldPaths.length) return;
+
+    const { data: removed, error: removeError } = await supabase.storage
+      .from("avatars")
+      .remove(oldPaths);
+    if (removeError) throw removeError;
+
+    // Supabase không báo lỗi khi bị chặn bởi policy, chỉ trả về danh sách rỗng
+    if ((removed?.length || 0) < oldPaths.length) {
+      console.warn(
+        `Chỉ xóa được ${removed?.length || 0}/${oldPaths.length} avatar cũ — kiểm tra policy DELETE trên storage.objects (bucket avatars).`
+      );
+    }
+  } catch (err) {
+    console.warn("Không xóa được avatar cũ:", err);
+  }
+}
+
+/**
  * Upload avatar — có giới hạn 2 lần/ngày
  * Ảnh tĩnh được thu nhỏ còn 400×400 (cắt vuông giữa) trước khi tải lên → chỉ vài chục KB,
  * mỗi lần đổi ảnh dùng tên file mới nên cache trình duyệt giữ được 1 năm mà không bị ảnh cũ.
  * Ảnh GIF (chỉ admin / tài khoản được cấp quyền) đã được cắt sẵn ở AvatarUploader (lib/gifCrop.js) nên tải nguyên file lên
  * để giữ chuyển động, không nén lại bằng canvas.
+ * Thứ tự: tải ảnh mới → cập nhật hồ sơ → xóa avatar cũ (xóa sau cùng để lỗi giữa chừng không mất ảnh).
  */
 export async function uploadAvatar(userId, file) {
   // 1. Check limit
@@ -93,25 +130,12 @@ export async function uploadAvatar(userId, file) {
     );
   }
 
-  // 2. Xóa file cũ
-  try {
-    const { data: existing } = await supabase.storage
-      .from("avatars")
-      .list(userId);
-
-    if (existing?.length) {
-      const filesToRemove = existing.map((f) => `${userId}/${f.name}`);
-      await supabase.storage.from("avatars").remove(filesToRemove);
-    }
-  } catch (err) {
-    console.warn("Không xóa được file cũ:", err);
-  }
-
-  // 3. Ảnh tĩnh: nén; GIF: giữ nguyên file. Upload file mới (tên mới mỗi lần)
+  // 2. Ảnh tĩnh: nén; GIF: giữ nguyên file. Upload file mới (tên mới mỗi lần)
   const isGif = file.type === "image/gif";
   const body = isGif ? file : await compressImage(file, { maxSide: 400, quality: 0.85, square: true });
   const ext = isGif ? "gif" : "jpg";
-  const fileName = `${userId}/avatar-${Date.now()}.${ext}`;
+  const newFileName = `avatar-${Date.now()}.${ext}`;
+  const fileName = `${userId}/${newFileName}`;
 
   const { error: uploadError } = await supabase.storage
     .from("avatars")
@@ -125,19 +149,28 @@ export async function uploadAvatar(userId, file) {
     throw new Error("Upload thất bại: " + uploadError.message);
   }
 
-  // 4. Tăng counter
-  await supabase
+  // 3. URL public
+  const { data: urlData } = supabase.storage
+    .from("avatars")
+    .getPublicUrl(fileName);
+  const publicUrl = `${urlData.publicUrl}?v=${Date.now()}`;
+
+  // 4. Tăng counter + trỏ hồ sơ sang ảnh mới
+  const { error: profileError } = await supabase
     .from("profiles")
     .update({
       avatar_uploads_today: limit.used + 1,
       avatar_upload_date: new Date().toISOString().slice(0, 10),
+      avatar_url: publicUrl,
     })
     .eq("id", userId);
 
-  // 5. URL public
-  const { data: urlData } = supabase.storage
-    .from("avatars")
-    .getPublicUrl(fileName);
+  // 5. Hồ sơ đã trỏ sang ảnh mới → mới dọn avatar cũ (chạy nền, không làm chậm việc lưu)
+  if (!profileError) {
+    removeOldAvatars(userId, newFileName);
+  } else {
+    console.warn("Chưa cập nhật được hồ sơ, giữ nguyên avatar cũ:", profileError);
+  }
 
-  return `${urlData.publicUrl}?v=${Date.now()}`;
+  return publicUrl;
 }
