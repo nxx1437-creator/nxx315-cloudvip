@@ -12,7 +12,6 @@ import {
   BookOpen,
   LifeBuoy,
   ListChecks,
-  Sparkles,
   Gift,
   History,
   ShoppingBag,
@@ -37,7 +36,6 @@ const MENU = [
     icon: Coins,
     children: [
       { label: "Nhiệm vụ", icon: ListChecks, path: "/tasks" },
-      { label: "Mini Games", icon: Sparkles, path: "/minigames", badge: "NEW", badgeType: "new" },
       { label: "Mời bạn bè", icon: Gift, path: "/invite", badge: "+200", badgeType: "coin" },
       { label: "Lịch sử nhiệm vụ", icon: History, path: "/link-history" },
     ],
