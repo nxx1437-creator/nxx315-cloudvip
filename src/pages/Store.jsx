@@ -14,6 +14,7 @@ import CardBanner from "../components/store/CardBanner.jsx";
 import ForYouPackages from "../components/store/ForYouPackages.jsx";
 import PaymentProof from "../components/store/PaymentProof.jsx";
 import ScanAIIntroModal from "../components/store/ScanAIIntroModal.jsx";
+import StoreHero from "../components/store/StoreHero.jsx";
 
 import useProfile from "../hooks/useProfile.js";
 import useStoreRanking, {
@@ -40,6 +41,7 @@ export default function Store() {
   const navigate = useNavigate();
   const { profile } = useProfile();
   const [activeTab, setActiveTab] = useState("all");
+  const [query, setQuery] = useState("");
 
   // Game đã xếp theo lượt bấm xem + đơn hoàn thành, kèm cờ hot theo điểm
   const games = useStoreRanking();
@@ -78,17 +80,19 @@ export default function Store() {
     [games]
   );
 
-  const filteredGames = useMemo(
-    () =>
-      games.filter((game) =>
+  const filteredGames = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return games.filter((game) => {
+      const okTab =
         activeTab === "all"
           ? true
           : activeTab === "hot"
           ? game.hot
-          : game.category === activeTab
-      ),
-    [games, activeTab]
-  );
+          : game.category === activeTab;
+      const okSearch = !q || (game.name || "").toLowerCase().includes(q);
+      return okTab && okSearch;
+    });
+  }, [games, activeTab, query]);
 
   // 1 lượt bấm xem: local (gợi ý "Dành cho bạn") + Supabase (xếp hạng chung)
   const recordView = (game) => {
@@ -112,6 +116,7 @@ export default function Store() {
     <div className="store-fast min-h-screen bg-white pb-28 font-['Be_Vietnam_Pro',sans-serif] text-slate-900">
       <style>{FAST_CSS}</style>
       <TopHeader />
+      <StoreHero value={query} onChange={setQuery} />
 
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-4">
         {/* Gói đề xuất (Game Pass trước) */}
@@ -146,23 +151,21 @@ export default function Store() {
             }
           />
 
-          <div className="mb-4 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mb-4 flex gap-6 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((tab) => {
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider transition ${
+                  className={`-mb-px shrink-0 border-b-2 px-0.5 pb-3 pt-1 text-[15px] transition ${
                     active
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-500"
+                      ? "border-orange-400 font-bold text-slate-900"
+                      : "border-transparent font-medium text-slate-500"
                   }`}
                 >
                   {t(tab.key)}
-                  <span className={active ? "text-slate-300" : "text-slate-400"}>
-                    {tab.count}
-                  </span>
+                  <span className="ml-1 text-xs text-slate-400">{tab.count}</span>
                 </button>
               );
             })}
