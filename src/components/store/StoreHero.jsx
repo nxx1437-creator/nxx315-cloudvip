@@ -3,6 +3,10 @@ import React from "react";
 // Đổi số v mỗi lần thay ảnh con mèo để trình duyệt tải ảnh mới thay vì dùng bản cache cũ
 const MASCOT_SRC = "/store-mascot.png?v=20261214";
 
+// Ảnh gốc mắt nhìn chếch xuống bên trái, nên nghiêng nhẹ để ánh mắt hướng thẳng xuống các gói.
+// Muốn mắt hướng sang phải hơn thì tăng số độ (ví dụ -14), muốn bớt nghiêng thì giảm (ví dụ -6).
+const TILT_DEG = -10;
+
 // Vạch màu ngang đáy hero
 const STRIPE = [
   "#0a6cff",
@@ -29,7 +33,11 @@ export default function StoreHero() {
         onError={(e) => {
           e.currentTarget.style.display = "none";
         }}
-        className="absolute bottom-0 left-1/2 block h-44 w-44 -translate-x-1/2 translate-y-4 object-contain"
+        style={{
+          transform: `translateX(-50%) translateY(16px) rotate(${TILT_DEG}deg)`,
+          transformOrigin: "50% 100%",
+        }}
+        className="absolute bottom-0 left-1/2 block h-44 w-44 object-contain"
       />
 
       {/* Vạch màu che phần dưới của con mèo */}
