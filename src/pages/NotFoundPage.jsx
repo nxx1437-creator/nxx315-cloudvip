@@ -1,16 +1,9 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Home, ArrowLeft } from "lucide-react";
+import { Link } from "react-router-dom";
 import { NOT_FOUND_CHARACTER } from "../lib/notFoundCharacter.js";
 
 export default function NotFoundPage() {
-  const navigate = useNavigate();
   const [imgFailed, setImgFailed] = useState(false);
-
-  const goBack = () => {
-    if (window.history.length > 1) navigate(-1);
-    else navigate("/dashboard");
-  };
 
   return (
     <div className="nf-root">
@@ -71,24 +64,18 @@ export default function NotFoundPage() {
         .nf-title { margin-top: 24px; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
         .nf-text { margin-top: 10px; max-width: 21rem; font-size: 0.9rem; color: var(--nf-mut); line-height: 1.55; }
         .nf-home {
-          margin-top: 28px;
-          display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-          min-width: 15.5rem; height: 3.2rem; padding: 0 28px;
-          border-radius: 16px; border: 0; cursor: pointer;
-          background: linear-gradient(135deg, #7c6cf0 0%, #a46bf5 100%);
-          color: #fff; font-size: 0.95rem; font-weight: 700; text-decoration: none;
-          box-shadow: 0 10px 24px rgba(124, 108, 240, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-          transition: transform 0.12s, box-shadow 0.15s, filter 0.15s;
+          margin-top: 22px;
+          display: inline-block;
+          padding: 10px 22px;
+          border-radius: 999px;
+          background: var(--nf-ink);
+          color: var(--nf-bg);
+          font-size: 0.8rem;
+          font-weight: 500;
+          line-height: 1.2;
+          text-decoration: none;
         }
-        .nf-home:hover { filter: brightness(1.06); box-shadow: 0 12px 28px rgba(124, 108, 240, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
-        .nf-home:active { transform: scale(0.97); }
-        .nf-back {
-          margin-top: 16px;
-          display: inline-flex; align-items: center; gap: 6px;
-          background: none; border: 0; cursor: pointer; padding: 6px 8px;
-          color: var(--nf-mut); font-size: 0.875rem; font-weight: 600;
-        }
-        .nf-back:hover { color: var(--nf-ink); }
+        .nf-home:hover { opacity: 0.85; }
       `}</style>
 
       <div className="nf-hero">
@@ -112,12 +99,7 @@ export default function NotFoundPage() {
         Lỗi 404: đường dẫn bạn vào không tồn tại, hoặc đã được chuyển đi chỗ khác.
       </p>
 
-      <Link to="/dashboard" className="nf-home">
-        <Home size={18} /> Về Trang chủ
-      </Link>
-      <button type="button" className="nf-back" onClick={goBack}>
-        <ArrowLeft size={16} /> Quay lại
-      </button>
+      <Link to="/dashboard" className="nf-home">Về Trang chủ</Link>
     </div>
   );
 }
