@@ -37,6 +37,7 @@ import { AnnouncementsCard } from "../components/home/HomeSections.jsx";
 import { CosmeticAvatar } from "../components/cosmetics/Cosmetics.jsx";
 import EnablePushCard from "../components/home/EnablePushCard.jsx";
 import HomeBgSheet from "../components/home/HomeBgSheet.jsx";
+import MaintenanceNotice from "../components/home/MaintenanceNotice.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
 import { MiniTile } from "../components/home/HomeTiles.jsx";
 import { useI18n } from "../i18n/index.js";
@@ -165,6 +166,9 @@ export default function Dashboard() {
 
         {!loading && (
           <>
+            {/* ===== THÔNG BÁO LỊCH BẢO TRÌ ĐỊNH KỲ ===== */}
+            <MaintenanceNotice en={en} />
+
             {/* ===== HỒ SƠ ===== */}
             <DCard className="relative p-3.5">
               <button
