@@ -40,8 +40,9 @@ const LINE_COLORS = [PX.blue, PX.green, PX.sky, PX.purple, PX.pink, "#0E7A2F"];
 // Màu tự đổi theo chế độ sáng/đen qua biến CSS (xem khối <style> bên dưới)
 const LEVEL_COLORS = ["var(--w-track)", PX.sky, PX.green, "var(--w-g2)", PX.purple];
 
-// Linh vật: file Mascot.png trong bucket game_logos (Supabase Storage). Tên file phân biệt HOA/thường.
-const MASCOT_URL = supabase.storage.from("game_logos").getPublicUrl("Mascot.png").data.publicUrl;
+// Linh vật: dùng chung ảnh con mèo tai nghe với trang Cửa hàng (public/store-mascot.webp).
+// Đổi số v khi thay ảnh để tránh cache cũ.
+const MASCOT_URL = "/store-mascot.webp?v=20261214";
 
 function Mascot({ className = "", style }) {
   const [ok, setOk] = useState(true);
