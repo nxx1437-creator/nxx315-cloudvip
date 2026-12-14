@@ -1,8 +1,7 @@
 import React, { useState } from "react";
-import { BadgeCheck } from "lucide-react";
 import { getImageUrl } from "../../lib/storeData.js";
 
-// Danh sách game dạng thẻ ngang (kiểu GitHub Marketplace): logo + tên + nhãn + mô tả.
+// Danh sách game dạng thẻ ngang: logo + tên + mô tả ngắn, nhãn "Hot" chỉ hiện ở game đang hot.
 const SUB = {
   "/store/roblox": "Robux · Game Pass",
   "/store/play-together": "Thỏi Vàng",
@@ -55,20 +54,21 @@ export default function GameListGrid({ games, onSelect }) {
           key={g.id ?? g.path}
           type="button"
           onClick={() => onSelect(g)}
-          className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left transition active:scale-[0.99] active:bg-slate-50"
+          className="flex w-full items-center gap-3 rounded-2xl bg-slate-50 p-3.5 text-left transition active:scale-[0.99] active:bg-slate-100"
         >
           <div className="shrink-0">
             <Logo game={g} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <p className="flex min-w-0 items-center gap-1 text-[16px] font-bold text-slate-900">
-                <span className="truncate">{g.name}</span>
-                <BadgeCheck size={16} className="shrink-0 text-blue-600" />
+              <p className="truncate text-[16px] font-bold text-slate-900">
+                {g.name}
               </p>
-              <span className="shrink-0 rounded-full border border-slate-300 px-2.5 py-0.5 text-xs font-medium text-slate-500">
-                {g.hot ? "Hot" : "Nạp game"}
-              </span>
+              {g.hot && (
+                <span className="shrink-0 rounded-md bg-orange-500 px-1.5 py-px text-[10px] font-bold text-white">
+                  Hot
+                </span>
+              )}
             </div>
             <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-slate-500">
               {SUB[g.path] || "Nạp game nhanh bằng Coin"}

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Search } from "lucide-react";
 import { RING, STAR, GEM } from "./heroDeco.js";
 
-// Phông chữ hệ thống giống GitHub (không phải tải font, nhẹ và gọn mắt)
+// Phông chữ hệ thống (không phải tải font, nhẹ và gọn mắt)
 const SYS_FONT =
   '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
@@ -31,9 +31,8 @@ export default function StoreHero({ value, onChange }) {
   return (
     <section
       style={{ fontFamily: SYS_FONT }}
-      className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200 px-5 pb-7 pt-5 text-center"
+      className="relative isolate overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200 px-5 pb-7 pt-5 text-center"
     >
-      {/* Hình trang trí nhỏ, nằm sát mép như ảnh mẫu: mascot là nhân vật chính */}
       <Deco src={RING} imgClass="-left-3 top-32 w-10 -rotate-12">
         <span className="pointer-events-none absolute -left-5 top-32 h-8 w-8 rounded-full border-[7px] border-violet-300/60" />
       </Deco>
@@ -56,16 +55,17 @@ export default function StoreHero({ value, onChange }) {
         className="mx-auto h-56 w-auto mix-blend-multiply"
       />
 
-      <h1 className="mt-4 text-[26px] font-semibold leading-[1.3] text-[#24292f]">
+      <h1 className="mt-4 text-[26px] font-semibold leading-[1.3] text-slate-900">
         Cửa hàng Nxx315
       </h1>
-      <p className="mx-auto mt-2 max-w-xs text-[16px] font-normal leading-6 text-[#57606a]">
+      <p className="mx-auto mt-2 max-w-xs text-[16px] font-normal leading-6 text-slate-500">
         Dùng Coin đổi Robux, Kim Cương, Quân Huy.
       </p>
 
+      {/* Ô tìm kiếm bo tròn, không có vạch ngăn nút */}
       <form
         onSubmit={submit}
-        className="mx-auto mt-5 flex max-w-md overflow-hidden rounded-md border border-[#d0d7de] bg-white"
+        className="mx-auto mt-5 flex max-w-md items-center overflow-hidden rounded-full border border-white/80 bg-white shadow-sm"
       >
         <input
           value={value}
@@ -73,14 +73,14 @@ export default function StoreHero({ value, onChange }) {
           placeholder="Tìm kiếm game, Robux, Kim Cương..."
           enterKeyHint="search"
           style={{ fontFamily: SYS_FONT }}
-          className="min-w-0 flex-1 bg-transparent px-3.5 py-1.5 text-[14px] text-[#24292f] outline-none placeholder:text-[#6e7781]"
+          className="min-w-0 flex-1 bg-transparent py-2 pl-5 pr-2 text-[14px] text-slate-900 outline-none placeholder:text-slate-400"
         />
         <button
           type="submit"
           aria-label="Tìm kiếm"
-          className="flex w-10 items-center justify-center border-l border-[#d0d7de] text-[#57606a] active:bg-slate-50"
+          className="flex h-9 w-11 items-center justify-center text-slate-500 active:text-slate-800"
         >
-          <Search size={16} />
+          <Search size={17} />
         </button>
       </form>
     </section>
