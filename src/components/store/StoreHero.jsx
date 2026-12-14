@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { RING, STAR, GEM } from "./heroDeco.js";
 
-// Font tròn, mềm, đủ dấu tiếng Việt (trước đó chưa được tải nên máy tự dùng Roboto)
+// Font hiện đại, chuyên nghiệp, thiết kế riêng cho dấu tiếng Việt
 const FONT_URL =
-  "https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;800;900&display=swap";
-const FONT = "'Nunito','Be Vietnam Pro',system-ui,sans-serif";
+  "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap";
+const FONT = "'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif";
 
 // Hình trang trí 3D (ảnh đã tách nền). Lỗi ảnh thì hiện hình CSS thay thế.
 function Deco({ src, imgClass, children }) {
@@ -55,14 +55,14 @@ export default function StoreHero() {
 
       {/* Tiêu đề + mô tả căn giữa */}
       <h1
-        style={{ fontFamily: FONT, fontWeight: 900 }}
-        className="text-[28px] leading-tight tracking-tight text-slate-900"
+        style={{ fontFamily: FONT, fontWeight: 800, letterSpacing: "-0.02em" }}
+        className="text-[28px] leading-tight text-slate-900"
       >
         Cửa hàng Nxx315
       </h1>
       <p
-        style={{ fontFamily: FONT, fontWeight: 600 }}
-        className="mx-auto mt-2.5 max-w-sm text-[15px] leading-6 text-slate-600"
+        style={{ fontFamily: FONT, fontWeight: 400 }}
+        className="mx-auto mt-3 max-w-sm text-[15px] leading-[1.65] text-slate-600"
       >
         Có Coin là đổi được Robux, Kim Cương Free Fire, Quân Huy Liên Quân, Thỏi Vàng Play Together. Nhập ID, bấm đổi, chờ nhận.
       </p>
