@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { Search } from "lucide-react";
 import { RING, STAR, GEM } from "./heroDeco.js";
 
 // Phông chữ hệ thống (không phải tải font, nhẹ và gọn mắt)
@@ -22,16 +21,11 @@ function Deco({ src, imgClass, children }) {
   );
 }
 
-export default function StoreHero({ value, onChange }) {
-  const submit = (e) => {
-    e.preventDefault();
-    if (document.activeElement) document.activeElement.blur();
-  };
-
+export default function StoreHero() {
   return (
     <section
       style={{ fontFamily: SYS_FONT }}
-      className="relative isolate overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200 px-5 pb-7 pt-5 text-center"
+      className="relative isolate overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200 px-5 pb-6 pt-5 text-center"
     >
       <Deco src={RING} imgClass="-left-3 top-32 w-10 -rotate-12">
         <span className="pointer-events-none absolute -left-5 top-32 h-8 w-8 rounded-full border-[7px] border-violet-300/60" />
@@ -61,28 +55,6 @@ export default function StoreHero({ value, onChange }) {
       <p className="mx-auto mt-2 max-w-xs text-[16px] font-normal leading-6 text-slate-500">
         Dùng Coin đổi Robux, Kim Cương, Quân Huy.
       </p>
-
-      {/* Ô tìm kiếm bo tròn, không có vạch ngăn nút */}
-      <form
-        onSubmit={submit}
-        className="mx-auto mt-5 flex max-w-md items-center overflow-hidden rounded-full border border-white/80 bg-white shadow-sm"
-      >
-        <input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Tìm kiếm game, Robux, Kim Cương..."
-          enterKeyHint="search"
-          style={{ fontFamily: SYS_FONT }}
-          className="min-w-0 flex-1 bg-transparent py-2 pl-5 pr-2 text-[14px] text-slate-900 outline-none placeholder:text-slate-400"
-        />
-        <button
-          type="submit"
-          aria-label="Tìm kiếm"
-          className="flex h-9 w-11 items-center justify-center text-slate-500 active:text-slate-800"
-        >
-          <Search size={17} />
-        </button>
-      </form>
     </section>
   );
 }
