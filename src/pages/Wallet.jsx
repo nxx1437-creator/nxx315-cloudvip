@@ -149,16 +149,47 @@ function BlockBar({ pct }) {
   );
 }
 
-// Dải pixel 14 ngày: ô nền xám nhạt + "địa hình" ô màu, linh vật đứng ở ngày cuối (kiểu banner GitHub)
+// Hành trình 14 ngày: "địa hình" cột pixel lên xuống như đường đời,
+// linh vật đi từ ngày đầu tới hôm nay, leo lên/xuống theo độ cao từng cột.
+// Không có khung thẻ: trải ngang hết màn hình như một đoạn của trang.
 const ROWS = 7;
+const WALK_MS = 650;
 const TILE_TONES = [0.22, 0.5, 0.12, 0.36, 0.65, 0.28, 0.08];
 const tileTone = (col, row) => TILE_TONES[(col * 5 + row * 3 + (col % 3)) % TILE_TONES.length];
 
 function ActivityStrip({ days, endsToday, endLabel, hasActivity }) {
-  const lastIdx = days.length - 1;
+  const n = days.length;
+  const lastIdx = n - 1;
+  const lastKey = days[lastIdx]?.key;
+  const [pos, setPos] = useState(0);
+
+  // Linh vật đi từng ngày một, dừng ở ngày cuối
+  useEffect(() => {
+    if (lastIdx < 0) return undefined;
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setPos(lastIdx);
+      return undefined;
+    }
+    setPos(0);
+    let cur = 0;
+    const t = setInterval(() => {
+      cur += 1;
+      setPos(cur);
+      if (cur >= lastIdx) clearInterval(t);
+    }, WALK_MS);
+    return () => clearInterval(t);
+  }, [lastIdx, lastKey]);
+
+  const curDay = days[Math.min(pos, lastIdx)];
+  const curFilled = (curDay?.level ?? 0) + 1;
+
   return (
-    <section className="w-card overflow-hidden rounded-xl">
-      <div className="px-4 pt-4">
+    <section className="-mx-4 pt-1">
+      <div className="px-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="w-text text-[15px] font-semibold">Hành trình 14 ngày</h2>
@@ -182,7 +213,7 @@ function ActivityStrip({ days, endsToday, endLabel, hasActivity }) {
         {days.map((d, i) => {
           const filled = d.level + 1;
           return (
-            <div key={d.key} className="relative flex flex-1 flex-col-reverse">
+            <div key={d.key} className="flex flex-1 flex-col-reverse">
               {Array.from({ length: ROWS }).map((_, r) => {
                 if (r < filled) {
                   const isTop = r === filled - 1;
@@ -196,7 +227,7 @@ function ActivityStrip({ days, endsToday, endLabel, hasActivity }) {
                     <span
                       key={r}
                       className="block aspect-square w-full"
-                      style={{ background: bg, boxShadow: "inset 0 0 0 1px var(--w-card)" }}
+                      style={{ background: bg, boxShadow: "inset 0 0 0 1px var(--w-bg)" }}
                     />
                   );
                 }
@@ -207,20 +238,30 @@ function ActivityStrip({ days, endsToday, endLabel, hasActivity }) {
                     style={{
                       background: "var(--w-track)",
                       opacity: tileTone(i, r),
-                      boxShadow: "inset 0 0 0 1px var(--w-card)",
+                      boxShadow: "inset 0 0 0 1px var(--w-bg)",
                     }}
                   />
                 );
               })}
-              {i === lastIdx && (
-                <Mascot
-                  className="wallet-hop pointer-events-none absolute right-[-2px] w-[50px] max-w-none object-contain"
-                  style={{ bottom: `${(filled / ROWS) * 100}%` }}
-                />
-              )}
             </div>
           );
         })}
+
+        {/* Linh vật đi trên đỉnh các cột */}
+        {n > 0 && (
+          <div
+            className="pointer-events-none absolute z-10"
+            style={{
+              width: 46,
+              left: `${((pos + 0.5) / n) * 100}%`,
+              bottom: `calc(${(curFilled / ROWS) * 100}% - 3px)`,
+              transform: "translateX(-50%)",
+              transition: `left ${WALK_MS}ms linear, bottom ${WALK_MS}ms cubic-bezier(0.3, 1.5, 0.5, 1)`,
+            }}
+          >
+            <Mascot className="wallet-hop block w-full max-w-none object-contain" />
+          </div>
+        )}
       </div>
       <div className="flex h-[6px]">
         {LINE_COLORS.map((c, i) => (
@@ -228,7 +269,7 @@ function ActivityStrip({ days, endsToday, endLabel, hasActivity }) {
         ))}
       </div>
 
-      <div className="px-4 pb-4 pt-2">
+      <div className="px-4 pt-2">
         <div className="w-sub flex justify-between text-[11px]">
           <span>{days[0]?.label}</span>
           <span>{endsToday ? "Hôm nay" : endLabel}</span>
@@ -898,7 +939,7 @@ export default function Wallet() {
               </button>
             </section>
 
-            {/* Dải hoạt động kiểu pixel + linh vật */}
+            {/* Hành trình 14 ngày: địa hình pixel + linh vật đi bộ, không khung */}
             <ActivityStrip
               days={strip.days}
               endsToday={strip.endsToday}
