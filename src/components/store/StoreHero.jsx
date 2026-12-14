@@ -3,14 +3,14 @@ import React from "react";
 // Đổi số v mỗi lần thay ảnh con mèo để trình duyệt tải ảnh mới thay vì dùng bản cache cũ
 const MASCOT_SRC = "/store-mascot.png?v=20261214";
 
-// Các ô vuông pixel trang trí quanh con mèo (vị trí tính theo % chiều ngang)
+// Các ô vuông pixel trang trí hai bên con mèo (vị trí tính theo % chiều ngang)
 const PIXELS = [
-  { c: "#b66dff", l: "20%", t: 14 },
-  { c: "#d97706", l: "26%", t: 30 },
-  { c: "#15803d", l: "20%", t: 46 },
-  { c: "#b66dff", l: "70%", t: 30 },
-  { c: "#ff7ad9", l: "80%", t: 12 },
-  { c: "#0a6cff", l: "74%", t: 46 },
+  { c: "#b66dff", l: "17%", t: 54 },
+  { c: "#d97706", l: "23%", t: 70 },
+  { c: "#15803d", l: "17%", t: 86 },
+  { c: "#b66dff", l: "74%", t: 70 },
+  { c: "#ff7ad9", l: "82%", t: 52 },
+  { c: "#0a6cff", l: "78%", t: 86 },
 ];
 
 // Vạch màu ngang đáy hero
@@ -47,7 +47,7 @@ export default function StoreHero() {
         onError={(e) => {
           e.currentTarget.style.display = "none";
         }}
-        className="absolute bottom-0 left-1/2 block h-40 w-40 -translate-x-1/2 translate-y-9 object-contain"
+        className="absolute bottom-0 left-1/2 block h-44 w-44 -translate-x-1/2 translate-y-4 object-contain"
       />
 
       {/* Vạch màu che phần dưới của con mèo */}
