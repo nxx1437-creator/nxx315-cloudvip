@@ -6,6 +6,9 @@ const FONT_URL =
   "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap";
 const FONT = "'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif";
 
+// Đổi số v mỗi lần thay ảnh con mèo để trình duyệt tải ảnh mới thay vì dùng bản cache cũ
+const MASCOT_SRC = "/store-mascot.png?v=20261214";
+
 // Hình trang trí 3D (ảnh đã tách nền). Lỗi ảnh thì hiện hình CSS thay thế.
 function Deco({ src, imgClass, children }) {
   const [bad, setBad] = useState(false);
@@ -42,7 +45,7 @@ export default function StoreHero() {
 
       {/* Con mèo ở giữa phía trên */}
       <img
-        src="/store-mascot.png"
+        src={MASCOT_SRC}
         alt=""
         width="220"
         height="220"
@@ -50,7 +53,7 @@ export default function StoreHero() {
         onError={(e) => {
           e.currentTarget.style.display = "none";
         }}
-        className="mx-auto mb-4 block h-44 w-44 object-contain mix-blend-multiply"
+        className="mx-auto mb-4 block h-44 w-44 object-contain"
       />
 
       {/* Tiêu đề + mô tả căn giữa */}
