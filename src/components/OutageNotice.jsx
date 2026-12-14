@@ -10,10 +10,10 @@ import React, { useEffect, useRef, useState } from "react";
 // - Không có hạn tự ẩn: thanh hiện cho đến khi người dùng bấm X.
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
 // - Muốn tắt hẳn: xóa <OutageNotice /> trong src/components/TopHeader.jsx.
-const NOTICE_ID = "2026-12-bao-tri-dinh-ky"; // đổi chuỗi này khi có thông báo mới
+const NOTICE_ID = "2026-12-bao-tri-dinh-ky-v2"; // đổi chuỗi này khi có thông báo mới
 const NOTICE_TITLE = "Lịch bảo trì định kỳ";
 const NOTICE_MSG =
-  "Bảo trì hàng tháng: Tạm ẩn nhiệm vụ link rút gọn và điểm danh. Mấy bạn qua làm nhiệm vụ Taskvn và Offerwall thay thế nha. Có gì mình báo sau!";
+  "Hằng tháng, hệ thống tạm ẩn nhiệm vụ vượt link rút gọn và tính năng Điểm danh để bảo trì. Trong thời gian này, bạn có thể làm nhiệm vụ Taskvn và Offerwall để tiếp tục nhận xu. Chúng tôi sẽ thông báo ngay khi các tính năng hoạt động trở lại.";
 const MAX_WAIT_MS = 3000;
 const FONT_HREF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap";
 const CLOSED_KEY = "notice-closed-id";
