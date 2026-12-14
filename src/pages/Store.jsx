@@ -35,6 +35,26 @@ const FAST_CSS = `.store-fast header,.store-fast nav,.store-fast [class*="backdr
 const LAZY_SECTION =
   "[content-visibility:auto] [contain-intrinsic-size:auto_640px]";
 
+// Từ khóa phụ để tìm được theo tên gói (gõ "robux", "kim cuong"... vẫn ra đúng game)
+const KEYWORDS = {
+  "/store/roblox": "roblox robux game pass",
+  "/store/play-together": "play together thoi vang",
+  "/store/lien-quan": "lien quan quan huy qh",
+  "/store/free-fire": "free fire kim cuong kc",
+  "/store/fc-mobile": "fc mobile fc points",
+  "/store/valorant": "valorant vp points",
+  "/store/pubg-mobile": "pubg uc",
+};
+
+// Bỏ dấu tiếng Việt + chữ thường để so khớp
+const norm = (s) =>
+  String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+
 export default function Store() {
   const { t, lang } = useI18n();
   const en = lang === "en";
@@ -80,19 +100,27 @@ export default function Store() {
     [games]
   );
 
-  const filteredGames = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return games.filter((game) => {
-      const okTab =
+  const filteredGames = useMemo(
+    () =>
+      games.filter((game) =>
         activeTab === "all"
           ? true
           : activeTab === "hot"
           ? game.hot
-          : game.category === activeTab;
-      const okSearch = !q || (game.name || "").toLowerCase().includes(q);
-      return okTab && okSearch;
-    });
-  }, [games, activeTab, query]);
+          : game.category === activeTab
+      ),
+    [games, activeTab]
+  );
+
+  // Khi gõ vào ô tìm kiếm: hiện kết quả ngay dưới ô tìm kiếm
+  const q = norm(query.trim());
+  const searching = q.length > 0;
+  const searchResults = useMemo(() => {
+    if (!q) return [];
+    return games.filter((g) =>
+      norm(`${g.name} ${g.path} ${KEYWORDS[g.path] || ""}`).includes(q)
+    );
+  }, [games, q]);
 
   // 1 lượt bấm xem: local (gợi ý "Dành cho bạn") + Supabase (xếp hạng chung)
   const recordView = (game) => {
@@ -119,75 +147,96 @@ export default function Store() {
       <StoreHero value={query} onChange={setQuery} />
 
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-4">
-        {/* Gói đề xuất (Game Pass trước) */}
-        <ForYouPackages
-          coins={profile?.coins}
-          games={games}
-          navigate={navigate}
-        />
+        {searching ? (
+          <section>
+            <p className="mb-3 text-sm text-slate-500">
+              {searchResults.length} kết quả cho{" "}
+              <span className="font-bold text-slate-900">“{query.trim()}”</span>
+            </p>
+            {searchResults.length > 0 ? (
+              <GameListGrid games={searchResults} onSelect={handleGameClick} />
+            ) : (
+              <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center">
+                <Search size={30} className="mx-auto mb-2 text-slate-300" />
+                <p className="font-bold text-slate-700">{t("st.noGame")}</p>
+              </div>
+            )}
+          </section>
+        ) : (
+          <>
+            {/* Gói đề xuất (Game Pass trước) */}
+            <ForYouPackages
+              coins={profile?.coins}
+              games={games}
+              navigate={navigate}
+            />
 
-        <FeaturedRow
-          games={games}
-          navigate={handleFeaturedNavigate}
-          onTitleClick={() =>
-            document
-              .getElementById("store-list")
-              ?.scrollIntoView({ behavior: "smooth" })
-          }
-        />
+            <FeaturedRow
+              games={games}
+              navigate={handleFeaturedNavigate}
+              onTitleClick={() =>
+                document
+                  .getElementById("store-list")
+                  ?.scrollIntoView({ behavior: "smooth" })
+              }
+            />
 
-        <div className={LAZY_SECTION}>
-          <PaymentProof navigate={navigate} />
-        </div>
-
-        <section id="store-list" className={LAZY_SECTION}>
-          <SectionTitle
-            accent={en ? "Game" : "Danh sách"}
-            rest={en ? "categories" : "game"}
-            right={
-              <span className="pb-0.5 font-mono text-[11px] text-slate-400">
-                {t("st.count", { n: filteredGames.length })}
-              </span>
-            }
-          />
-
-          <div className="mb-4 flex gap-6 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {tabs.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`-mb-px shrink-0 border-b-2 px-0.5 pb-3 pt-1 text-[15px] transition ${
-                    active
-                      ? "border-orange-400 font-bold text-slate-900"
-                      : "border-transparent font-medium text-slate-500"
-                  }`}
-                >
-                  {t(tab.key)}
-                  <span className="ml-1 text-xs text-slate-400">{tab.count}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {filteredGames.length > 0 ? (
-            <GameListGrid games={filteredGames} onSelect={handleGameClick} />
-          ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center">
-              <Search size={30} className="mx-auto mb-2 text-slate-300" />
-              <p className="font-bold text-slate-700">{t("st.noGame")}</p>
+            <div className={LAZY_SECTION}>
+              <PaymentProof navigate={navigate} />
             </div>
-          )}
-        </section>
 
-        <div className={LAZY_SECTION}>
-          <CardBanner navigate={navigate} />
-        </div>
+            <section id="store-list" className={LAZY_SECTION}>
+              <SectionTitle
+                accent={en ? "Game" : "Danh sách"}
+                rest={en ? "categories" : "game"}
+                right={
+                  <span className="pb-0.5 font-mono text-[11px] text-slate-400">
+                    {t("st.count", { n: filteredGames.length })}
+                  </span>
+                }
+              />
 
-        <div className={LAZY_SECTION}>
-          <StoreHistoryPreview />
-        </div>
+              <div className="mb-4 flex gap-6 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {tabs.map((tab) => {
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`-mb-px shrink-0 border-b-2 px-0.5 pb-3 pt-1 text-[15px] transition ${
+                        active
+                          ? "border-orange-400 font-bold text-slate-900"
+                          : "border-transparent font-medium text-slate-500"
+                      }`}
+                    >
+                      {t(tab.key)}
+                      <span className="ml-1 text-xs text-slate-400">
+                        {tab.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {filteredGames.length > 0 ? (
+                <GameListGrid games={filteredGames} onSelect={handleGameClick} />
+              ) : (
+                <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center">
+                  <Search size={30} className="mx-auto mb-2 text-slate-300" />
+                  <p className="font-bold text-slate-700">{t("st.noGame")}</p>
+                </div>
+              )}
+            </section>
+
+            <div className={LAZY_SECTION}>
+              <CardBanner navigate={navigate} />
+            </div>
+
+            <div className={LAZY_SECTION}>
+              <StoreHistoryPreview />
+            </div>
+          </>
+        )}
       </main>
 
       <BottomNav />
