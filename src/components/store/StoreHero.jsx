@@ -1,49 +1,43 @@
-import React, { useState } from "react";
-import { RING, STAR, GEM } from "./heroDeco.js";
-
-// Font Inter: sạch, hiện đại, hỗ trợ đầy đủ dấu tiếng Việt
-const FONT_URL =
-  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap&subset=vietnamese";
-const FONT = "'Inter',system-ui,-apple-system,'Segoe UI',sans-serif";
+import React from "react";
 
 // Đổi số v mỗi lần thay ảnh con mèo để trình duyệt tải ảnh mới thay vì dùng bản cache cũ
 const MASCOT_SRC = "/store-mascot.png?v=20261214";
 
-// Hình trang trí 3D (ảnh đã tách nền). Lỗi ảnh thì hiện hình CSS thay thế.
-function Deco({ src, imgClass, children }) {
-  const [bad, setBad] = useState(false);
-  if (bad) return children;
-  return (
-    <img
-      src={src}
-      alt=""
-      aria-hidden="true"
-      decoding="async"
-      onError={() => setBad(true)}
-      className={`pointer-events-none absolute h-auto object-contain ${imgClass}`}
-    />
-  );
-}
+// Các ô vuông pixel trang trí quanh con mèo (vị trí tính theo % chiều ngang)
+const PIXELS = [
+  { c: "#b66dff", l: "20%", t: 14 },
+  { c: "#d97706", l: "26%", t: 30 },
+  { c: "#15803d", l: "20%", t: 46 },
+  { c: "#b66dff", l: "70%", t: 30 },
+  { c: "#ff7ad9", l: "80%", t: 12 },
+  { c: "#0a6cff", l: "74%", t: 46 },
+];
+
+// Vạch màu ngang đáy hero
+const STRIPE = [
+  "#0a6cff",
+  "#16a34a",
+  "#0a6cff",
+  "#c4a5ff",
+  "#ff7ad9",
+  "#15803d",
+];
 
 export default function StoreHero() {
   return (
     <section
-      style={{ fontFamily: FONT }}
-      className="relative isolate overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200 px-5 pb-8 pt-6 text-center"
+      aria-hidden="true"
+      className="relative isolate h-44 overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200"
     >
-      <link rel="stylesheet" href={FONT_URL} />
+      {PIXELS.map((p, i) => (
+        <span
+          key={i}
+          className="pointer-events-none absolute h-3.5 w-3.5"
+          style={{ left: p.l, top: p.t, backgroundColor: p.c }}
+        />
+      ))}
 
-      <Deco src={RING} imgClass="-left-3 top-24 w-10 -rotate-12">
-        <span className="pointer-events-none absolute -left-4 top-24 h-8 w-8 rounded-full border-[7px] border-violet-300/60" />
-      </Deco>
-      <Deco src={GEM} imgClass="right-3 top-3 w-9 rotate-6">
-        <span className="pointer-events-none absolute right-5 top-4 h-4 w-4 rotate-45 rounded-md bg-gradient-to-br from-violet-400 to-sky-300 opacity-70" />
-      </Deco>
-      <Deco src={STAR} imgClass="right-6 top-40 w-8">
-        <span className="pointer-events-none absolute -right-3 top-40 h-7 w-7 rounded-full bg-sky-300/40" />
-      </Deco>
-
-      {/* Con mèo ở giữa phía trên */}
+      {/* Con mèo ló lên từ mép dưới, nhìn xuống các gói bên dưới */}
       <img
         src={MASCOT_SRC}
         alt=""
@@ -53,22 +47,15 @@ export default function StoreHero() {
         onError={(e) => {
           e.currentTarget.style.display = "none";
         }}
-        className="mx-auto mb-4 block h-44 w-44 object-contain"
+        className="absolute bottom-0 left-1/2 block h-40 w-40 -translate-x-1/2 translate-y-9 object-contain"
       />
 
-      {/* Tiêu đề + mô tả căn giữa */}
-      <h1
-        style={{ fontFamily: FONT, fontWeight: 700, letterSpacing: "-0.03em" }}
-        className="text-[28px] leading-tight text-slate-900"
-      >
-        Cửa hàng Nxx315
-      </h1>
-      <p
-        style={{ fontFamily: FONT, fontWeight: 400, letterSpacing: "-0.005em" }}
-        className="mx-auto mt-3 max-w-sm text-[15px] leading-[1.65] text-slate-600"
-      >
-        Có Coin là đổi được Robux, Kim Cương Free Fire, Quân Huy Liên Quân, Thỏi Vàng Play Together. Nhập ID, bấm đổi, chờ nhận.
-      </p>
+      {/* Vạch màu che phần dưới của con mèo */}
+      <div className="absolute inset-x-0 bottom-0 z-10 flex h-1.5 bg-white">
+        {STRIPE.map((c, i) => (
+          <span key={i} className="h-full flex-1" style={{ backgroundColor: c }} />
+        ))}
+      </div>
     </section>
   );
 }
