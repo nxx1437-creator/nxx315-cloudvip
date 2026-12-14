@@ -1,17 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
+import { RING, STAR, GEM } from "./heroDeco.js";
 
 // Đổi số v mỗi lần thay ảnh con mèo để trình duyệt tải ảnh mới thay vì dùng bản cache cũ
 const MASCOT_SRC = "/store-mascot.png?v=20261214";
-
-// Các ô vuông pixel trang trí hai bên con mèo (vị trí tính theo % chiều ngang)
-const PIXELS = [
-  { c: "#b66dff", l: "17%", t: 54 },
-  { c: "#d97706", l: "23%", t: 70 },
-  { c: "#15803d", l: "17%", t: 86 },
-  { c: "#b66dff", l: "74%", t: 70 },
-  { c: "#ff7ad9", l: "82%", t: 52 },
-  { c: "#0a6cff", l: "78%", t: 86 },
-];
 
 // Vạch màu ngang đáy hero
 const STRIPE = [
@@ -23,19 +14,37 @@ const STRIPE = [
   "#15803d",
 ];
 
+// Hình trang trí 3D (ảnh đã tách nền). Lỗi ảnh thì hiện hình CSS thay thế.
+function Deco({ src, imgClass, children }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return children;
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      onError={() => setBad(true)}
+      className={`pointer-events-none absolute h-auto object-contain ${imgClass}`}
+    />
+  );
+}
+
 export default function StoreHero() {
   return (
     <section
       aria-hidden="true"
       className="relative isolate h-44 overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200"
     >
-      {PIXELS.map((p, i) => (
-        <span
-          key={i}
-          className="pointer-events-none absolute h-3.5 w-3.5"
-          style={{ left: p.l, top: p.t, backgroundColor: p.c }}
-        />
-      ))}
+      <Deco src={RING} imgClass="-left-3 top-16 w-12 -rotate-12">
+        <span className="pointer-events-none absolute -left-4 top-16 h-9 w-9 rounded-full border-[8px] border-violet-300/60" />
+      </Deco>
+      <Deco src={GEM} imgClass="right-4 top-4 w-10 rotate-6">
+        <span className="pointer-events-none absolute right-6 top-5 h-5 w-5 rotate-45 rounded-md bg-gradient-to-br from-violet-400 to-sky-300 opacity-70" />
+      </Deco>
+      <Deco src={STAR} imgClass="right-5 top-24 w-9">
+        <span className="pointer-events-none absolute right-5 top-24 h-8 w-8 rounded-full bg-sky-300/40" />
+      </Deco>
 
       {/* Con mèo ló lên từ mép dưới, nhìn xuống các gói bên dưới */}
       <img
