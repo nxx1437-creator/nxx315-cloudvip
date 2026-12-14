@@ -30,6 +30,7 @@ export default function StoreHero() {
         <span className="pointer-events-none absolute -right-3 top-44 h-7 w-7 rounded-full bg-sky-300/40" />
       </Deco>
 
+      {/* Nghiêng nhẹ sang trái cho đỡ nhìn chằm chằm */}
       <img
         src="/store-mascot.png"
         alt=""
@@ -39,6 +40,7 @@ export default function StoreHero() {
         onError={(e) => {
           e.currentTarget.style.display = "none";
         }}
+        style={{ transform: "rotate(-7deg)" }}
         className="mx-auto h-56 w-auto mix-blend-multiply"
       />
     </section>
