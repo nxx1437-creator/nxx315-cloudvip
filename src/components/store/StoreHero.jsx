@@ -1,13 +1,9 @@
 import React from "react";
 import { Search } from "lucide-react";
 
-const CSS = `@keyframes storeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}`;
-
 export default function StoreHero({ value, onChange }) {
   return (
     <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200 px-5 pb-7 pt-6 text-center">
-      <style>{CSS}</style>
-
       {/* hình trang trí */}
       <span className="pointer-events-none absolute -left-5 top-14 h-12 w-12 rounded-full border-[10px] border-violet-300/60" />
       <span className="pointer-events-none absolute right-6 top-8 h-5 w-5 rotate-45 rounded-md bg-gradient-to-br from-violet-400 to-sky-300 opacity-70" />
@@ -23,7 +19,6 @@ export default function StoreHero({ value, onChange }) {
           e.currentTarget.style.display = "none";
         }}
         className="mx-auto h-40 w-auto mix-blend-multiply"
-        style={{ animation: "storeFloat 3s ease-in-out infinite" }}
       />
 
       <h1 className="mt-3 text-[26px] font-extrabold leading-tight text-slate-900">
