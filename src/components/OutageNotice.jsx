@@ -1,26 +1,28 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-// Thanh thông báo hệ thống tạm thời ở trên cùng trang (kiểu thanh cảnh báo của Supabase).
+// Thanh thông báo hệ thống ở trên cùng trang (kiểu thanh cảnh báo của Supabase), tông màu nâu.
 // - Nằm theo trang: kéo xuống thì thanh trôi lên mất cùng nội dung, không dính cố định.
 //   Thanh menu "sticky" của web tự dính mép trên khi cuộn qua; thanh "fixed" thì được đẩy xuống đúng bằng phần thanh còn thấy.
 // - Lớp (z-index) THẤP: menu trượt, hộp thoại, popup... đều đè lên được thanh này, không bị thanh che mất phần đầu.
 // - Máy tính: thanh tự lùi sang phải đúng bằng bề rộng menu bên trái đang gắn cố định (không bị menu đè).
-// - Phông chữ Plus Jakarta Sans (hình học, mềm, có đủ dấu tiếng Việt) giống cảm giác chữ của Supabase;
-//   tải sớm ngay khi web khởi động, thanh chỉ hiện khi chữ đã sẵn sàng nên không bị nháy đổi phông.
+// - Phông chữ Plus Jakarta Sans (có đủ dấu tiếng Việt); thanh chỉ hiện khi chữ đã sẵn sàng nên không bị nháy đổi phông.
 // - Hiện sau khi trang tải xong (load + font), có chốt chặn 3 giây để không bao giờ bị mất.
-// - Có nút X để đóng. Trạng thái đóng chỉ nhớ trong phiên duyệt web hiện tại (sessionStorage):
-//   đóng tab / mở lại web thì thanh hiện lại.
+// - Có nút X để đóng. Đóng rồi thì KHÔNG hiện lại nữa (nhớ lâu dài bằng localStorage) cho tới khi có thông báo mới.
+//   => Muốn đăng thông báo mới: sửa nội dung bên dưới và ĐỔI NOTICE_ID, mọi người sẽ thấy lại thanh này.
+// - Không có hạn tự ẩn: thanh hiện cho đến khi người dùng bấm X.
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
-// - Tự ẩn sau thời điểm ENDS. Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
-const ENDS = new Date("2026-12-19T00:00:00+07:00").getTime();
-const TIKTOK_GROUP = "https://tiktok.me/group/ZSxDNoxFL/";
+// - Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
+const NOTICE_ID = "2026-12-bao-tri-dinh-ky"; // đổi chuỗi này khi có thông báo mới
+const NOTICE_TITLE = "Lịch bảo trì định kỳ";
+const NOTICE_MSG =
+  "Bảo trì hàng tháng: Tạm ẩn nhiệm vụ link rút gọn và điểm danh. Mấy bạn qua làm nhiệm vụ Taskvn và Offerwall thay thế nha. Có gì mình báo sau!";
 const MAX_WAIT_MS = 3000;
 const FONT_HREF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap";
-const CLOSED_KEY = "outage-notice-closed";
+const CLOSED_KEY = "notice-closed-id";
 
 function readClosed() {
   try {
-    return typeof sessionStorage !== "undefined" && sessionStorage.getItem(CLOSED_KEY) === "1";
+    return typeof localStorage !== "undefined" && localStorage.getItem(CLOSED_KEY) === NOTICE_ID;
   } catch {
     return false;
   }
@@ -28,7 +30,7 @@ function readClosed() {
 
 function writeClosed() {
   try {
-    sessionStorage.setItem(CLOSED_KEY, "1");
+    localStorage.setItem(CLOSED_KEY, NOTICE_ID);
   } catch {
     /* bỏ qua */
   }
@@ -50,8 +52,8 @@ function ensureFont() {
     const f = typeof document !== "undefined" ? document.fonts : null;
     if (!f || !f.load) return undefined;
     return Promise.all([
-      f.load('500 14px "Plus Jakarta Sans"', "Hệ thống đang được khắc phục"),
-      f.load('400 13px "Plus Jakarta Sans"', "Đăng nhập, đăng ký tài khoản, trang nhiệm vụ và cửa hàng đã sửa xong"),
+      f.load('500 14px "Plus Jakarta Sans"', NOTICE_TITLE),
+      f.load('400 13px "Plus Jakarta Sans"', NOTICE_MSG),
     ]).catch(() => {});
   });
   return fontP;
@@ -70,43 +72,42 @@ body{padding-top:var(--outage-h,0px)}
 @keyframes outageIn{from{opacity:0;transform:translate3d(0,-8px,0)}to{opacity:1;transform:none}}
 .outage-bar{
   position:absolute;top:0;left:var(--outage-left,0px);right:0;z-index:20;box-sizing:border-box;overflow:hidden;
-  background:#fff;
-  border-bottom:1px solid #f1d4d0;
+  background:#fbf4ec;
+  border-bottom:1px solid #e6d3bf;
   font-family:"Plus Jakarta Sans","Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   font-synthesis:none;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   animation:outageIn .4s ease-out both;
 }
 .outage-bar::before{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(135deg,rgba(220,58,36,.07) 0,rgba(220,58,36,.07) 6px,transparent 6px,transparent 12px);
+  background:repeating-linear-gradient(135deg,rgba(139,90,43,.08) 0,rgba(139,90,43,.08) 6px,transparent 6px,transparent 12px);
   -webkit-mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.45) 16%,transparent 45%);
   mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.45) 16%,transparent 45%);
 }
 .outage-in{position:relative;max-width:1100px;margin:0 auto;padding:9px 12px;display:flex;align-items:flex-start;gap:11px}
-.outage-ico{flex:none;width:24px;height:24px;margin-top:1px;border-radius:7px;display:grid;place-items:center;background:#dc3a24}
+.outage-ico{flex:none;width:24px;height:24px;margin-top:1px;border-radius:7px;display:grid;place-items:center;background:#8b5a2b}
 .outage-body{flex:1;min-width:0}
-.outage-title{margin:0;font-size:14px;font-weight:500;line-height:1.35;letter-spacing:0;color:#1c1c1c}
-.outage-msg{margin:2px 0 0;font-size:12.5px;font-weight:400;line-height:1.5;letter-spacing:0;color:#6b6b6b}
-.outage-link{color:#1c1c1c;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;white-space:nowrap}
-.outage-link:hover{opacity:.7}
-.outage-close{flex:none;width:28px;height:28px;margin:-2px -4px 0 0;padding:0;border:0;border-radius:8px;background:transparent;color:#6b6b6b;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.outage-close:hover{background:rgba(0,0,0,.06);color:#1c1c1c}
-html.dark .outage-bar{background:#17120f;border-bottom-color:#4a2a26}
+.outage-title{margin:0;font-size:14px;font-weight:600;line-height:1.35;letter-spacing:0;color:#3b2a1a}
+.outage-msg{margin:2px 0 0;font-size:12.5px;font-weight:400;line-height:1.5;letter-spacing:0;color:#7a6652}
+.outage-close{flex:none;width:28px;height:28px;margin:-2px -4px 0 0;padding:0;border:0;border-radius:8px;background:transparent;color:#7a6652;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.outage-close:hover{background:rgba(59,42,26,.08);color:#3b2a1a}
+html.dark .outage-bar{background:#1a1410;border-bottom-color:#4a3726}
 html.dark .outage-bar::before{
-  background:repeating-linear-gradient(135deg,rgba(238,74,51,.13) 0,rgba(238,74,51,.13) 6px,transparent 6px,transparent 12px);
+  background:repeating-linear-gradient(135deg,rgba(196,142,84,.14) 0,rgba(196,142,84,.14) 6px,transparent 6px,transparent 12px);
 }
-html.dark .outage-title,html.dark .outage-link{color:#f3f4f6}
-html.dark .outage-msg{color:#a8a29e}
-html.dark .outage-close{color:#a8a29e}
-html.dark .outage-close:hover{background:rgba(255,255,255,.1);color:#f3f4f6}
+html.dark .outage-ico{background:#a9753f}
+html.dark .outage-title{color:#f5ebdf}
+html.dark .outage-msg{color:#b9a58f}
+html.dark .outage-close{color:#b9a58f}
+html.dark .outage-close:hover{background:rgba(255,255,255,.1);color:#f5ebdf}
 @media (prefers-reduced-motion:reduce){.outage-bar{animation:none}}
 `;
 
 export default function OutageNotice() {
-  const [active] = useState(() => Date.now() < ENDS);
   const [closed, setClosed] = useState(readClosed);
   const [ready, setReady] = useState(false);
   const ref = useRef(null);
+  const active = !closed;
 
   // Chờ trang tải xong (load + font) rồi mới hiện thanh; tối đa chờ MAX_WAIT_MS thì hiện luôn
   useEffect(() => {
@@ -134,7 +135,7 @@ export default function OutageNotice() {
     };
   }, [active]);
 
-  const show = active && ready && !closed;
+  const show = active && ready;
 
   // Đo chiều cao thanh + theo dõi cuộn trang để các thanh fixed trượt lên khi thanh thông báo trôi mất
   // (khi đóng thanh, cleanup bên dưới tự xóa các biến --outage-* nên trang trả về vị trí cũ)
@@ -187,26 +188,20 @@ export default function OutageNotice() {
   return (
     <>
       <style>{CSS}</style>
-      <div ref={ref} role="alert" className="outage-bar">
+      <div ref={ref} role="status" className="outage-bar">
         <div className="outage-in">
           <span aria-hidden="true" className="outage-ico">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3 2 20h20L12 3z" />
-              <path d="M12 10v4" />
-              <path d="M12 17.2v.1" />
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M3 10h18" />
+              <path d="M8 3v4" />
+              <path d="M16 3v4" />
             </svg>
           </span>
 
           <div className="outage-body">
-            <p className="outage-title">Hệ thống đang được khắc phục</p>
-            <p className="outage-msg">
-              Đăng nhập, đăng ký tài khoản, trang nhiệm vụ và cửa hàng đã sửa xong. Các chức năng
-              còn lại tạm chưa dùng được, dự kiến mở lại khoảng 18/12/2026. Xu và tài khoản vẫn
-              được giữ nguyên.{" "}
-              <a className="outage-link" href={TIKTOK_GROUP} target="_blank" rel="noopener noreferrer">
-                Tham gia nhóm TikTok
-              </a>
-            </p>
+            <p className="outage-title">{NOTICE_TITLE}</p>
+            <p className="outage-msg">{NOTICE_MSG}</p>
           </div>
 
           <button type="button" className="outage-close" onClick={close} aria-label="Đóng thông báo">
