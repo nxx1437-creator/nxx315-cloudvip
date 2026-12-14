@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { Search } from "lucide-react";
+import { RING, STAR, GEM } from "./heroDeco.js";
 
 // Phông chữ hệ thống giống GitHub (không phải tải font, nhẹ và gọn mắt)
 const SYS_FONT =
   '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
-// Hình trang trí: có ảnh 3D trong /public thì hiện ảnh, chưa có thì hiện hình CSS thay thế.
+// Hình trang trí 3D (ảnh đã tách nền). Lỗi ảnh thì hiện hình CSS thay thế.
 function Deco({ src, imgClass, children }) {
   const [bad, setBad] = useState(false);
   if (bad) return children;
@@ -14,10 +15,9 @@ function Deco({ src, imgClass, children }) {
       src={src}
       alt=""
       aria-hidden="true"
-      loading="lazy"
       decoding="async"
       onError={() => setBad(true)}
-      className={`pointer-events-none absolute object-contain mix-blend-multiply ${imgClass}`}
+      className={`pointer-events-none absolute h-auto object-contain ${imgClass}`}
     />
   );
 }
@@ -33,16 +33,16 @@ export default function StoreHero({ value, onChange }) {
       style={{ fontFamily: SYS_FONT }}
       className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200 px-5 pb-7 pt-6 text-center"
     >
-      {/* Vòng tròn (bên trái) */}
-      <Deco src="/store-ring.png" imgClass="-left-3 top-16 h-14 w-14">
+      {/* Vòng tròn 3D (bên trái) */}
+      <Deco src={RING} imgClass="left-2 top-20 w-16 -rotate-12">
         <span className="pointer-events-none absolute -left-5 top-16 h-12 w-12 rounded-full border-[10px] border-violet-300/60" />
       </Deco>
-      {/* Kim cương (góc trên phải) */}
-      <Deco src="/store-gem.png" imgClass="right-4 top-6 h-12 w-12">
+      {/* Kim cương 3D (góc trên phải) */}
+      <Deco src={GEM} imgClass="right-4 top-5 w-12 rotate-6">
         <span className="pointer-events-none absolute right-6 top-8 h-5 w-5 rotate-45 rounded-md bg-gradient-to-br from-violet-400 to-sky-300 opacity-70" />
       </Deco>
-      {/* Ngôi sao (bên phải) */}
-      <Deco src="/store-star.png" imgClass="-right-1 top-28 h-14 w-14">
+      {/* Ngôi sao 3D (bên phải) */}
+      <Deco src={STAR} imgClass="right-3 top-32 w-11">
         <span className="pointer-events-none absolute -right-4 top-28 h-10 w-10 rounded-full bg-sky-300/40" />
       </Deco>
 
@@ -75,14 +75,14 @@ export default function StoreHero({ value, onChange }) {
           placeholder="Tìm kiếm game, Robux, Kim Cương..."
           enterKeyHint="search"
           style={{ fontFamily: SYS_FONT }}
-          className="min-w-0 flex-1 bg-transparent px-4 py-3 text-[15px] text-[#24292f] outline-none placeholder:text-[#6e7781]"
+          className="min-w-0 flex-1 bg-transparent px-3.5 py-1.5 text-[14px] text-[#24292f] outline-none placeholder:text-[#6e7781]"
         />
         <button
           type="submit"
           aria-label="Tìm kiếm"
-          className="flex w-12 items-center justify-center border-l border-[#d0d7de] text-[#57606a] active:bg-slate-50"
+          className="flex w-10 items-center justify-center border-l border-[#d0d7de] text-[#57606a] active:bg-slate-50"
         >
-          <Search size={18} />
+          <Search size={16} />
         </button>
       </form>
     </section>
