@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ChevronRight, Flame } from "lucide-react";
+import { BadgeCheck, ChevronRight, Flame } from "lucide-react";
 import { useI18n } from "../../i18n/index.js";
 import { supabase } from "../../lib/supabaseClient.js";
 import { SectionTitle } from "./StoreCards.jsx";
@@ -131,6 +131,7 @@ function RobloxLogo({ className = "h-11 w-11" }) {
   );
 }
 
+// Thẻ Game Pass: nền trắng, viền mảnh, logo bên trái, nhãn bên phải (kiểu GitHub Marketplace)
 function PassCard({ p, balance, orders, en, onPick }) {
   const known = balance != null;
   const enough = known && balance >= p.price;
@@ -140,64 +141,71 @@ function PassCard({ p, balance, orders, en, onPick }) {
       type="button"
       disabled={p.soldOut}
       onClick={() => onPick(p)}
-      className="relative flex flex-col overflow-hidden rounded-2xl bg-[#14161a] p-3.5 text-left text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60"
+      className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left transition active:scale-[0.99] active:bg-slate-50 disabled:opacity-60"
     >
-      <div className="flex items-start justify-between gap-2">
-        <RobloxLogo className="h-12 w-12" />
-        {p.soldOut ? (
-          <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-extrabold uppercase">
-            {en ? "Sold out" : "Hết hàng"}
-          </span>
-        ) : p.price === CHEAPEST_PASS ? (
-          <span className="flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 px-2 py-0.5 text-[10px] font-extrabold uppercase">
-            <Flame size={10} />
-            {en ? "Best price" : "Rẻ nhất"}
-          </span>
-        ) : null}
-      </div>
+      <RobloxLogo className="h-14 w-14" />
 
-      <p className="mt-3 text-2xl font-black leading-none">
-        {p.robux}{" "}
-        <span className="text-sm font-bold text-slate-400">Robux</span>
-      </p>
-      <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-        Game Pass
-      </p>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <p className="flex min-w-0 items-center gap-1 text-[16px] font-bold text-slate-900">
+            <span className="truncate">{p.robux} Robux</span>
+            <BadgeCheck size={16} className="shrink-0 text-blue-600" />
+          </p>
+          {p.soldOut ? (
+            <span className="shrink-0 rounded-full border border-slate-300 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+              {en ? "Sold out" : "Hết hàng"}
+            </span>
+          ) : p.price === CHEAPEST_PASS ? (
+            <span className="flex shrink-0 items-center gap-1 rounded-full border border-orange-300 px-2.5 py-0.5 text-xs font-medium text-orange-600">
+              <Flame size={11} />
+              {en ? "Best price" : "Rẻ nhất"}
+            </span>
+          ) : (
+            <span className="shrink-0 rounded-full border border-slate-300 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+              Game Pass
+            </span>
+          )}
+        </div>
 
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
-        <span className="font-mono text-sm font-extrabold">
-          {formatCoin(p.price)}
-        </span>
-        {p.price < p.base && (
-          <span className="font-mono text-[11px] text-slate-500 line-through">
-            {nf.format(p.base)}
+        <p className="mt-1 text-[13px] leading-5 text-slate-500">
+          Roblox Game Pass
+        </p>
+
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+          <span className="text-[15px] font-bold text-slate-900">
+            {formatCoin(p.price)}
           </span>
+          {p.price < p.base && (
+            <span className="text-xs text-slate-400 line-through">
+              {nf.format(p.base)}
+            </span>
+          )}
+        </div>
+
+        {orders > 0 && (
+          <p className="mt-1 text-xs font-medium text-amber-600">
+            {en
+              ? `${orders} orders in 30 days`
+              : `${orders} đơn trong 30 ngày`}
+          </p>
+        )}
+
+        {known && !p.soldOut && (
+          <p
+            className={`mt-0.5 text-xs font-medium ${
+              enough ? "text-emerald-600" : "text-slate-500"
+            }`}
+          >
+            {enough
+              ? en
+                ? "Enough Coin · redeem now"
+                : "Đủ Coin · đổi ngay"
+              : en
+              ? `Need ${formatCoin(p.price - balance)} more`
+              : `Còn thiếu ${formatCoin(p.price - balance)}`}
+          </p>
         )}
       </div>
-
-      {orders > 0 && (
-        <p className="mt-1.5 text-[11px] font-semibold text-amber-400">
-          {en
-            ? `${orders} orders in 30 days`
-            : `${orders} đơn trong 30 ngày`}
-        </p>
-      )}
-
-      {known && !p.soldOut && (
-        <p
-          className={`mt-1 text-[11px] font-semibold ${
-            enough ? "text-emerald-400" : "text-slate-400"
-          }`}
-        >
-          {enough
-            ? en
-              ? "Enough Coin · redeem now"
-              : "Đủ Coin · đổi ngay"
-            : en
-            ? `Need ${formatCoin(p.price - balance)} more`
-            : `Còn thiếu ${formatCoin(p.price - balance)}`}
-        </p>
-      )}
     </button>
   );
 }
@@ -312,7 +320,7 @@ export default function ForYouPackages({ coins, navigate }) {
           ? "Roblox Game Pass · Robux arrives in about 120 hours"
           : "Roblox Game Pass · Robux về tài khoản sau khoảng 120 giờ"}
       </p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-3">
         {PASS.map((p) => (
           <PassCard
             key={p.id}
