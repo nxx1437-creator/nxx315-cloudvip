@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BadgeCheck, ChevronRight, Flame } from "lucide-react";
+import { ChevronRight, Flame } from "lucide-react";
 import { useI18n } from "../../i18n/index.js";
 import { supabase } from "../../lib/supabaseClient.js";
 import { SectionTitle } from "./StoreCards.jsx";
@@ -131,7 +131,7 @@ function RobloxLogo({ className = "h-11 w-11" }) {
   );
 }
 
-// Thẻ Game Pass: nền trắng, viền mảnh, logo bên trái, nhãn bên phải (kiểu GitHub Marketplace)
+// Thẻ Game Pass: nền xám rất nhạt, không viền, logo bên trái
 function PassCard({ p, balance, orders, en, onPick }) {
   const known = balance != null;
   const enough = known && balance >= p.price;
@@ -141,30 +141,25 @@ function PassCard({ p, balance, orders, en, onPick }) {
       type="button"
       disabled={p.soldOut}
       onClick={() => onPick(p)}
-      className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left transition active:scale-[0.99] active:bg-slate-50 disabled:opacity-60"
+      className="flex w-full items-start gap-3 rounded-2xl bg-slate-50 p-3.5 text-left transition active:scale-[0.99] active:bg-slate-100 disabled:opacity-60"
     >
       <RobloxLogo className="h-14 w-14" />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <p className="flex min-w-0 items-center gap-1 text-[16px] font-bold text-slate-900">
-            <span className="truncate">{p.robux} Robux</span>
-            <BadgeCheck size={16} className="shrink-0 text-blue-600" />
+          <p className="truncate text-[16px] font-bold text-slate-900">
+            {p.robux} Robux
           </p>
           {p.soldOut ? (
-            <span className="shrink-0 rounded-full border border-slate-300 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+            <span className="shrink-0 rounded-md bg-slate-200 px-1.5 py-px text-[10px] font-bold text-slate-600">
               {en ? "Sold out" : "Hết hàng"}
             </span>
           ) : p.price === CHEAPEST_PASS ? (
-            <span className="flex shrink-0 items-center gap-1 rounded-full border border-orange-300 px-2.5 py-0.5 text-xs font-medium text-orange-600">
-              <Flame size={11} />
+            <span className="flex shrink-0 items-center gap-1 rounded-md bg-orange-500 px-1.5 py-px text-[10px] font-bold text-white">
+              <Flame size={10} />
               {en ? "Best price" : "Rẻ nhất"}
             </span>
-          ) : (
-            <span className="shrink-0 rounded-full border border-slate-300 px-2.5 py-0.5 text-xs font-medium text-slate-500">
-              Game Pass
-            </span>
-          )}
+          ) : null}
         </div>
 
         <p className="mt-1 text-[13px] leading-5 text-slate-500">
