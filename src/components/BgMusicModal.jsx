@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Music, X, Shuffle, Square, Play, Trash2, Sparkles, Plus } from "lucide-react";
+import { Music, X, Shuffle, Square, Play, Trash2, Sparkles, Plus, RefreshCw } from "lucide-react";
 
 import { bgMusic, useBgMusic } from "../lib/bgMusic.js";
 import { SUGGESTED_SONGS } from "../lib/bgMusicSuggestions.js";
+import { fetchSuggestions } from "../lib/bgMusicDiscover.js";
 
 function Switch({ checked, onChange }) {
   return (
@@ -32,6 +33,22 @@ export default function BgMusicModal({ open, onClose }) {
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const [addingId, setAddingId] = useState(null);
+  const [found, setFound] = useState(null); // null = chưa tìm; [] = tìm lỗi -> dùng danh sách cố định
+  const [loadingSug, setLoadingSug] = useState(false);
+
+  // Tự tìm nhạc đề xuất trên YouTube lần đầu mở cửa sổ
+  const loadSug = (force) => {
+    setLoadingSug(true);
+    fetchSuggestions(force)
+      .then((r) => setFound(r))
+      .catch(() => setFound([]))
+      .finally(() => setLoadingSug(false));
+  };
+
+  useEffect(() => {
+    if (open && found === null && !loadingSug) loadSug(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   if (!open) return null;
 
@@ -59,8 +76,11 @@ export default function BgMusicModal({ open, onClose }) {
     if (window.confirm("Xoá toàn bộ danh sách nhạc?")) bgMusic.clearAll();
   };
 
-  // Chỉ đề xuất những bài chưa có trong danh sách
-  const suggestions = SUGGESTED_SONGS.filter((s) => !m.list.some((x) => x.id === s.id));
+  // Đề xuất: ưu tiên nhạc tự tìm trên YouTube, lỗi thì dùng danh sách cố định; bỏ bài đã có trong danh sách
+  const fromYouTube = !!(found && found.length);
+  const pool = fromYouTube ? found : SUGGESTED_SONGS;
+  const suggestions = pool.filter((s) => !m.list.some((x) => x.id === s.id)).slice(0, 5);
+  const searching = loadingSug && found === null;
 
   return createPortal(
     <div
@@ -148,13 +168,34 @@ export default function BgMusicModal({ open, onClose }) {
         )}
         {m.error && <p className="mt-2 text-xs font-semibold text-rose-500">{m.error}</p>}
 
-        {/* Đề xuất nhạc */}
-        {suggestions.length > 0 && (
-          <div className="mt-5">
+        {/* Đề xuất nhạc (tự tìm trên YouTube) */}
+        <div className="mt-5">
+          <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
               <Sparkles size={13} className="text-amber-500" />
               Đề xuất cho bạn
+              {fromYouTube && (
+                <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[9.5px] font-extrabold text-rose-500">
+                  Từ YouTube
+                </span>
+              )}
             </p>
+            <button
+              onClick={() => loadSug(true)}
+              disabled={loadingSug}
+              aria-label="Làm mới đề xuất"
+              className="flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[11px] font-bold text-slate-500 transition active:scale-95 disabled:opacity-50"
+            >
+              <RefreshCw size={12} className={loadingSug ? "animate-spin" : ""} />
+              Làm mới
+            </button>
+          </div>
+
+          {searching ? (
+            <div className="mt-2 rounded-2xl border border-dashed border-slate-200 p-4 text-center text-sm text-slate-400">
+              Đang tìm nhạc trên YouTube...
+            </div>
+          ) : (
             <div className="mt-2 space-y-2">
               {suggestions.map((s) => (
                 <div
@@ -190,9 +231,14 @@ export default function BgMusicModal({ open, onClose }) {
                   </button>
                 </div>
               ))}
+              {suggestions.length === 0 && (
+                <div className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-sm text-slate-400">
+                  Bạn đã thêm hết đề xuất. Bấm "Làm mới" để tìm thêm.
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Danh sách */}
         <div className="mt-5 flex items-center justify-between gap-2">
