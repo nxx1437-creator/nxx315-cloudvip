@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { RING, STAR, GEM } from "./heroDeco.js";
 
-// Font hiện đại, chuyên nghiệp, thiết kế riêng cho dấu tiếng Việt
+// Font Inter: sạch, hiện đại, hỗ trợ đầy đủ dấu tiếng Việt
 const FONT_URL =
-  "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap";
-const FONT = "'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif";
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap&subset=vietnamese";
+const FONT = "'Inter',system-ui,-apple-system,'Segoe UI',sans-serif";
 
 // Đổi số v mỗi lần thay ảnh con mèo để trình duyệt tải ảnh mới thay vì dùng bản cache cũ
 const MASCOT_SRC = "/store-mascot.png?v=20261214";
@@ -58,13 +58,13 @@ export default function StoreHero() {
 
       {/* Tiêu đề + mô tả căn giữa */}
       <h1
-        style={{ fontFamily: FONT, fontWeight: 800, letterSpacing: "-0.02em" }}
+        style={{ fontFamily: FONT, fontWeight: 700, letterSpacing: "-0.03em" }}
         className="text-[28px] leading-tight text-slate-900"
       >
         Cửa hàng Nxx315
       </h1>
       <p
-        style={{ fontFamily: FONT, fontWeight: 400 }}
+        style={{ fontFamily: FONT, fontWeight: 400, letterSpacing: "-0.005em" }}
         className="mx-auto mt-3 max-w-sm text-[15px] leading-[1.65] text-slate-600"
       >
         Có Coin là đổi được Robux, Kim Cương Free Fire, Quân Huy Liên Quân, Thỏi Vàng Play Together. Nhập ID, bấm đổi, chờ nhận.
