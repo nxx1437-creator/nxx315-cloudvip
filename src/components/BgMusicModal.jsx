@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
-import { Music, X, Shuffle, Square, Play, Trash2 } from "lucide-react";
+import { Music, X, Shuffle, Square, Play, Trash2, Sparkles, Plus } from "lucide-react";
 
 import { bgMusic, useBgMusic } from "../lib/bgMusic.js";
+import { SUGGESTED_SONGS } from "../lib/bgMusicSuggestions.js";
 
 function Switch({ checked, onChange }) {
   return (
@@ -30,6 +31,7 @@ export default function BgMusicModal({ open, onClose }) {
   const [link, setLink] = useState("");
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [addingId, setAddingId] = useState(null);
 
   if (!open) return null;
 
@@ -43,9 +45,22 @@ export default function BgMusicModal({ open, onClose }) {
     setMsg(r);
   };
 
+  // Thêm 1 bài trong mục đề xuất vào danh sách
+  const addSuggested = async (s) => {
+    if (busy || addingId) return;
+    setAddingId(s.id);
+    setMsg(null);
+    const r = await bgMusic.add(s.id);
+    setAddingId(null);
+    setMsg(r);
+  };
+
   const clearAll = () => {
     if (window.confirm("Xoá toàn bộ danh sách nhạc?")) bgMusic.clearAll();
   };
+
+  // Chỉ đề xuất những bài chưa có trong danh sách
+  const suggestions = SUGGESTED_SONGS.filter((s) => !m.list.some((x) => x.id === s.id));
 
   return createPortal(
     <div
@@ -133,6 +148,52 @@ export default function BgMusicModal({ open, onClose }) {
         )}
         {m.error && <p className="mt-2 text-xs font-semibold text-rose-500">{m.error}</p>}
 
+        {/* Đề xuất nhạc */}
+        {suggestions.length > 0 && (
+          <div className="mt-5">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
+              <Sparkles size={13} className="text-amber-500" />
+              Đề xuất cho bạn
+            </p>
+            <div className="mt-2 space-y-2">
+              {suggestions.map((s) => (
+                <div
+                  key={s.id}
+                  className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-2.5"
+                >
+                  <img
+                    src={`https://i.ytimg.com/vi/${s.id}/default.jpg`}
+                    alt=""
+                    className="h-10 w-14 shrink-0 rounded-lg bg-slate-100 object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.visibility = "hidden";
+                    }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-slate-800">{s.title}</p>
+                    {s.tag && <p className="truncate text-[11px] text-slate-400">{s.tag}</p>}
+                  </div>
+                  <button
+                    onClick={() => addSuggested(s)}
+                    disabled={!!addingId}
+                    aria-label="Thêm vào danh sách"
+                    className="flex h-9 shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white transition active:scale-95 disabled:opacity-50"
+                  >
+                    {addingId === s.id ? (
+                      "..."
+                    ) : (
+                      <>
+                        <Plus size={14} />
+                        Thêm
+                      </>
+                    )}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Danh sách */}
         <div className="mt-5 flex items-center justify-between gap-2">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -148,7 +209,7 @@ export default function BgMusicModal({ open, onClose }) {
         <div className="mt-2 max-h-60 space-y-2 overflow-y-auto">
           {m.list.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 p-5 text-center text-sm text-slate-400">
-              Chưa có bài nào. Dán link YouTube ở trên để thêm.
+              Chưa có bài nào. Dán link YouTube ở trên hoặc chọn một bài đề xuất để thêm.
             </div>
           ) : (
             m.list.map((s) => {
