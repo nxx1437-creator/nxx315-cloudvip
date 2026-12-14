@@ -7,6 +7,7 @@ import useProfile from "../hooks/useProfile.js";
 import useLevelProgress from "../hooks/useLevelProgress.js";
 import { supabase } from "../lib/supabaseClient.js";
 import Sidebar from "./Sidebar.jsx";
+import OutageNotice from "./OutageNotice.jsx";
 import { SettingsMenu, ProfileMenu } from "./HeaderMenus.jsx";
 import { useI18n } from "../i18n/index.js";
 
@@ -357,6 +358,9 @@ export default function TopHeader({ variant = "default" }) {
           </div>
         </div>
       </header>
+
+      {/* Thông báo hệ thống: nằm ngay dưới thanh đầu trang */}
+      <OutageNotice />
 
       <Sidebar
         open={sidebarOpen}
