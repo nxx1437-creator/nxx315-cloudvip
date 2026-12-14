@@ -17,9 +17,9 @@ export default function StoreHero() {
   return (
     <section
       aria-hidden="true"
-      className="relative isolate h-24 overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200"
+      className="relative isolate h-44 overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200"
     >
-      {/* Con mèo nhỏ ló lên từ mép dưới, nhìn xuống các gói bên dưới */}
+      {/* Con mèo ló lên từ mép dưới, nhìn xuống các gói bên dưới */}
       <img
         src={MASCOT_SRC}
         alt=""
@@ -29,11 +29,11 @@ export default function StoreHero() {
         onError={(e) => {
           e.currentTarget.style.display = "none";
         }}
-        className="absolute bottom-0 left-1/2 block h-28 w-28 -translate-x-1/2 translate-y-2 object-contain"
+        className="absolute bottom-0 left-1/2 block h-44 w-44 -translate-x-1/2 translate-y-4 object-contain"
       />
 
       {/* Vạch màu che phần dưới của con mèo */}
-      <div className="absolute inset-x-0 bottom-0 z-10 flex h-1 bg-white">
+      <div className="absolute inset-x-0 bottom-0 z-10 flex h-1.5 bg-white">
         {STRIPE.map((c, i) => (
           <span key={i} className="h-full flex-1" style={{ backgroundColor: c }} />
         ))}
