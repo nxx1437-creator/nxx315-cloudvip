@@ -1,17 +1,15 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
-// Thanh thông báo hệ thống ở trên cùng trang (kiểu thanh cảnh báo của Supabase), tông màu nâu.
-// - Nằm theo trang: kéo xuống thì thanh trôi lên mất cùng nội dung, không dính cố định.
-//   Thanh menu "sticky" của web tự dính mép trên khi cuộn qua; thanh "fixed" thì được đẩy xuống đúng bằng phần thanh còn thấy.
-// - Lớp (z-index) THẤP: menu trượt, hộp thoại, popup... đều đè lên được thanh này, không bị thanh che mất phần đầu.
-// - Máy tính: thanh tự lùi sang phải đúng bằng bề rộng menu bên trái đang gắn cố định (không bị menu đè).
-// - Phông chữ Plus Jakarta Sans (có đủ dấu tiếng Việt); thanh chỉ hiện khi chữ đã sẵn sàng nên không bị nháy đổi phông.
-// - Hiện sau khi trang tải xong (load + font), có chốt chặn 3 giây để không bao giờ bị mất.
+// Thanh thông báo hệ thống tông màu nâu, nằm NGAY DƯỚI thanh đầu trang (TopHeader).
+// - Được gắn vào trong TopHeader nên chỉ hiện ở các trang có thanh đầu trang (Dashboard, Nhiệm vụ, Cửa hàng, Ví...).
+//   Trang đăng nhập, đăng ký và trang giới thiệu không dùng TopHeader nên KHÔNG hiện.
+// - Nằm theo luồng trang: kéo xuống thì thanh trôi lên mất cùng nội dung (thanh đầu trang vẫn dính mép trên).
+// - Một trang dùng 2 TopHeader cùng lúc thì chỉ hiện 1 thanh.
 // - Có nút X để đóng. Đóng rồi thì KHÔNG hiện lại nữa (nhớ lâu dài bằng localStorage) cho tới khi có thông báo mới.
 //   => Muốn đăng thông báo mới: sửa nội dung bên dưới và ĐỔI NOTICE_ID, mọi người sẽ thấy lại thanh này.
 // - Không có hạn tự ẩn: thanh hiện cho đến khi người dùng bấm X.
 // - KHÔNG dùng Supabase (vì Supabase đang bị khóa, thông báo lấy từ đó sẽ không hiện được).
-// - Muốn tắt hẳn: xóa <OutageNotice /> trong src/main.jsx.
+// - Muốn tắt hẳn: xóa <OutageNotice /> trong src/components/TopHeader.jsx.
 const NOTICE_ID = "2026-12-bao-tri-dinh-ky"; // đổi chuỗi này khi có thông báo mới
 const NOTICE_TITLE = "Lịch bảo trì định kỳ";
 const NOTICE_MSG =
@@ -52,7 +50,7 @@ function ensureFont() {
     const f = typeof document !== "undefined" ? document.fonts : null;
     if (!f || !f.load) return undefined;
     return Promise.all([
-      f.load('500 14px "Plus Jakarta Sans"', NOTICE_TITLE),
+      f.load('600 14px "Plus Jakarta Sans"', NOTICE_TITLE),
       f.load('400 13px "Plus Jakarta Sans"', NOTICE_MSG),
     ]).catch(() => {});
   });
@@ -60,23 +58,18 @@ function ensureFont() {
 }
 if (typeof window !== "undefined") ensureFont(); // bắt đầu tải ngay khi file này được nạp
 
-// --outage-h    = chiều cao đầy đủ của thanh (đẩy nội dung trang xuống)
-// --outage-vis  = phần thanh còn nhìn thấy trên màn hình (đẩy các thanh fixed xuống đúng bằng đó)
-// --outage-left = bề rộng menu trái đang gắn cố định trên máy tính (thanh lùi sang phải để không bị menu đè)
-// LƯU Ý: KHÔNG ép "top" cho thanh sticky. Thanh sticky nằm sẵn dưới thanh thông báo nhờ body padding,
-// cuộn xuống tới mép trên thì tự dính ở top:0. Ép top cho sticky làm nó bị lệch gấp đôi.
+// Đã hiện 1 lần trong phiên này thì sang trang khác hiện ngay, không chờ lại (tránh nháy khi chuyển trang)
+let revealedOnce = false;
+
 const CSS = `
-body{padding-top:var(--outage-h,0px)}
-.fixed.top-0{top:var(--outage-vis,0px)!important}
-.og .nav{top:var(--outage-vis,0px)!important}
-@keyframes outageIn{from{opacity:0;transform:translate3d(0,-8px,0)}to{opacity:1;transform:none}}
+@keyframes outageIn{from{opacity:0}to{opacity:1}}
 .outage-bar{
-  position:absolute;top:0;left:var(--outage-left,0px);right:0;z-index:20;box-sizing:border-box;overflow:hidden;
+  position:relative;z-index:1;box-sizing:border-box;overflow:hidden;
   background:#fbf4ec;
   border-bottom:1px solid #e6d3bf;
   font-family:"Plus Jakarta Sans","Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   font-synthesis:none;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
-  animation:outageIn .4s ease-out both;
+  animation:outageIn .3s ease-out both;
 }
 .outage-bar::before{
   content:"";position:absolute;inset:0;pointer-events:none;
@@ -84,7 +77,8 @@ body{padding-top:var(--outage-h,0px)}
   -webkit-mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.45) 16%,transparent 45%);
   mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.45) 16%,transparent 45%);
 }
-.outage-in{position:relative;max-width:1100px;margin:0 auto;padding:9px 12px;display:flex;align-items:flex-start;gap:11px}
+.outage-in{position:relative;max-width:448px;margin:0 auto;padding:9px 16px;display:flex;align-items:flex-start;gap:11px}
+@media (min-width:768px){.outage-in{max-width:1024px}}
 .outage-ico{flex:none;width:24px;height:24px;margin-top:1px;border-radius:7px;display:grid;place-items:center;background:#8b5a2b}
 .outage-body{flex:1;min-width:0}
 .outage-title{margin:0;font-size:14px;font-weight:600;line-height:1.35;letter-spacing:0;color:#3b2a1a}
@@ -105,17 +99,32 @@ html.dark .outage-close:hover{background:rgba(255,255,255,.1);color:#f5ebdf}
 
 export default function OutageNotice() {
   const [closed, setClosed] = useState(readClosed);
-  const [ready, setReady] = useState(false);
-  const ref = useRef(null);
-  const active = !closed;
+  const [ready, setReady] = useState(revealedOnce);
+  const [mine, setMine] = useState(false);
+  const me = useRef({});
+
+  // Mỗi lúc chỉ 1 thanh được hiện (phòng khi 1 trang có 2 TopHeader)
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const token = me.current;
+    if (!window.__nxxNoticeOwner) {
+      window.__nxxNoticeOwner = token;
+      setMine(true);
+    }
+    return () => {
+      if (window.__nxxNoticeOwner === token) window.__nxxNoticeOwner = null;
+      setMine(false);
+    };
+  }, []);
 
   // Chờ trang tải xong (load + font) rồi mới hiện thanh; tối đa chờ MAX_WAIT_MS thì hiện luôn
   useEffect(() => {
-    if (!active) return undefined;
+    if (closed || ready) return undefined;
     let dead = false;
     const timers = [];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
     const reveal = () => {
+      revealedOnce = true;
       if (!dead) setReady(true);
     };
     const afterLoad = () => {
@@ -133,52 +142,9 @@ export default function OutageNotice() {
       timers.forEach(clearTimeout);
       window.removeEventListener("load", afterLoad);
     };
-  }, [active]);
+  }, [closed, ready]);
 
-  const show = active && ready;
-
-  // Đo chiều cao thanh + theo dõi cuộn trang để các thanh fixed trượt lên khi thanh thông báo trôi mất
-  // (khi đóng thanh, cleanup bên dưới tự xóa các biến --outage-* nên trang trả về vị trí cũ)
-  useLayoutEffect(() => {
-    if (!show) return undefined;
-    const el = ref.current;
-    if (!el) return undefined;
-    const root = document.documentElement;
-    let raf = 0;
-    const apply = () => {
-      raf = 0;
-      const h = el.offsetHeight;
-      const y = window.scrollY || window.pageYOffset || 0;
-      const vis = Math.min(h, Math.max(0, h - y));
-      const pl = parseFloat(window.getComputedStyle(document.body).paddingLeft) || 0;
-      root.style.setProperty("--outage-h", `${h}px`);
-      root.style.setProperty("--outage-vis", `${vis}px`);
-      root.style.setProperty("--outage-left", `${pl}px`);
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(apply);
-    };
-    apply();
-    let ro;
-    if (typeof ResizeObserver !== "undefined") {
-      ro = new ResizeObserver(apply);
-      ro.observe(el);
-      ro.observe(document.body); // menu trái đóng/mở làm body đổi padding → cập nhật lại
-    }
-    window.addEventListener("resize", apply);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      if (ro) ro.disconnect();
-      window.removeEventListener("resize", apply);
-      window.removeEventListener("scroll", onScroll);
-      root.style.removeProperty("--outage-h");
-      root.style.removeProperty("--outage-vis");
-      root.style.removeProperty("--outage-left");
-    };
-  }, [show]);
-
-  if (!show) return null;
+  if (closed || !ready || !mine) return null;
 
   const close = () => {
     writeClosed();
@@ -188,7 +154,7 @@ export default function OutageNotice() {
   return (
     <>
       <style>{CSS}</style>
-      <div ref={ref} role="status" className="outage-bar">
+      <div role="status" className="outage-bar">
         <div className="outage-in">
           <span aria-hidden="true" className="outage-ico">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
