@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 // Thanh thông báo hệ thống tông màu nâu, nằm NGAY DƯỚI thanh đầu trang (TopHeader).
-// - Được gắn vào trong TopHeader nên chỉ hiện ở các trang có thanh đầu trang (Dashboard, Nhiệm vụ, Cửa hàng, Ví...).
-//   Trang đăng nhập, đăng ký và trang giới thiệu không dùng TopHeader nên KHÔNG hiện.
+// - CHỈ HIỆN Ở TRANG CHỦ (/dashboard). Các trang khác (Nhiệm vụ, Cửa hàng, Ví...) dùng chung TopHeader nhưng KHÔNG hiện thanh này.
+//   Muốn hiện thêm ở trang nào thì thêm đường dẫn đó vào SHOW_ON bên dưới.
 // - Nằm theo luồng trang: kéo xuống thì thanh trôi lên mất cùng nội dung (thanh đầu trang vẫn dính mép trên).
 // - Một trang dùng 2 TopHeader cùng lúc thì chỉ hiện 1 thanh.
 // - Có nút X để đóng. Đóng rồi thì KHÔNG hiện lại nữa (nhớ lâu dài bằng localStorage) cho tới khi có thông báo mới.
@@ -14,6 +15,7 @@ const NOTICE_ID = "2026-12-bao-tri-dinh-ky-v2"; // đổi chuỗi này khi có t
 const NOTICE_TITLE = "Lịch bảo trì định kỳ";
 const NOTICE_MSG =
   "Hằng tháng, hệ thống tạm ẩn nhiệm vụ vượt link rút gọn và tính năng Điểm danh để bảo trì. Trong thời gian này, bạn có thể làm nhiệm vụ Taskvn và Offerwall để tiếp tục nhận xu. Chúng tôi sẽ thông báo ngay khi các tính năng hoạt động trở lại.";
+const SHOW_ON = ["/dashboard"]; // chỉ các đường dẫn này mới hiện thanh thông báo
 const MAX_WAIT_MS = 3000;
 const FONT_HREF = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap";
 const CLOSED_KEY = "notice-closed-id";
@@ -98,6 +100,8 @@ html.dark .outage-close:hover{background:rgba(255,255,255,.1);color:#f5ebdf}
 `;
 
 export default function OutageNotice() {
+  const { pathname } = useLocation();
+  const onHome = SHOW_ON.includes(pathname.replace(/\/+$/, "") || "/");
   const [closed, setClosed] = useState(readClosed);
   const [ready, setReady] = useState(revealedOnce);
   const [mine, setMine] = useState(false);
@@ -119,7 +123,7 @@ export default function OutageNotice() {
 
   // Chờ trang tải xong (load + font) rồi mới hiện thanh; tối đa chờ MAX_WAIT_MS thì hiện luôn
   useEffect(() => {
-    if (closed || ready) return undefined;
+    if (closed || ready || !onHome) return undefined;
     let dead = false;
     const timers = [];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -142,9 +146,9 @@ export default function OutageNotice() {
       timers.forEach(clearTimeout);
       window.removeEventListener("load", afterLoad);
     };
-  }, [closed, ready]);
+  }, [closed, ready, onHome]);
 
-  if (closed || !ready || !mine) return null;
+  if (!onHome || closed || !ready || !mine) return null;
 
   const close = () => {
     writeClosed();
