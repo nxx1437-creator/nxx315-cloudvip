@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { RING, STAR, GEM } from "./heroDeco.js";
 
+// Font tròn, mềm, đủ dấu tiếng Việt (trước đó chưa được tải nên máy tự dùng Roboto)
+const FONT_URL =
+  "https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;800;900&display=swap";
+const FONT = "'Nunito','Be Vietnam Pro',system-ui,sans-serif";
+
 // Hình trang trí 3D (ảnh đã tách nền). Lỗi ảnh thì hiện hình CSS thay thế.
 function Deco({ src, imgClass, children }) {
   const [bad, setBad] = useState(false);
@@ -19,7 +24,12 @@ function Deco({ src, imgClass, children }) {
 
 export default function StoreHero() {
   return (
-    <section className="relative isolate overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200 px-5 pb-8 pt-6 text-center">
+    <section
+      style={{ fontFamily: FONT }}
+      className="relative isolate overflow-hidden bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-200 px-5 pb-8 pt-6 text-center"
+    >
+      <link rel="stylesheet" href={FONT_URL} />
+
       <Deco src={RING} imgClass="-left-3 top-24 w-10 -rotate-12">
         <span className="pointer-events-none absolute -left-4 top-24 h-8 w-8 rounded-full border-[7px] border-violet-300/60" />
       </Deco>
@@ -40,14 +50,20 @@ export default function StoreHero() {
         onError={(e) => {
           e.currentTarget.style.display = "none";
         }}
-        className="mx-auto mb-5 block h-48 w-48 object-contain mix-blend-multiply"
+        className="mx-auto mb-4 block h-44 w-44 object-contain mix-blend-multiply"
       />
 
       {/* Tiêu đề + mô tả căn giữa */}
-      <h1 className="text-[30px] font-extrabold leading-tight text-slate-900">
+      <h1
+        style={{ fontFamily: FONT, fontWeight: 900 }}
+        className="text-[28px] leading-tight tracking-tight text-slate-900"
+      >
         Cửa hàng Nxx315
       </h1>
-      <p className="mx-auto mt-3 max-w-md text-[16px] leading-7 text-slate-600">
+      <p
+        style={{ fontFamily: FONT, fontWeight: 600 }}
+        className="mx-auto mt-2.5 max-w-sm text-[15px] leading-6 text-slate-600"
+      >
         Có Coin là đổi được Robux, Kim Cương Free Fire, Quân Huy Liên Quân, Thỏi Vàng Play Together. Nhập ID, bấm đổi, chờ nhận.
       </p>
     </section>
