@@ -22,7 +22,6 @@ export function preloadRoutes() {
     import("./pages/Notifications.jsx");
     import("./pages/History.jsx");
     import("./pages/Leaderboard.jsx");
-    import("./pages/MiniGames.jsx");
   });
 }
 
@@ -41,7 +40,6 @@ const registry = {
   Notifications: () => import("./pages/Notifications.jsx"),
   History: () => import("./pages/History.jsx"),
   Leaderboard: () => import("./pages/Leaderboard.jsx"),
-  MiniGames: () => import("./pages/MiniGames.jsx"),
 };
 
 export function preloadOne(name) {

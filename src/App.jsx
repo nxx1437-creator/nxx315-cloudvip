@@ -45,7 +45,6 @@ const HistoryDetail = lazy(() => import("./pages/HistoryDetail.jsx"));
 const OrderNotReceived = lazy(() => import("./pages/OrderNotReceived.jsx"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard.jsx"));
 const PublicProfile = lazy(() => import("./pages/PublicProfile.jsx"));
-const MiniGames = lazy(() => import("./pages/MiniGames.jsx"));
 const WheelGame = lazy(() => import("./pages/games/WheelGame.jsx"));
 const ScratchGame = lazy(() => import("./pages/games/ScratchGame.jsx"));
 const DiceGame = lazy(() => import("./pages/games/DiceGame.jsx"));
@@ -209,8 +208,7 @@ export default function App() {
                 <Route path="/link-history" element={<ProtectedRoute><LinkHistory /></ProtectedRoute>} />
                 <Route path="/refund-history" element={<ProtectedRoute><RefundHistoryPage /></ProtectedRoute>} />
 
-                {/* Minigames */}
-                <Route path="/minigames" element={<ProtectedRoute><MiniGames /></ProtectedRoute>} />
+                {/* Minigames (trang chủ /minigames đã xóa để làm lại bản mới; các game lẻ còn giữ) */}
                 <Route path="/minigames/wheel" element={<ProtectedRoute><WheelGame /></ProtectedRoute>} />
                 <Route path="/minigames/scratch" element={<ProtectedRoute><ScratchGame /></ProtectedRoute>} />
                 <Route path="/minigames/dice" element={<ProtectedRoute><DiceGame /></ProtectedRoute>} />
