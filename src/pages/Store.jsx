@@ -27,9 +27,13 @@ import { useI18n } from "../i18n/index.js";
 // Tắt hiệu ứng làm mờ nền (backdrop-filter) trên trang Store cho đỡ giật khi cuộn.
 // Vì bỏ làm mờ nên thanh đầu và thanh dưới phải đặc (không để trong suốt),
 // nếu không chữ phía sau sẽ lộ xuyên qua.
+// Giao diện đen (html.dark) cần màu đặc riêng, nếu không thanh đầu/thanh dưới vẫn trắng
+// và chữ "Nxx315", biểu tượng bị chìm.
 const FAST_CSS = `.store-fast header,.store-fast nav,.store-fast [class*="backdrop-blur"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .store-fast header.sticky{background-color:#eefaf7!important}
-.store-fast nav.fixed.bottom-3>div{background-color:#fff!important}`;
+.store-fast nav.fixed.bottom-3>div{background-color:#fff!important}
+html.dark .store-fast header.sticky{background-color:#0b1120!important}
+html.dark .store-fast nav.fixed.bottom-3>div{background-color:#111827!important;border-color:rgba(255,255,255,.12)!important}`;
 
 // Các khối nằm dưới màn hình: trình duyệt bỏ qua vẽ cho tới khi cuộn đến gần
 const LAZY_SECTION =
