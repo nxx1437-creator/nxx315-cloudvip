@@ -1,16 +1,25 @@
-// Tự tìm nhạc nền/lofi trên YouTube để đề xuất (không cần khóa API).
+// Tự tìm nhạc nền trên YouTube để đề xuất (không cần khóa API): lofi/chill, remix, EDM...
 // Gọi đồng thời vài máy chủ tìm kiếm công khai (Piped / Invidious), máy nào trả về trước thì dùng.
 // Lỗi / hết giờ -> trả về [] và giao diện tự dùng danh sách cố định trong bgMusicSuggestions.js.
 // Kết quả được lưu 6 giờ ở trình duyệt; bấm nút làm mới để tìm lại với từ khóa khác.
+// Muốn thêm thể loại: thêm từ khóa vào QUERIES bên dưới.
 
 const QUERIES = [
+  // Remix / EDM
+  "nhạc remix",
+  "nhạc remix vinahouse",
+  "nhạc trẻ remix",
+  "nonstop remix",
+  "remix tiktok hot",
+  "edm remix",
+  "deep house remix",
+  // Lofi / chill
   "lofi hip hop chill beats",
   "nhạc lofi chill",
   "chill music for study",
   "nhạc không lời thư giãn",
   "synthwave chill radio",
   "jazz lofi cafe",
-  "relaxing piano music",
   "nhạc nền làm việc tập trung",
 ];
 
