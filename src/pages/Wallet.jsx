@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Coins, TrendingUp, ArrowUpRight, CheckSquare, Sparkles, Gift,
   ArrowLeftRight, CheckCircle2, AlertTriangle, Ticket, ChevronRight,
+  CalendarCheck, Users, Trophy,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import useSession from "../hooks/useSession.js";
@@ -14,6 +15,16 @@ import GiftCodeSheet from "../components/GiftCodeSheet.jsx";
 const formatCoins = (v) => Number(v || 0).toLocaleString("vi-VN");
 const formatVND = (v) => Number(v || 0).toLocaleString("vi-VN") + "đ";
 const dayKey = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+
+// Cộng/trừ ngày trên chuỗi YYYY-MM-DD (không phụ thuộc múi giờ)
+const shiftKey = (key, deltaDays) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d) + deltaDays * 86400000).toISOString().slice(0, 10);
+};
+const labelOf = (key) => {
+  const [, m, d] = key.split("-");
+  return `${d}/${m}`;
+};
 
 // Bảng màu phẳng kiểu GitHub
 const PX = {
@@ -69,11 +80,9 @@ function PixelLine({ peek = true }) {
     <div className="relative mt-5">
       {peek && (
         <div className="pointer-events-none absolute bottom-[6px] left-1/2 h-[84px] w-[230px] -translate-x-1/2">
-          {/* cụm ô pixel bên trái */}
           <Px color={PX.purple} style={{ left: 22, top: 10 }} />
           <Px color={PX.orange} style={{ left: 36, top: 24 }} delay={0.3} />
           <Px color={PX.dgreen} style={{ left: 22, top: 38 }} delay={0.6} />
-          {/* cụm ô pixel bên phải */}
           <Px color={PX.purple} style={{ right: 38, top: 24 }} delay={0.2} />
           <Px color={PX.pink} style={{ right: 22, top: 6 }} delay={0.5} />
           <Px color={PX.blue} style={{ right: 24, top: 40 }} delay={0.8} />
@@ -163,9 +172,8 @@ function BlockBar({ pct }) {
   );
 }
 
-function ActivityStrip({ days }) {
+function ActivityStrip({ days, endsToday, endLabel, hasActivity }) {
   const lastIdx = days.length - 1;
-  const total = days.reduce((s, d) => s + d.level, 0);
   return (
     <div className="overflow-hidden rounded-2xl border border-[#D0D7DE] bg-white">
       <div className="flex h-[6px]">
@@ -177,7 +185,11 @@ function ActivityStrip({ days }) {
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-[#1F2328]">Hành trình 14 ngày</h2>
-            <p className="mt-0.5 text-xs text-[#57606A]">Mỗi cột là một ngày bạn nhận coin</p>
+            <p className="mt-0.5 text-xs text-[#57606A]">
+              {hasActivity && !endsToday
+                ? `14 ngày tính đến lần nhận coin gần nhất (${endLabel})`
+                : "Mỗi cột là một ngày bạn nhận coin"}
+            </p>
           </div>
           <div className="flex shrink-0 items-center gap-1 pt-0.5 text-[10px] text-[#57606A]">
             Ít
@@ -218,11 +230,11 @@ function ActivityStrip({ days }) {
         </div>
         <div className="mt-1.5 flex justify-between text-[10px] text-[#57606A]">
           <span>{days[0]?.label}</span>
-          <span>Hôm nay</span>
+          <span>{endsToday ? "Hôm nay" : endLabel}</span>
         </div>
-        {total === 0 && (
+        {!hasActivity && (
           <p className="mt-2 text-xs text-[#57606A]">
-            14 ngày qua bạn chưa nhận coin nào. Làm nhiệm vụ để lấp đầy các cột nhé!
+            Bạn chưa nhận coin nào. Làm nhiệm vụ để lấp đầy các cột nhé!
           </p>
         )}
       </div>
@@ -406,6 +418,21 @@ export default function Wallet() {
           throw new Error("Không thể tải dữ liệu. Vui lòng kiểm tra kết nối mạng.");
         }
 
+        // Các nguồn coin bổ sung: lỗi từng nguồn không làm hỏng cả trang
+        const extra = await Promise.allSettled([
+          supabase.from("taskvn_rewards").select("task_id, amount, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(30),
+          supabase.from("missionvn_rewards").select("txn_id, amount, created_at, offer").eq("user_id", userId).order("created_at", { ascending: false }).limit(30),
+          supabase.from("coin_checkin_days").select("day, reward").eq("user_id", userId).order("day", { ascending: false }).limit(30),
+          supabase.from("monthly_mission_claims").select("id, coins, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
+          supabase.from("weekly_mission_claims").select("id, coins, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
+          supabase.from("referral_commissions").select("id, commission, created_at").eq("referrer_id", userId).order("created_at", { ascending: false }).limit(30),
+          supabase.from("first_task_bonus").select("coins, granted_at").eq("user_id", userId).limit(1),
+        ]);
+        const rowsOf = (i) => {
+          const r = extra[i];
+          return r.status === "fulfilled" && !r.value.error ? r.value.data || [] : [];
+        };
+
         const taskTx = (tasksRes.data || []).map((t) => ({
           id: "task-" + t.id,
           type: "task",
@@ -486,7 +513,83 @@ export default function Wallet() {
           iconCls: "bg-[#FBEFFF] text-[#8250DF]",
         }));
 
-        const merged = [...taskTx, ...milestoneTx, ...orderTx, ...gameTx, ...historyTx, ...refundTx, ...giftTx]
+        // ----- nguồn bổ sung -----
+        const taskvnTx = rowsOf(0).map((r, i) => ({
+          id: `taskvn-${r.task_id}-${i}`,
+          type: "offerwall",
+          title: "Nhiệm vụ Offerwall",
+          amount: r.amount || 0,
+          date: r.created_at,
+          icon: CheckSquare,
+          iconCls: "bg-[#DDF4FF] text-[#0969DA]",
+        }));
+
+        const missionvnTx = rowsOf(1).map((r) => ({
+          id: "missionvn-" + r.txn_id,
+          type: "offerwall",
+          title: r.offer ? `Offerwall: ${r.offer}` : "Nhiệm vụ Offerwall",
+          amount: r.amount || 0,
+          date: r.created_at,
+          icon: CheckSquare,
+          iconCls: "bg-[#DDF4FF] text-[#0969DA]",
+        }));
+
+        const checkinTx = rowsOf(2).map((r) => ({
+          id: "checkin-" + r.day,
+          type: "checkin",
+          title: "Điểm danh hằng ngày",
+          amount: r.reward || 0,
+          // Ngày điểm danh theo giờ Việt Nam
+          date: `${r.day}T12:00:00+07:00`,
+          icon: CalendarCheck,
+          iconCls: "bg-[#DAFBE1] text-[#1A7F37]",
+        }));
+
+        const monthlyTx = rowsOf(3).map((r) => ({
+          id: "monthly-" + r.id,
+          type: "mission",
+          title: "Thưởng nhiệm vụ tháng",
+          amount: r.coins || 0,
+          date: r.created_at,
+          icon: Trophy,
+          iconCls: "bg-[#FFF8C5] text-[#9A6700]",
+        }));
+
+        const weeklyTx = rowsOf(4).map((r) => ({
+          id: "weekly-" + r.id,
+          type: "mission",
+          title: "Thưởng nhiệm vụ tuần",
+          amount: r.coins || 0,
+          date: r.created_at,
+          icon: Trophy,
+          iconCls: "bg-[#FFF8C5] text-[#9A6700]",
+        }));
+
+        const referralTx = rowsOf(5).map((r) => ({
+          id: "refcom-" + r.id,
+          type: "referral",
+          title: "Hoa hồng giới thiệu bạn bè",
+          amount: r.commission || 0,
+          date: r.created_at,
+          icon: Users,
+          iconCls: "bg-[#FBEFFF] text-[#8250DF]",
+        }));
+
+        const firstBonusTx = rowsOf(6).map((r) => ({
+          id: "firstbonus",
+          type: "bonus",
+          title: "Thưởng nhiệm vụ đầu tiên",
+          amount: r.coins || 0,
+          date: r.granted_at,
+          icon: Sparkles,
+          iconCls: "bg-[#FFF8C5] text-[#9A6700]",
+        }));
+
+        const merged = [
+          ...taskTx, ...milestoneTx, ...orderTx, ...gameTx, ...historyTx, ...refundTx, ...giftTx,
+          ...taskvnTx, ...missionvnTx, ...checkinTx, ...monthlyTx, ...weeklyTx, ...referralTx, ...firstBonusTx,
+        ]
+          .filter((t) => t.date)
           .sort((a, b) => new Date(b.date) - new Date(a.date));
 
         setTransactions(merged);
@@ -522,12 +625,14 @@ export default function Wallet() {
     const earned = coinTx.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
     const spent = coinTx.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
     const today = dayKey(new Date());
-    const tasksToday = transactions.filter((t) => t.type === "task" && t.date && dayKey(t.date) === today).length;
+    const tasksToday = transactions.filter(
+      (t) => (t.type === "task" || t.type === "offerwall") && t.date && dayKey(t.date) === today
+    ).length;
     return { earned, spent, tasksToday };
   }, [transactions]);
 
-  // Dải hoạt động 14 ngày
-  const days = useMemo(() => {
+  // Dải hoạt động: 14 ngày tính đến ngày gần nhất có nhận coin
+  const strip = useMemo(() => {
     const earnedByDay = {};
     transactions.forEach((t) => {
       if (!t.date || t.amount <= 0) return;
@@ -535,14 +640,22 @@ export default function Wallet() {
       const k = dayKey(t.date);
       earnedByDay[k] = (earnedByDay[k] || 0) + t.amount;
     });
-    return Array.from({ length: 14 }).map((_, i) => {
-      const d = new Date(Date.now() - (13 - i) * 86400000);
-      const key = dayKey(d);
+    const activeKeys = Object.keys(earnedByDay).sort();
+    const todayKey = dayKey(new Date());
+    const endKey = activeKeys.length ? activeKeys[activeKeys.length - 1] : todayKey;
+
+    const days = Array.from({ length: 14 }).map((_, i) => {
+      const key = shiftKey(endKey, i - 13);
       const v = earnedByDay[key] || 0;
       const level = v === 0 ? 0 : v < 200 ? 1 : v < 500 ? 2 : v < 1000 ? 3 : 4;
-      const [, m, dd] = key.split("-");
-      return { key, level, label: `${dd}/${m}` };
+      return { key, level, label: labelOf(key) };
     });
+    return {
+      days,
+      endsToday: endKey === todayKey,
+      endLabel: labelOf(endKey),
+      hasActivity: activeKeys.length > 0,
+    };
   }, [transactions]);
 
   const taskChip =
@@ -750,7 +863,12 @@ export default function Wallet() {
             </section>
 
             {/* Dải hoạt động kiểu pixel + linh vật */}
-            <ActivityStrip days={days} />
+            <ActivityStrip
+              days={strip.days}
+              endsToday={strip.endsToday}
+              endLabel={strip.endLabel}
+              hasActivity={strip.hasActivity}
+            />
 
             {/* Lịch sử hoạt động */}
             <section ref={historyRef} className="scroll-mt-20 rounded-2xl border border-[#D0D7DE] bg-white p-4">
@@ -784,7 +902,9 @@ export default function Wallet() {
                           <div>
                             <p className="text-sm font-semibold text-[#1F2328]">{tx.title}</p>
                             <p className="text-xs text-[#57606A]">
-                              {tx.date ? new Date(tx.date).toLocaleString("vi-VN") : ""}
+                              {tx.type === "checkin"
+                                ? new Date(tx.date).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
+                                : tx.date ? new Date(tx.date).toLocaleString("vi-VN") : ""}
                               {isRefund && (
                                 <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-[#DAFBE1] px-1.5 py-0.5 text-[8px] font-bold text-[#1A7F37]">
                                   <CheckCircle2 size={8} /> Đã trả nợ
