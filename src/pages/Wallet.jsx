@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { Coins, Gift, Loader2, TrendingUp, ArrowDownLeft, ArrowUpRight, CheckSquare, Sparkles, Star, ArrowLeftRight, Landmark, CheckCircle2, AlertTriangle, Ticket } from "lucide-react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import {
+  Coins, Gift, TrendingUp, ArrowUpRight, CheckSquare, Sparkles, Star,
+  ArrowLeftRight, CheckCircle2, AlertTriangle, Ticket, ChevronRight, ShieldCheck,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
@@ -10,6 +13,155 @@ import GiftCodeSheet from "../components/GiftCodeSheet.jsx";
 
 const formatCoins = (v) => Number(v || 0).toLocaleString("vi-VN");
 const formatVND = (v) => Number(v || 0).toLocaleString("vi-VN") + "đ";
+const dayKey = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+
+// Linh vật: upload file mascot.png vào bucket game_logos (Supabase Storage)
+const MASCOT_URL = supabase.storage.from("game_logos").getPublicUrl("mascot.png").data.publicUrl;
+
+function Mascot({ className = "", style }) {
+  const [ok, setOk] = useState(true);
+  if (!ok) return null;
+  return (
+    <img
+      src={MASCOT_URL}
+      alt=""
+      draggable={false}
+      onError={() => setOk(false)}
+      className={className}
+      style={style}
+    />
+  );
+}
+
+function CoinGauge({ pct, children }) {
+  const R = 100;
+  const C = 2 * Math.PI * R;
+  const ARC = C * 0.75;
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setP(pct), 120);
+    return () => clearTimeout(t);
+  }, [pct]);
+
+  return (
+    <div className="relative mx-auto h-[250px] w-[250px]">
+      <svg viewBox="0 0 260 260" className="h-full w-full">
+        <defs>
+          <linearGradient id="walletGaugeGrad" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stopColor="#3478F6" />
+            <stop offset="100%" stopColor="#14B8A6" />
+          </linearGradient>
+        </defs>
+        <g transform="rotate(135 130 130)">
+          <circle
+            cx="130" cy="130" r={R} fill="none"
+            stroke="rgba(255,255,255,0.7)" strokeWidth="18" strokeLinecap="round"
+            strokeDasharray={`${ARC} ${C}`}
+          />
+          {p > 0 && (
+            <circle
+              cx="130" cy="130" r={R} fill="none"
+              stroke="url(#walletGaugeGrad)" strokeWidth="18" strokeLinecap="round"
+              strokeDasharray={`${Math.max((ARC * p) / 100, 0.01)} ${C}`}
+              style={{ transition: "stroke-dasharray 1s ease-out" }}
+            />
+          )}
+        </g>
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center pb-4">{children}</div>
+    </div>
+  );
+}
+
+const LEVEL_COLORS = ["#E2E8F0", "#A7F3D0", "#34D399", "#0EA5E9", "#C084FC"];
+
+function ActivityStrip({ days }) {
+  const lastIdx = days.length - 1;
+  return (
+    <div className="rounded-3xl border border-[#E5E7EB] bg-white p-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-sm font-bold text-[#111827]">Hành trình 14 ngày</h2>
+          <p className="mt-0.5 text-xs text-[#9CA3AF]">Mỗi cột là một ngày bạn nhận coin</p>
+        </div>
+        <div className="flex items-center gap-1 text-[10px] text-[#9CA3AF]">
+          Ít
+          {LEVEL_COLORS.map((c) => (
+            <span key={c} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />
+          ))}
+          Nhiều
+        </div>
+      </div>
+
+      <div className="relative mt-3 flex h-[150px] items-end gap-[3px] border-b border-[#EEF2F7]">
+        {days.map((d, i) => {
+          const squares = d.level + 1;
+          return (
+            <div key={d.key} className="relative flex flex-1 flex-col-reverse gap-[3px]">
+              {Array.from({ length: squares }).map((_, s) => (
+                <span
+                  key={s}
+                  className="block aspect-square w-full rounded-[4px]"
+                  style={{
+                    background: LEVEL_COLORS[d.level],
+                    opacity: 0.55 + (s / Math.max(squares, 1)) * 0.45,
+                  }}
+                />
+              ))}
+              {i === lastIdx && (
+                <Mascot className="wallet-hop pointer-events-none absolute bottom-full right-[-6px] mb-0.5 w-[54px] max-w-none object-contain drop-shadow" />
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-1.5 flex justify-between text-[10px] text-[#9CA3AF]">
+        <span>{days[0]?.label}</span>
+        <span>Hôm nay</span>
+      </div>
+    </div>
+  );
+}
+
+function Tile({ title, value, chip, chipCls, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="rounded-2xl border border-[#E5E7EB] bg-white p-3.5 text-left transition active:scale-[0.98]"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[13px] font-medium leading-tight text-[#4B5563]">{title}</span>
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E6F6F4] text-[#0F9488]">
+          <ChevronRight size={13} />
+        </span>
+      </div>
+      <p className="mt-2 text-xl font-extrabold text-[#111827]">{value}</p>
+      <span className={`mt-2 inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${chipCls}`}>
+        {chip}
+      </span>
+    </button>
+  );
+}
+
+function ActionRow({ icon: Icon, iconCls, title, sub, pill, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-3.5 text-left transition active:scale-[0.99]"
+    >
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconCls}`}>
+        <Icon size={20} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-[#111827]">{title}</span>
+        <span className="block truncate text-xs text-[#6B7280]">{sub}</span>
+      </span>
+      <span className="shrink-0 rounded-xl border border-[#14B8A6] bg-white px-3 py-1.5 text-xs font-bold text-[#0F9488]">
+        {pill}
+      </span>
+    </button>
+  );
+}
 
 function WalletSkeleton() {
   return (
@@ -18,10 +170,6 @@ function WalletSkeleton() {
         <div className="mx-auto h-4 w-32 rounded skeleton-shimmer" />
         <div className="mx-auto mt-4 h-44 w-44 rounded-full skeleton-shimmer" />
         <div className="mx-auto mt-3 h-3 w-56 rounded skeleton-shimmer" />
-        <div className="mt-3 flex items-center justify-center gap-6">
-          <div className="h-5 w-24 rounded skeleton-shimmer" />
-          <div className="h-5 w-20 rounded skeleton-shimmer" />
-        </div>
         <div className="mt-5 flex gap-3">
           <div className="h-12 flex-1 rounded-2xl skeleton-shimmer" />
           <div className="h-12 flex-1 rounded-2xl skeleton-shimmer" />
@@ -29,7 +177,7 @@ function WalletSkeleton() {
       </div>
 
       <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex items-center justify-between">
           <div className="h-4 w-24 rounded skeleton-shimmer" />
           <div className="h-3 w-16 rounded skeleton-shimmer" />
         </div>
@@ -63,11 +211,12 @@ export default function Wallet() {
   const [refundTransactions, setRefundTransactions] = useState([]);
   const [showAll, setShowAll] = useState(false);
   const [showGift, setShowGift] = useState(false);
+  const historyRef = useRef(null);
 
   useEffect(() => {
     if (!session?.user?.id) return;
 
-    // ⏱️ Chỉ hiện skeleton sau 300ms — mạng nhanh không thấy
+    // Chỉ hiện skeleton sau 300ms — mạng nhanh không thấy
     const skeletonTimer = setTimeout(() => {
       setShowSkeleton(true);
     }, 300);
@@ -242,10 +391,56 @@ export default function Wallet() {
   const coins = profile?.coins || 0;
   const starPoints = Number(profile?.star_points || 0);
   const nextMilestone = (Math.floor(coins / 1000) + 1) * 1000;
-  const ringPct = Math.round((coins % 1000) / 1000 * 100);
+  const remaining = nextMilestone - coins;
+  const ringPct = Math.round(((coins % 1000) / 1000) * 100);
+
+  // Số liệu tổng quan (tính từ các giao dịch đã tải, không tính khoản trả nợ bằng đ)
+  const stats = useMemo(() => {
+    const coinTx = transactions.filter((t) => t.type !== "pay_refund" && t.type !== "refund");
+    const earned = coinTx.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+    const spent = coinTx.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+    const today = dayKey(new Date());
+    const tasksToday = transactions.filter((t) => t.type === "task" && t.date && dayKey(t.date) === today).length;
+    return { earned, spent, tasksToday };
+  }, [transactions]);
+
+  // Dải hoạt động 14 ngày
+  const days = useMemo(() => {
+    const earnedByDay = {};
+    transactions.forEach((t) => {
+      if (!t.date || t.amount <= 0) return;
+      if (t.type === "pay_refund" || t.type === "refund") return;
+      const k = dayKey(t.date);
+      earnedByDay[k] = (earnedByDay[k] || 0) + t.amount;
+    });
+    return Array.from({ length: 14 }).map((_, i) => {
+      const d = new Date(Date.now() - (13 - i) * 86400000);
+      const key = dayKey(d);
+      const v = earnedByDay[key] || 0;
+      const level = v === 0 ? 0 : v < 200 ? 1 : v < 500 ? 2 : v < 1000 ? 3 : 4;
+      const [, m, dd] = key.split("-");
+      return { key, level, label: `${dd}/${m}` };
+    });
+  }, [transactions]);
+
+  const taskChip =
+    stats.tasksToday === 0
+      ? { text: "Chưa làm", cls: "border-orange-400 text-orange-500" }
+      : stats.tasksToday < 5
+      ? { text: "Khá", cls: "border-sky-400 text-sky-600" }
+      : { text: "Tốt", cls: "border-emerald-400 text-emerald-600" };
+
+  const mascotSay =
+    remaining <= 100
+      ? `Sắp tới mốc rồi, chỉ còn ${formatCoins(remaining)} Coin nữa thôi!`
+      : stats.tasksToday === 0
+      ? "Hôm nay bạn chưa làm nhiệm vụ nào, thử một cái nhé!"
+      : `Giỏi lắm! Hôm nay bạn đã xong ${stats.tasksToday} nhiệm vụ.`;
 
   const displayTransactions = showAll ? transactions : transactions.slice(0, 5);
-    return (
+  const level = profile?.level;
+
+  return (
     <div className="min-h-screen bg-[#F5F7FB] pb-24 text-[#111827]">
       <style>{`
         @keyframes shimmer {
@@ -253,12 +448,7 @@ export default function Wallet() {
           100% { background-position: -200% 0; }
         }
         .skeleton-shimmer {
-          background-image: linear-gradient(
-            90deg,
-            #f1f5f9 0%,
-            #e2e8f0 50%,
-            #f1f5f9 100%
-          );
+          background-image: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
           background-size: 200% 100%;
           animation: shimmer 1.5s infinite linear;
         }
@@ -266,19 +456,30 @@ export default function Wallet() {
           from { opacity: 0; transform: translateY(6px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        .fade-in {
-          animation: fadeIn 0.5s ease-out;
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes walletFloat {
+          0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+          50% { transform: translateY(-7px) rotate(1.5deg); }
+        }
+        .wallet-float { animation: walletFloat 3.4s ease-in-out infinite; }
+        @keyframes walletHop {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-5px); }
+        }
+        .wallet-hop { animation: walletHop 1.1s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .wallet-float, .wallet-hop { animation: none; }
         }
       `}</style>
 
       <TopHeader />
 
-      <main className="mx-auto max-w-md md:max-w-5xl space-y-4 px-4 py-5">
+      <main className="mx-auto max-w-md space-y-4 px-4 py-5 md:max-w-2xl">
         {showSkeleton && loading && <WalletSkeleton />}
 
         {!loading && error && (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-center">
-            <AlertTriangle size={24} className="mx-auto text-rose-500 mb-2" />
+            <AlertTriangle size={24} className="mx-auto mb-2 text-rose-500" />
             <p className="text-sm font-bold text-rose-700">Không thể tải dữ liệu</p>
             <p className="mt-1 text-xs text-rose-600">{error}</p>
             <button
@@ -292,70 +493,166 @@ export default function Wallet() {
 
         {!loading && !error && (
           <div className="fade-in space-y-4">
-            {/* Card số dư */}
-            <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6">
-              <p className="text-center text-sm font-medium text-[#667085]">Số dư khả dụng</p>
-
-              <div
-                className="relative mx-auto mt-4 flex h-44 w-44 items-center justify-center rounded-full"
-                style={{ background: `conic-gradient(#3478F6 ${ringPct * 3.6}deg, #E5E7EB 0deg)` }}
-              >
-                <div className="flex h-36 w-36 flex-col items-center justify-center rounded-full bg-white">
-                  <Coins size={26} className="text-[#F2A900]" />
-                  <span className="mt-1 text-3xl font-bold text-[#111827]">{coins.toLocaleString("vi-VN")}</span>
-                  <span className="text-xs text-[#9CA3AF]">Coin</span>
+            {/* HERO: đồng hồ coin + linh vật */}
+            <section
+              className="relative overflow-hidden rounded-3xl border border-white/70 pb-5 shadow-sm"
+              style={{ background: "linear-gradient(165deg,#BFE3FF 0%,#C9F2F0 55%,#E9F8F3 100%)" }}
+            >
+              <div className="flex items-start justify-between gap-2 px-5 pt-5">
+                <div className="relative mt-3 max-w-[58%] rounded-2xl rounded-tr-sm bg-white/90 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-[#334155] shadow-sm">
+                  {mascotSay}
                 </div>
+                <Mascot className="wallet-float h-28 w-28 shrink-0 object-contain drop-shadow-lg" />
               </div>
 
-              <p className="mt-3 text-center text-xs text-[#9CA3AF]">
-                Còn {(nextMilestone - coins).toLocaleString("vi-VN")} Coin nữa tới mốc {nextMilestone.toLocaleString("vi-VN")}
+              <div className="-mt-5">
+                <CoinGauge pct={ringPct}>
+                  <Coins size={24} className="text-[#F2A900]" />
+                  <span className="mt-1 text-5xl font-extrabold tracking-tight text-[#111827]">
+                    {formatCoins(coins)}
+                  </span>
+                  <span className="text-xs font-medium text-[#64748B]">Coin khả dụng</span>
+                  {level != null && (
+                    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-[#0F766E] shadow-sm">
+                      <Sparkles size={12} /> Cấp {level}
+                    </span>
+                  )}
+                </CoinGauge>
+              </div>
+
+              <p className="-mt-3 text-center text-sm font-medium text-[#334155]">
+                Còn {formatCoins(remaining)} Coin nữa tới mốc {formatCoins(nextMilestone)}
               </p>
 
-              <div className="mt-3 flex items-center justify-center gap-6">
-                <div className="flex items-center gap-1.5">
-                  <Star size={16} className="fill-amber-400 text-amber-400" />
-                  <span className="text-sm font-bold text-[#111827]">{formatCoins(starPoints)}</span>
-                  <span className="text-xs text-[#9CA3AF]">Sao</span>
-                </div>
-                <button
-                  onClick={() => navigate("/shop-earn")}
-                  className="text-xs font-semibold text-[#3478F6] hover:underline"
-                >
-                  Đổi sao →
-                </button>
-              </div>
-
-              <div className="mt-5 flex gap-3">
+              <div className="mt-4 flex gap-3 px-5">
                 <button
                   onClick={() => navigate("/store")}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[#E5E7EB] bg-white py-3 text-sm font-semibold text-[#374151] transition hover:border-[#3478F6]/30"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-bold text-[#111827] shadow-sm transition active:scale-[0.98]"
                 >
-                  <Gift size={16} /> Đổi quà
+                  Đổi quà <ArrowUpRight size={16} />
                 </button>
                 <button
-                  onClick={() => navigate("/tasks")}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#3478F6] to-[#0878C9] py-3 text-sm font-semibold text-white shadow-md shadow-[#3478F6]/25"
+                  onClick={() => historyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className="flex flex-1 items-center justify-center rounded-2xl border border-[#14B8A6] bg-white/40 py-3 text-sm font-bold text-[#0F766E] transition active:scale-[0.98]"
                 >
-                  <TrendingUp size={16} /> Kiếm thêm
+                  Xem biến động
                 </button>
               </div>
 
-              <button
-                onClick={() => setShowGift(true)}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#3478F6]/40 bg-[#EAF2FE] py-3 text-sm font-semibold text-[#3478F6]"
-              >
-                <Ticket size={16} /> Nhập Gift Code
-              </button>
-            </div>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[#475569]">
+                <ShieldCheck size={14} /> Dựa trên hoạt động của bạn trên NXX315
+              </p>
+            </section>
+
+            {/* Tổng quan ví */}
+            <section className="rounded-3xl border border-[#E5E7EB] bg-white p-4">
+              <h2 className="mb-3 text-base font-bold text-[#111827]">Tổng quan ví</h2>
+              <div className="grid grid-cols-2 gap-3">
+                <Tile
+                  title="Sao thưởng"
+                  value={`${formatCoins(starPoints)} sao`}
+                  chip="Đổi sang xu"
+                  chipCls="border-amber-400 text-amber-600"
+                  onClick={() => navigate("/shop-earn")}
+                />
+                <Tile
+                  title="Nhiệm vụ hôm nay"
+                  value={`${stats.tasksToday} nhiệm vụ`}
+                  chip={taskChip.text}
+                  chipCls={taskChip.cls}
+                  onClick={() => navigate("/tasks")}
+                />
+                <Tile
+                  title="Coin đã nhận"
+                  value={formatCoins(stats.earned)}
+                  chip="Gần đây"
+                  chipCls="border-emerald-400 text-emerald-600"
+                  onClick={() => historyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                />
+                <Tile
+                  title="Coin đã tiêu"
+                  value={formatCoins(stats.spent)}
+                  chip="Đổi quà"
+                  chipCls="border-rose-400 text-rose-500"
+                  onClick={() => navigate("/store")}
+                />
+              </div>
+            </section>
+
+            {/* Nâng cấp lên mốc kế tiếp */}
+            <section className="rounded-3xl bg-[#DCEBFF] p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-extrabold text-[#111827]">Tiến tới mốc</h2>
+                <span className="inline-flex items-center gap-1 rounded-full border border-white bg-white/70 px-3 py-1 text-xs font-bold text-[#1D4ED8]">
+                  <Coins size={13} className="text-[#F2A900]" /> {formatCoins(nextMilestone)} Coin
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-[#475569]">Làm nhiệm vụ để mở thêm nhiều quyền lợi hơn</p>
+
+              <div className="mt-3 rounded-2xl bg-white p-4">
+                <div className="h-3 w-full overflow-hidden rounded-full bg-[#E8EDF3]">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.max(ringPct, 3)}%`,
+                      background: "linear-gradient(90deg,#3478F6,#14B8A6)",
+                      transition: "width 1s ease-out",
+                    }}
+                  />
+                </div>
+                <div className="mt-2 flex justify-between text-sm text-[#6B7280]">
+                  <span>Bạn đang có <b className="text-[#111827]">{formatCoins(coins)}</b> Coin</span>
+                  <span>còn lại <b className="text-[#111827]">{formatCoins(remaining)}</b></span>
+                </div>
+
+                <p className="mb-3 mt-5 text-sm text-[#4B5563]">Làm nhiệm vụ để tăng coin ngay</p>
+                <div className="space-y-3">
+                  <ActionRow
+                    icon={CheckSquare}
+                    iconCls="bg-[#EAF2FE] text-[#3478F6]"
+                    title="Làm nhiệm vụ"
+                    sub="Vượt link, nhận coin mỗi ngày"
+                    pill="Kiếm xu"
+                    onClick={() => navigate("/tasks")}
+                  />
+                  <ActionRow
+                    icon={Ticket}
+                    iconCls="bg-violet-50 text-violet-500"
+                    title="Nhập Gift Code"
+                    sub="Có mã quà tặng? Nhận xu ngay"
+                    pill="Nhập mã"
+                    onClick={() => setShowGift(true)}
+                  />
+                  <ActionRow
+                    icon={ArrowLeftRight}
+                    iconCls="bg-amber-50 text-amber-500"
+                    title="Đổi sao thành xu"
+                    sub="Dùng sao thưởng từ Shop kiếm tiền"
+                    pill="Đổi sao"
+                    onClick={() => navigate("/shop-earn")}
+                  />
+                </div>
+
+                <button
+                  onClick={() => navigate("/tasks")}
+                  className="mt-4 flex w-full items-center justify-center gap-1.5 text-sm font-bold text-[#0F9488]"
+                >
+                  Tất cả nhiệm vụ <TrendingUp size={16} />
+                </button>
+              </div>
+            </section>
+
+            {/* Dải hoạt động kiểu pixel + linh vật */}
+            <ActivityStrip days={days} />
 
             {/* Lịch sử hoạt động */}
-            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-bold text-[#111827]">Hoạt động</h2>
+            <section ref={historyRef} className="scroll-mt-20 rounded-3xl border border-[#E5E7EB] bg-white p-4">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-base font-bold text-[#111827]">Biến động coin</h2>
                 {transactions.length > 5 && (
                   <button
                     onClick={() => setShowAll(!showAll)}
-                    className="text-xs font-semibold text-[#3478F6] hover:underline"
+                    className="text-xs font-semibold text-[#0F9488] hover:underline"
                   >
                     {showAll ? "Thu gọn" : "Xem tất cả"}
                   </button>
@@ -404,12 +701,12 @@ export default function Wallet() {
                   })
                 )}
               </div>
-            </div>
+            </section>
 
             {/* Thống kê trả nợ */}
             {refundTransactions.length > 0 && (
               <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                <div className="flex items-center gap-2 mb-3">
+                <div className="mb-3 flex items-center gap-2">
                   <CheckCircle2 size={16} className="text-emerald-500" />
                   <h2 className="text-sm font-bold text-[#111827]">Đã trả nợ thành công</h2>
                   <span className="ml-auto text-xs text-[#9CA3AF]">{refundTransactions.length} đơn</span>
@@ -439,5 +736,4 @@ export default function Wallet() {
       <BottomNav />
     </div>
   );
-                    }
-                      
+}
