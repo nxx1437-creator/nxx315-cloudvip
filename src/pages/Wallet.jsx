@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
-  Coins, Gift, TrendingUp, ArrowUpRight, CheckSquare, Sparkles, Star,
-  ArrowLeftRight, CheckCircle2, AlertTriangle, Ticket, ChevronRight, ShieldCheck,
+  Coins, TrendingUp, ArrowUpRight, CheckSquare, Sparkles, Gift,
+  ArrowLeftRight, CheckCircle2, AlertTriangle, Ticket, ChevronRight,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import useSession from "../hooks/useSession.js";
@@ -14,6 +14,27 @@ import GiftCodeSheet from "../components/GiftCodeSheet.jsx";
 const formatCoins = (v) => Number(v || 0).toLocaleString("vi-VN");
 const formatVND = (v) => Number(v || 0).toLocaleString("vi-VN") + "đ";
 const dayKey = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+
+// Bảng màu phẳng kiểu GitHub
+const PX = {
+  blue: "#1A6FE8",
+  green: "#16C04A",
+  dgreen: "#0E7A2F",
+  btn: "#1F883D",
+  sky: "#7CCBFF",
+  purple: "#C79BFF",
+  pink: "#FF84CF",
+  orange: "#E8820C",
+  gray: "#E5E9EC",
+};
+const LINE_COLORS = [PX.blue, PX.green, PX.sky, PX.purple, PX.pink, PX.dgreen];
+const LEVEL_COLORS = [PX.gray, PX.sky, PX.green, PX.dgreen, PX.purple];
+
+const GRID_BG = {
+  backgroundImage:
+    "linear-gradient(#EDF0EE 1px, transparent 1px), linear-gradient(90deg, #EDF0EE 1px, transparent 1px)",
+  backgroundSize: "16px 16px",
+};
 
 // Linh vật: upload file mascot.png vào bucket game_logos (Supabase Storage)
 const MASCOT_URL = supabase.storage.from("game_logos").getPublicUrl("mascot.png").data.publicUrl;
@@ -33,7 +54,44 @@ function Mascot({ className = "", style }) {
   );
 }
 
-function CoinGauge({ pct, children }) {
+function Px({ color, size = 12, style, delay = 0 }) {
+  return (
+    <span
+      className="wallet-blink absolute block"
+      style={{ width: size, height: size, background: color, animationDelay: `${delay}s`, ...style }}
+    />
+  );
+}
+
+// Đường kẻ nhiều màu + linh vật ló đầu lên trên (kiểu GitHub)
+function PixelLine({ peek = true }) {
+  return (
+    <div className="relative mt-5">
+      {peek && (
+        <div className="pointer-events-none absolute bottom-[6px] left-1/2 h-[84px] w-[230px] -translate-x-1/2">
+          {/* cụm ô pixel bên trái */}
+          <Px color={PX.purple} style={{ left: 22, top: 10 }} />
+          <Px color={PX.orange} style={{ left: 36, top: 24 }} delay={0.3} />
+          <Px color={PX.dgreen} style={{ left: 22, top: 38 }} delay={0.6} />
+          {/* cụm ô pixel bên phải */}
+          <Px color={PX.purple} style={{ right: 38, top: 24 }} delay={0.2} />
+          <Px color={PX.pink} style={{ right: 22, top: 6 }} delay={0.5} />
+          <Px color={PX.blue} style={{ right: 24, top: 40 }} delay={0.8} />
+          <div className="wallet-peek absolute bottom-0 left-1/2 h-[60px] w-[86px] -translate-x-1/2 overflow-hidden">
+            <Mascot className="absolute left-0 top-0 w-[86px] max-w-none" />
+          </div>
+        </div>
+      )}
+      <div className="flex h-[6px] overflow-hidden rounded-b-2xl">
+        {LINE_COLORS.map((c, i) => (
+          <span key={i} className="flex-1" style={{ background: c }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CoinGauge({ pct, coinText, level }) {
   const R = 100;
   const C = 2 * Math.PI * R;
   const ARC = C * 0.75;
@@ -43,120 +101,181 @@ function CoinGauge({ pct, children }) {
     return () => clearTimeout(t);
   }, [pct]);
 
+  const len = coinText.length;
+  const fontSize = len <= 5 ? 46 : len <= 7 ? 36 : 28;
+
   return (
     <div className="relative mx-auto h-[250px] w-[250px]">
       <svg viewBox="0 0 260 260" className="h-full w-full">
-        <defs>
-          <linearGradient id="walletGaugeGrad" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stopColor="#3478F6" />
-            <stop offset="100%" stopColor="#14B8A6" />
-          </linearGradient>
-        </defs>
+        <circle cx="130" cy="130" r="88" fill="#fff" />
         <g transform="rotate(135 130 130)">
           <circle
             cx="130" cy="130" r={R} fill="none"
-            stroke="rgba(255,255,255,0.7)" strokeWidth="18" strokeLinecap="round"
+            stroke={PX.gray} strokeWidth="16" strokeLinecap="butt"
             strokeDasharray={`${ARC} ${C}`}
           />
           {p > 0 && (
             <circle
               cx="130" cy="130" r={R} fill="none"
-              stroke="url(#walletGaugeGrad)" strokeWidth="18" strokeLinecap="round"
+              stroke={PX.blue} strokeWidth="16" strokeLinecap="butt"
               strokeDasharray={`${Math.max((ARC * p) / 100, 0.01)} ${C}`}
               style={{ transition: "stroke-dasharray 1s ease-out" }}
             />
           )}
         </g>
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center pb-4">{children}</div>
+      <div className="absolute inset-0 flex flex-col items-center justify-center pb-3">
+        <Coins size={22} style={{ color: PX.orange }} />
+        <span
+          className="mt-1 font-extrabold leading-none tracking-tight text-[#1F2328]"
+          style={{ fontSize }}
+        >
+          {coinText}
+        </span>
+        <span className="mt-1.5 text-xs font-semibold text-[#57606A]">Coin khả dụng</span>
+        {level != null && (
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#DDF4FF] px-3 py-0.5 text-xs font-bold text-[#0969DA]">
+            <Sparkles size={12} /> Cấp {level}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
 
-const LEVEL_COLORS = ["#E2E8F0", "#A7F3D0", "#34D399", "#0EA5E9", "#C084FC"];
+// Thanh tiến độ dạng ô vuông
+function BlockBar({ pct }) {
+  const total = 20;
+  const filled = pct > 0 ? Math.max(1, Math.round((pct / 100) * total)) : 0;
+  return (
+    <div className="flex gap-[3px]">
+      {Array.from({ length: total }).map((_, i) => (
+        <span
+          key={i}
+          className="h-4 flex-1 rounded-[3px]"
+          style={{
+            background: i < filled ? (i % 5 === 4 ? PX.green : PX.dgreen) : PX.gray,
+            transition: "background 0.4s",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 function ActivityStrip({ days }) {
   const lastIdx = days.length - 1;
+  const total = days.reduce((s, d) => s + d.level, 0);
   return (
-    <div className="rounded-3xl border border-[#E5E7EB] bg-white p-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-sm font-bold text-[#111827]">Hành trình 14 ngày</h2>
-          <p className="mt-0.5 text-xs text-[#9CA3AF]">Mỗi cột là một ngày bạn nhận coin</p>
-        </div>
-        <div className="flex items-center gap-1 text-[10px] text-[#9CA3AF]">
-          Ít
-          {LEVEL_COLORS.map((c) => (
-            <span key={c} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />
-          ))}
-          Nhiều
-        </div>
+    <div className="overflow-hidden rounded-2xl border border-[#D0D7DE] bg-white">
+      <div className="flex h-[6px]">
+        {LINE_COLORS.map((c, i) => (
+          <span key={i} className="flex-1" style={{ background: c }} />
+        ))}
       </div>
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-[#1F2328]">Hành trình 14 ngày</h2>
+            <p className="mt-0.5 text-xs text-[#57606A]">Mỗi cột là một ngày bạn nhận coin</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1 pt-0.5 text-[10px] text-[#57606A]">
+            Ít
+            {LEVEL_COLORS.map((c) => (
+              <span key={c} className="h-2.5 w-2.5 rounded-[2px]" style={{ background: c }} />
+            ))}
+            Nhiều
+          </div>
+        </div>
 
-      <div className="relative mt-3 flex h-[150px] items-end gap-[3px] border-b border-[#EEF2F7]">
-        {days.map((d, i) => {
-          const squares = d.level + 1;
-          return (
-            <div key={d.key} className="relative flex flex-1 flex-col-reverse gap-[3px]">
-              {Array.from({ length: squares }).map((_, s) => (
-                <span
-                  key={s}
-                  className="block aspect-square w-full rounded-[4px]"
-                  style={{
-                    background: LEVEL_COLORS[d.level],
-                    opacity: 0.55 + (s / Math.max(squares, 1)) * 0.45,
-                  }}
-                />
-              ))}
-              {i === lastIdx && (
-                <Mascot className="wallet-hop pointer-events-none absolute bottom-full right-[-6px] mb-0.5 w-[54px] max-w-none object-contain drop-shadow" />
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-1.5 flex justify-between text-[10px] text-[#9CA3AF]">
-        <span>{days[0]?.label}</span>
-        <span>Hôm nay</span>
+        <div
+          className="relative mt-3 flex items-end border-b border-[#D0D7DE] pt-[66px]"
+          style={GRID_BG}
+        >
+          {days.map((d, i) => {
+            const squares = d.level + 1;
+            return (
+              <div key={d.key} className="relative flex flex-1 flex-col-reverse">
+                {Array.from({ length: squares }).map((_, s) => {
+                  const isTop = s === squares - 1;
+                  return (
+                    <span
+                      key={s}
+                      className="block aspect-square w-full"
+                      style={{
+                        background: isTop ? LEVEL_COLORS[d.level] : PX.gray,
+                        boxShadow: "inset 0 0 0 1px #fff",
+                      }}
+                    />
+                  );
+                })}
+                {i === lastIdx && (
+                  <Mascot className="wallet-hop pointer-events-none absolute bottom-full right-[-4px] w-[50px] max-w-none object-contain" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-1.5 flex justify-between text-[10px] text-[#57606A]">
+          <span>{days[0]?.label}</span>
+          <span>Hôm nay</span>
+        </div>
+        {total === 0 && (
+          <p className="mt-2 text-xs text-[#57606A]">
+            14 ngày qua bạn chưa nhận coin nào. Làm nhiệm vụ để lấp đầy các cột nhé!
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
-function Tile({ title, value, chip, chipCls, onClick }) {
+function Tile({ title, value, unit, chip, chipBg, chipText, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="rounded-2xl border border-[#E5E7EB] bg-white p-3.5 text-left transition active:scale-[0.98]"
+      className="rounded-xl border border-[#D0D7DE] bg-white p-3.5 text-left transition active:scale-[0.98]"
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[13px] font-medium leading-tight text-[#4B5563]">{title}</span>
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E6F6F4] text-[#0F9488]">
+        <span className="text-[13px] font-medium leading-tight text-[#57606A]">{title}</span>
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#F6F8FA] text-[#57606A]">
           <ChevronRight size={13} />
         </span>
       </div>
-      <p className="mt-2 text-xl font-extrabold text-[#111827]">{value}</p>
-      <span className={`mt-2 inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${chipCls}`}>
+      <p className="mt-2 whitespace-nowrap text-xl font-extrabold text-[#1F2328]">
+        {value}
+        {unit && <span className="ml-1 text-xs font-semibold text-[#57606A]">{unit}</span>}
+      </p>
+      <span
+        className="mt-2 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+        style={{ background: chipBg, color: chipText }}
+      >
         {chip}
       </span>
     </button>
   );
 }
 
-function ActionRow({ icon: Icon, iconCls, title, sub, pill, onClick }) {
+function ActionRow({ icon: Icon, iconBg, iconColor, title, sub, pill, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-3.5 text-left transition active:scale-[0.99]"
+      className="flex w-full items-center gap-3 rounded-xl border border-[#D0D7DE] bg-white p-3 text-left transition active:scale-[0.99]"
     >
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconCls}`}>
+      <span
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
+        style={{ background: iconBg, color: iconColor }}
+      >
         <Icon size={20} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-[#111827]">{title}</span>
-        <span className="block truncate text-xs text-[#6B7280]">{sub}</span>
+        <span className="block text-sm font-bold text-[#1F2328]">{title}</span>
+        <span className="block text-xs leading-snug text-[#57606A]">{sub}</span>
       </span>
-      <span className="shrink-0 rounded-xl border border-[#14B8A6] bg-white px-3 py-1.5 text-xs font-bold text-[#0F9488]">
+      <span
+        className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold text-white"
+        style={{ background: PX.btn }}
+      >
         {pill}
       </span>
     </button>
@@ -166,17 +285,17 @@ function ActionRow({ icon: Icon, iconCls, title, sub, pill, onClick }) {
 function WalletSkeleton() {
   return (
     <>
-      <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6">
+      <div className="rounded-2xl border border-[#D0D7DE] bg-white p-6">
         <div className="mx-auto h-4 w-32 rounded skeleton-shimmer" />
         <div className="mx-auto mt-4 h-44 w-44 rounded-full skeleton-shimmer" />
         <div className="mx-auto mt-3 h-3 w-56 rounded skeleton-shimmer" />
         <div className="mt-5 flex gap-3">
-          <div className="h-12 flex-1 rounded-2xl skeleton-shimmer" />
-          <div className="h-12 flex-1 rounded-2xl skeleton-shimmer" />
+          <div className="h-12 flex-1 rounded-xl skeleton-shimmer" />
+          <div className="h-12 flex-1 rounded-xl skeleton-shimmer" />
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
+      <div className="rounded-2xl border border-[#D0D7DE] bg-white p-4">
         <div className="mb-4 flex items-center justify-between">
           <div className="h-4 w-24 rounded skeleton-shimmer" />
           <div className="h-3 w-16 rounded skeleton-shimmer" />
@@ -294,7 +413,7 @@ export default function Wallet() {
           amount: t.coins_earned || 0,
           date: t.completed_at,
           icon: CheckSquare,
-          iconCls: "bg-[#EAF2FE] text-[#3478F6]",
+          iconCls: "bg-[#DDF4FF] text-[#0969DA]",
         }));
 
         const milestoneTx = (milestonesRes.data || []).map((m) => ({
@@ -304,7 +423,7 @@ export default function Wallet() {
           amount: m.reward,
           date: m.claimed_at,
           icon: Sparkles,
-          iconCls: "bg-[#FFF4DB] text-[#B87700]",
+          iconCls: "bg-[#FFF8C5] text-[#9A6700]",
         }));
 
         const orderTx = (ordersRes.data || []).map((o) => ({
@@ -314,7 +433,7 @@ export default function Wallet() {
           amount: -(o.coins_charged || 0),
           date: o.created_at,
           icon: Gift,
-          iconCls: "bg-rose-50 text-rose-500",
+          iconCls: "bg-[#FFEBE9] text-[#CF222E]",
         }));
 
         const gameLabel = (t) => (t === "wheel" ? "Vòng quay may mắn" : t === "scratch" ? "Cào thẻ trúng thưởng" : "Xúc xắc may mắn");
@@ -326,7 +445,7 @@ export default function Wallet() {
           amount: g.reward || 0,
           date: g.played_at,
           icon: Gift,
-          iconCls: "bg-emerald-50 text-emerald-600",
+          iconCls: "bg-[#DAFBE1] text-[#1A7F37]",
         }));
 
         const historyTx = (historyRes.data || []).map((h) => ({
@@ -341,8 +460,8 @@ export default function Wallet() {
           date: h.created_at,
           icon: h.type === "convert_star_to_coin" ? ArrowLeftRight : CheckCircle2,
           iconCls: h.type === "convert_star_to_coin"
-            ? "bg-blue-50 text-blue-500"
-            : "bg-emerald-50 text-emerald-500",
+            ? "bg-[#DDF4FF] text-[#0969DA]"
+            : "bg-[#DAFBE1] text-[#1A7F37]",
           isRefund: h.type === "pay_refund",
         }));
 
@@ -353,7 +472,7 @@ export default function Wallet() {
           amount: -(r.refund_paid_amount || r.star_points_awarded || 0),
           date: r.refund_paid_at,
           icon: CheckCircle2,
-          iconCls: "bg-emerald-50 text-emerald-500",
+          iconCls: "bg-[#DAFBE1] text-[#1A7F37]",
           isRefund: true,
         }));
 
@@ -364,7 +483,7 @@ export default function Wallet() {
           amount: g.coins || 0,
           date: g.created_at,
           icon: Ticket,
-          iconCls: "bg-violet-50 text-violet-500",
+          iconCls: "bg-[#FBEFFF] text-[#8250DF]",
         }));
 
         const merged = [...taskTx, ...milestoneTx, ...orderTx, ...gameTx, ...historyTx, ...refundTx, ...giftTx]
@@ -390,9 +509,12 @@ export default function Wallet() {
 
   const coins = profile?.coins || 0;
   const starPoints = Number(profile?.star_points || 0);
-  const nextMilestone = (Math.floor(coins / 1000) + 1) * 1000;
+
+  // Mốc kế tiếp co giãn theo số coin (1.000 / 10.000 / 100.000 ...)
+  const step = coins < 10000 ? 1000 : Math.pow(10, String(Math.floor(coins)).length - 1);
+  const nextMilestone = (Math.floor(coins / step) + 1) * step;
   const remaining = nextMilestone - coins;
-  const ringPct = Math.round(((coins % 1000) / 1000) * 100);
+  const ringPct = Math.round(((coins % step) / step) * 100);
 
   // Số liệu tổng quan (tính từ các giao dịch đã tải, không tính khoản trả nợ bằng đ)
   const stats = useMemo(() => {
@@ -425,13 +547,13 @@ export default function Wallet() {
 
   const taskChip =
     stats.tasksToday === 0
-      ? { text: "Chưa làm", cls: "border-orange-400 text-orange-500" }
+      ? { text: "Chưa làm", bg: "#FFF1E5", color: "#BC4C00" }
       : stats.tasksToday < 5
-      ? { text: "Khá", cls: "border-sky-400 text-sky-600" }
-      : { text: "Tốt", cls: "border-emerald-400 text-emerald-600" };
+      ? { text: "Khá", bg: "#DDF4FF", color: "#0969DA" }
+      : { text: "Tốt", bg: "#DAFBE1", color: "#1A7F37" };
 
   const mascotSay =
-    remaining <= 100
+    remaining <= step * 0.1
       ? `Sắp tới mốc rồi, chỉ còn ${formatCoins(remaining)} Coin nữa thôi!`
       : stats.tasksToday === 0
       ? "Hôm nay bạn chưa làm nhiệm vụ nào, thử một cái nhé!"
@@ -441,7 +563,7 @@ export default function Wallet() {
   const level = profile?.level;
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB] pb-24 text-[#111827]">
+    <div className="min-h-screen bg-[#F6F8FA] pb-24 text-[#1F2328]">
       <style>{`
         @keyframes shimmer {
           0% { background-position: 200% 0; }
@@ -457,24 +579,29 @@ export default function Wallet() {
           to { opacity: 1; transform: translateY(0); }
         }
         .fade-in { animation: fadeIn 0.5s ease-out; }
-        @keyframes walletFloat {
-          0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-          50% { transform: translateY(-7px) rotate(1.5deg); }
-        }
-        .wallet-float { animation: walletFloat 3.4s ease-in-out infinite; }
         @keyframes walletHop {
           0%, 100% { transform: translateY(0); }
           50% { transform: translateY(-5px); }
         }
         .wallet-hop { animation: walletHop 1.1s ease-in-out infinite; }
+        @keyframes walletPeek {
+          0%, 100% { transform: translate(-50%, 0); }
+          50% { transform: translate(-50%, 5px); }
+        }
+        .wallet-peek { animation: walletPeek 2.6s ease-in-out infinite; }
+        @keyframes walletBlink {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.35; }
+        }
+        .wallet-blink { animation: walletBlink 2.2s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .wallet-float, .wallet-hop { animation: none; }
+          .wallet-hop, .wallet-peek, .wallet-blink { animation: none; }
         }
       `}</style>
 
       <TopHeader />
 
-      <main className="mx-auto max-w-md space-y-4 px-4 py-5 md:max-w-2xl">
+      <main className="mx-auto max-w-md space-y-5 px-4 py-5 md:max-w-2xl">
         {showSkeleton && loading && <WalletSkeleton />}
 
         {!loading && error && (
@@ -492,167 +619,147 @@ export default function Wallet() {
         )}
 
         {!loading && !error && (
-          <div className="fade-in space-y-4">
-            {/* HERO: đồng hồ coin + linh vật */}
+          <div className="fade-in space-y-5">
+            {/* HERO: vòng coin + đường kẻ nhiều màu + linh vật ló đầu */}
             <section
-              className="relative overflow-hidden rounded-3xl border border-white/70 pb-5 shadow-sm"
-              style={{ background: "linear-gradient(165deg,#BFE3FF 0%,#C9F2F0 55%,#E9F8F3 100%)" }}
+              className="relative rounded-2xl border border-[#D0D7DE] bg-white pt-5"
+              style={{ ...GRID_BG, boxShadow: `-6px 6px 0 0 ${PX.btn}` }}
             >
-              <div className="flex items-start justify-between gap-2 px-5 pt-5">
-                <div className="relative mt-3 max-w-[58%] rounded-2xl rounded-tr-sm bg-white/90 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-[#334155] shadow-sm">
-                  {mascotSay}
-                </div>
-                <Mascot className="wallet-float h-28 w-28 shrink-0 object-contain drop-shadow-lg" />
-              </div>
+              <CoinGauge pct={ringPct} coinText={formatCoins(coins)} level={level} />
 
-              <div className="-mt-5">
-                <CoinGauge pct={ringPct}>
-                  <Coins size={24} className="text-[#F2A900]" />
-                  <span className="mt-1 text-5xl font-extrabold tracking-tight text-[#111827]">
-                    {formatCoins(coins)}
-                  </span>
-                  <span className="text-xs font-medium text-[#64748B]">Coin khả dụng</span>
-                  {level != null && (
-                    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-[#0F766E] shadow-sm">
-                      <Sparkles size={12} /> Cấp {level}
-                    </span>
-                  )}
-                </CoinGauge>
-              </div>
-
-              <p className="-mt-3 text-center text-sm font-medium text-[#334155]">
+              <p className="-mt-1 px-5 text-center text-sm font-semibold text-[#1F2328]">
                 Còn {formatCoins(remaining)} Coin nữa tới mốc {formatCoins(nextMilestone)}
               </p>
 
               <div className="mt-4 flex gap-3 px-5">
                 <button
                   onClick={() => navigate("/store")}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-bold text-[#111827] shadow-sm transition active:scale-[0.98]"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white transition active:scale-[0.98]"
+                  style={{ background: PX.btn }}
                 >
                   Đổi quà <ArrowUpRight size={16} />
                 </button>
                 <button
                   onClick={() => historyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className="flex flex-1 items-center justify-center rounded-2xl border border-[#14B8A6] bg-white/40 py-3 text-sm font-bold text-[#0F766E] transition active:scale-[0.98]"
+                  className="flex flex-1 items-center justify-center rounded-xl border border-[#D0D7DE] bg-[#F6F8FA] py-3 text-sm font-bold text-[#1F2328] transition active:scale-[0.98]"
                 >
                   Xem biến động
                 </button>
               </div>
 
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[#475569]">
-                <ShieldCheck size={14} /> Dựa trên hoạt động của bạn trên NXX315
-              </p>
+              <p className="mt-3 px-5 text-center text-xs font-medium text-[#57606A]">{mascotSay}</p>
+
+              <PixelLine />
             </section>
 
             {/* Tổng quan ví */}
-            <section className="rounded-3xl border border-[#E5E7EB] bg-white p-4">
-              <h2 className="mb-3 text-base font-bold text-[#111827]">Tổng quan ví</h2>
+            <section className="rounded-2xl border border-[#D0D7DE] bg-white p-4">
+              <h2 className="mb-3 text-base font-bold text-[#1F2328]">Tổng quan ví</h2>
               <div className="grid grid-cols-2 gap-3">
                 <Tile
                   title="Sao thưởng"
-                  value={`${formatCoins(starPoints)} sao`}
+                  value={formatCoins(starPoints)}
+                  unit="sao"
                   chip="Đổi sang xu"
-                  chipCls="border-amber-400 text-amber-600"
+                  chipBg="#FFF8C5"
+                  chipText="#9A6700"
                   onClick={() => navigate("/shop-earn")}
                 />
                 <Tile
                   title="Nhiệm vụ hôm nay"
-                  value={`${stats.tasksToday} nhiệm vụ`}
+                  value={stats.tasksToday}
+                  unit="nhiệm vụ"
                   chip={taskChip.text}
-                  chipCls={taskChip.cls}
+                  chipBg={taskChip.bg}
+                  chipText={taskChip.color}
                   onClick={() => navigate("/tasks")}
                 />
                 <Tile
                   title="Coin đã nhận"
                   value={formatCoins(stats.earned)}
                   chip="Gần đây"
-                  chipCls="border-emerald-400 text-emerald-600"
+                  chipBg="#DAFBE1"
+                  chipText="#1A7F37"
                   onClick={() => historyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
                 />
                 <Tile
                   title="Coin đã tiêu"
                   value={formatCoins(stats.spent)}
                   chip="Đổi quà"
-                  chipCls="border-rose-400 text-rose-500"
+                  chipBg="#FFEBE9"
+                  chipText="#CF222E"
                   onClick={() => navigate("/store")}
                 />
               </div>
             </section>
 
-            {/* Nâng cấp lên mốc kế tiếp */}
-            <section className="rounded-3xl bg-[#DCEBFF] p-4">
+            {/* Tiến tới mốc */}
+            <section className="rounded-2xl border border-[#D0D7DE] bg-white p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-extrabold text-[#111827]">Tiến tới mốc</h2>
-                <span className="inline-flex items-center gap-1 rounded-full border border-white bg-white/70 px-3 py-1 text-xs font-bold text-[#1D4ED8]">
-                  <Coins size={13} className="text-[#F2A900]" /> {formatCoins(nextMilestone)} Coin
+                <h2 className="text-base font-bold text-[#1F2328]">Tiến tới mốc</h2>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF8C5] px-3 py-1 text-xs font-bold text-[#9A6700]">
+                  <Coins size={13} /> {formatCoins(nextMilestone)} Coin
                 </span>
               </div>
-              <p className="mt-1 text-sm text-[#475569]">Làm nhiệm vụ để mở thêm nhiều quyền lợi hơn</p>
 
-              <div className="mt-3 rounded-2xl bg-white p-4">
-                <div className="h-3 w-full overflow-hidden rounded-full bg-[#E8EDF3]">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.max(ringPct, 3)}%`,
-                      background: "linear-gradient(90deg,#3478F6,#14B8A6)",
-                      transition: "width 1s ease-out",
-                    }}
-                  />
+              <div className="mt-3">
+                <BlockBar pct={ringPct} />
+                <div className="mt-2 flex justify-between text-sm text-[#57606A]">
+                  <span>Bạn đang có <b className="text-[#1F2328]">{formatCoins(coins)}</b></span>
+                  <span>còn lại <b className="text-[#1F2328]">{formatCoins(remaining)}</b></span>
                 </div>
-                <div className="mt-2 flex justify-between text-sm text-[#6B7280]">
-                  <span>Bạn đang có <b className="text-[#111827]">{formatCoins(coins)}</b> Coin</span>
-                  <span>còn lại <b className="text-[#111827]">{formatCoins(remaining)}</b></span>
-                </div>
-
-                <p className="mb-3 mt-5 text-sm text-[#4B5563]">Làm nhiệm vụ để tăng coin ngay</p>
-                <div className="space-y-3">
-                  <ActionRow
-                    icon={CheckSquare}
-                    iconCls="bg-[#EAF2FE] text-[#3478F6]"
-                    title="Làm nhiệm vụ"
-                    sub="Vượt link, nhận coin mỗi ngày"
-                    pill="Kiếm xu"
-                    onClick={() => navigate("/tasks")}
-                  />
-                  <ActionRow
-                    icon={Ticket}
-                    iconCls="bg-violet-50 text-violet-500"
-                    title="Nhập Gift Code"
-                    sub="Có mã quà tặng? Nhận xu ngay"
-                    pill="Nhập mã"
-                    onClick={() => setShowGift(true)}
-                  />
-                  <ActionRow
-                    icon={ArrowLeftRight}
-                    iconCls="bg-amber-50 text-amber-500"
-                    title="Đổi sao thành xu"
-                    sub="Dùng sao thưởng từ Shop kiếm tiền"
-                    pill="Đổi sao"
-                    onClick={() => navigate("/shop-earn")}
-                  />
-                </div>
-
-                <button
-                  onClick={() => navigate("/tasks")}
-                  className="mt-4 flex w-full items-center justify-center gap-1.5 text-sm font-bold text-[#0F9488]"
-                >
-                  Tất cả nhiệm vụ <TrendingUp size={16} />
-                </button>
               </div>
+
+              <p className="mb-3 mt-5 text-sm font-semibold text-[#1F2328]">Làm nhiệm vụ để tăng coin ngay</p>
+              <div className="space-y-3">
+                <ActionRow
+                  icon={CheckSquare}
+                  iconBg="#DDF4FF"
+                  iconColor="#0969DA"
+                  title="Làm nhiệm vụ"
+                  sub="Vượt link, nhận coin mỗi ngày"
+                  pill="Kiếm xu"
+                  onClick={() => navigate("/tasks")}
+                />
+                <ActionRow
+                  icon={Ticket}
+                  iconBg="#FBEFFF"
+                  iconColor="#8250DF"
+                  title="Nhập Gift Code"
+                  sub="Có mã quà tặng? Nhận xu ngay"
+                  pill="Nhập mã"
+                  onClick={() => setShowGift(true)}
+                />
+                <ActionRow
+                  icon={ArrowLeftRight}
+                  iconBg="#FFF8C5"
+                  iconColor="#9A6700"
+                  title="Đổi sao thành xu"
+                  sub="Dùng sao thưởng từ Shop kiếm tiền"
+                  pill="Đổi sao"
+                  onClick={() => navigate("/shop-earn")}
+                />
+              </div>
+
+              <button
+                onClick={() => navigate("/tasks")}
+                className="mt-4 flex w-full items-center justify-center gap-1.5 text-sm font-bold text-[#0969DA]"
+              >
+                Tất cả nhiệm vụ <TrendingUp size={16} />
+              </button>
             </section>
 
             {/* Dải hoạt động kiểu pixel + linh vật */}
             <ActivityStrip days={days} />
 
             {/* Lịch sử hoạt động */}
-            <section ref={historyRef} className="scroll-mt-20 rounded-3xl border border-[#E5E7EB] bg-white p-4">
+            <section ref={historyRef} className="scroll-mt-20 rounded-2xl border border-[#D0D7DE] bg-white p-4">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-base font-bold text-[#111827]">Biến động coin</h2>
+                <h2 className="text-base font-bold text-[#1F2328]">Biến động coin</h2>
                 {transactions.length > 5 && (
                   <button
                     onClick={() => setShowAll(!showAll)}
-                    className="text-xs font-semibold text-[#0F9488] hover:underline"
+                    className="text-xs font-semibold text-[#0969DA] hover:underline"
                   >
                     {showAll ? "Thu gọn" : "Xem tất cả"}
                   </button>
@@ -661,25 +768,25 @@ export default function Wallet() {
 
               <div className="space-y-3">
                 {displayTransactions.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-[#9CA3AF]">Chưa có giao dịch nào.</p>
+                  <p className="py-8 text-center text-sm text-[#57606A]">Chưa có giao dịch nào.</p>
                 ) : (
                   displayTransactions.map((tx) => {
                     const Icon = tx.icon || ArrowUpRight;
-                    const iconCls = tx.iconCls || "bg-rose-50 text-rose-500";
+                    const iconCls = tx.iconCls || "bg-[#FFEBE9] text-[#CF222E]";
                     const isRefund = tx.isRefund || false;
 
                     return (
-                      <div key={tx.id} className="flex items-center justify-between border-b border-[#F3F4F6] pb-3 last:border-0 last:pb-0">
+                      <div key={tx.id} className="flex items-center justify-between border-b border-[#EAEEF2] pb-3 last:border-0 last:pb-0">
                         <div className="flex items-center gap-3">
-                          <span className={`flex h-10 w-10 items-center justify-center rounded-full ${iconCls}`}>
+                          <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${iconCls}`}>
                             <Icon size={17} />
                           </span>
                           <div>
-                            <p className="text-sm font-semibold text-[#111827]">{tx.title}</p>
-                            <p className="text-xs text-[#9CA3AF]">
+                            <p className="text-sm font-semibold text-[#1F2328]">{tx.title}</p>
+                            <p className="text-xs text-[#57606A]">
                               {tx.date ? new Date(tx.date).toLocaleString("vi-VN") : ""}
                               {isRefund && (
-                                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[8px] font-bold text-emerald-600">
+                                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-[#DAFBE1] px-1.5 py-0.5 text-[8px] font-bold text-[#1A7F37]">
                                   <CheckCircle2 size={8} /> Đã trả nợ
                                 </span>
                               )}
@@ -687,9 +794,9 @@ export default function Wallet() {
                           </div>
                         </div>
                         <span className={`text-sm font-bold ${
-                          tx.amount > 0 ? "text-emerald-600" :
-                          tx.amount < 0 ? "text-rose-500" :
-                          "text-[#9CA3AF]"
+                          tx.amount > 0 ? "text-[#1A7F37]" :
+                          tx.amount < 0 ? "text-[#CF222E]" :
+                          "text-[#57606A]"
                         }`}>
                           {tx.amount > 0 ? "+" : ""}{tx.amount.toLocaleString("vi-VN")}
                           {tx.type === "convert_star" ? " Xu" :
@@ -705,22 +812,22 @@ export default function Wallet() {
 
             {/* Thống kê trả nợ */}
             {refundTransactions.length > 0 && (
-              <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
+              <div className="rounded-2xl border border-[#D0D7DE] bg-white p-4">
                 <div className="mb-3 flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-emerald-500" />
-                  <h2 className="text-sm font-bold text-[#111827]">Đã trả nợ thành công</h2>
-                  <span className="ml-auto text-xs text-[#9CA3AF]">{refundTransactions.length} đơn</span>
+                  <CheckCircle2 size={16} className="text-[#1A7F37]" />
+                  <h2 className="text-sm font-bold text-[#1F2328]">Đã trả nợ thành công</h2>
+                  <span className="ml-auto text-xs text-[#57606A]">{refundTransactions.length} đơn</span>
                 </div>
                 <div className="space-y-2">
                   {refundTransactions.slice(0, 3).map((r) => (
-                    <div key={r.id} className="flex items-center justify-between rounded-xl bg-emerald-50 p-2.5">
+                    <div key={r.id} className="flex items-center justify-between rounded-xl bg-[#DAFBE1] p-2.5">
                       <div>
-                        <p className="text-[10px] font-semibold text-[#111827]">{r.title}</p>
-                        <p className="text-[8px] text-[#9CA3AF]">
+                        <p className="text-[10px] font-semibold text-[#1F2328]">{r.title}</p>
+                        <p className="text-[8px] text-[#57606A]">
                           {r.date ? new Date(r.date).toLocaleString("vi-VN") : ""}
                         </p>
                       </div>
-                      <span className="text-[10px] font-bold text-emerald-600">
+                      <span className="text-[10px] font-bold text-[#1A7F37]">
                         {formatVND(Math.abs(r.amount))}
                       </span>
                     </div>
