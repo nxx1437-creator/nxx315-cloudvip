@@ -41,13 +41,17 @@ export const MENU_GROUPS = [
   },
 ];
 
+// Thanh bên kiểu GitHub: mục đang chọn nền xám nhạt + vạch cam bên trái,
+// các nhóm cách nhau bằng đường kẻ mảnh, số đếm dạng "Counter"
 export function NavList({ activeTab, onSelect, badges = {} }) {
   return (
-    <div className="space-y-5">
-      {MENU_GROUPS.map((group) => (
-        <div key={group.id}>
-          {group.label && <p className="px-4 pb-2 text-[12px] font-medium text-[#898989]">{group.label}</p>}
-          <div className="space-y-1">
+    <div>
+      {MENU_GROUPS.map((group, gi) => (
+        <div key={group.id} className={gi > 0 ? "mt-2 border-t border-[#d1d9e0] pt-2" : ""}>
+          {group.label && (
+            <p className="px-3 pb-1 pt-1 text-[12px] font-semibold text-[#59636e]">{group.label}</p>
+          )}
+          <div className="space-y-0.5">
             {group.items.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -56,18 +60,19 @@ export function NavList({ activeTab, onSelect, badges = {} }) {
                 <button
                   key={item.id}
                   onClick={() => onSelect(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-[14px] font-medium transition ${
-                    active ? "bg-[#101010] text-white" : "text-[#242424] hover:bg-[#f4f4f4]"
+                  className={`relative flex w-full items-center gap-2 rounded-md px-3 py-[7px] text-left text-[14px] transition ${
+                    active
+                      ? "bg-[#818b9826] font-semibold text-[#1f2328]"
+                      : "font-normal text-[#1f2328] hover:bg-[#818b981a]"
                   }`}
                 >
-                  <Icon size={17} strokeWidth={1.8} className={active ? "text-white" : "text-[#6b7280]"} />
+                  {active && (
+                    <span className="absolute -left-1 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-[#fd8c73]" />
+                  )}
+                  <Icon size={16} strokeWidth={1.8} className="text-[#59636e]" />
                   <span className="flex-1">{item.label}</span>
                   {n > 0 && (
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        active ? "bg-white text-[#101010]" : "bg-[#101010] text-white"
-                      }`}
-                    >
+                    <span className="min-w-[20px] rounded-full bg-[#818b981f] px-1.5 py-px text-center text-[12px] font-medium leading-[18px] text-[#1f2328]">
                       {n}
                     </span>
                   )}

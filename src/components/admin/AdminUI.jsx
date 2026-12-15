@@ -30,43 +30,44 @@ export function useAdminList(build) {
   return { data, setData, loading, error, reload };
 }
 
-// ===== Phong cách Cal.com: thẻ trắng bo 12px, đổ bóng nhẹ, không viền =====
-const SHADOW = "shadow-[0_1px_5px_-4px_rgba(36,36,36,0.7),0_4px_8px_rgba(36,36,36,0.05)]";
+// ===== Phong cách GitHub (Primer): khung viền xám mảnh, bo 6px, không đổ bóng =====
+const BORDER = "border border-[#d1d9e0]";
 
 export function Card({ className = "", children, ...rest }) {
   return (
-    <div className={`rounded-xl bg-white ${SHADOW} ${className}`} {...rest}>
+    <div className={`rounded-md bg-white ${BORDER} ${className}`} {...rest}>
       {children}
     </div>
   );
 }
 
-// Nút hình viên thuốc: primary (đen) hoặc ghost (viền xám)
+// Nút kiểu GitHub: primary (xanh lá) hoặc ghost (xám nhạt, viền)
 export function Btn({ variant = "primary", className = "", ...props }) {
   const base =
-    "inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-[14px] font-medium transition active:scale-[0.98] disabled:opacity-50";
+    "inline-flex items-center justify-center gap-1.5 rounded-md px-4 py-[5px] text-[14px] font-medium leading-5 transition disabled:cursor-not-allowed disabled:opacity-60";
   const styles =
     variant === "primary"
-      ? "bg-[#101010] text-white hover:bg-[#242424]"
-      : "border border-[#e5e7eb] bg-white text-[#242424] hover:bg-[#f4f4f4]";
+      ? "border border-[#1f232626] bg-[#1f883d] text-white shadow-[0_1px_0_rgba(31,35,40,0.1)] hover:bg-[#1a7f37]"
+      : "border border-[#d1d9e0] bg-[#f6f8fa] text-[#25292e] shadow-[0_1px_0_rgba(31,35,40,0.04)] hover:bg-[#eff2f5]";
   return <button className={`${base} ${styles} ${className}`} {...props} />;
 }
 
+// Tiêu đề mục kiểu "Subhead" của GitHub: chữ 20px + gạch chân mảnh
 export function SectionHeader({ title, description, onRefresh, loading }) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex items-end justify-between gap-4 border-b border-[#d1d9e0] pb-3">
       <div className="min-w-0">
-        <h2 className="text-[24px] font-semibold leading-[1.3] tracking-[0.01em] text-[#242424]">{title}</h2>
-        {description && <p className="mt-0.5 text-[14px] text-[#6b7280]">{description}</p>}
+        <h2 className="text-[20px] font-semibold leading-[1.25] text-[#1f2328]">{title}</h2>
+        {description && <p className="mt-1 text-[14px] text-[#59636e]">{description}</p>}
       </div>
       {onRefresh && (
         <button
           onClick={onRefresh}
           disabled={loading}
           aria-label="Làm mới"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#242424] disabled:opacity-50 ${SHADOW}`}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#d1d9e0] bg-[#f6f8fa] text-[#59636e] hover:bg-[#eff2f5] disabled:opacity-60"
         >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
         </button>
       )}
     </div>
@@ -75,19 +76,19 @@ export function SectionHeader({ title, description, onRefresh, loading }) {
 
 export function SearchBox({ value, onChange, placeholder }) {
   return (
-    <div className={`relative rounded-full bg-white ${SHADOW}`}>
-      <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#898989]" />
+    <div className="relative">
+      <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#59636e]" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-full bg-transparent py-3 pl-11 pr-4 text-[14px] text-[#242424] outline-none placeholder:text-[#898989]"
+        className="w-full rounded-md border border-[#d1d9e0] bg-white py-[7px] pl-9 pr-3 text-[14px] text-[#1f2328] shadow-[inset_0_1px_0_rgba(208,215,222,0.2)] outline-none placeholder:text-[#59636e] focus:border-[#0969da] focus:shadow-[inset_0_0_0_1px_#0969da]"
       />
     </div>
   );
 }
 
-// Nhóm nút lọc dạng viên thuốc
+// Nhóm nút lọc (giống bộ lọc Open/Closed của GitHub)
 export function FilterPills({ options, value, onChange }) {
   return (
     <div className="flex gap-2 overflow-x-auto">
@@ -95,10 +96,10 @@ export function FilterPills({ options, value, onChange }) {
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
-          className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-medium transition ${
+          className={`shrink-0 rounded-md border px-3 py-[5px] text-[13px] font-medium transition ${
             value === o.id
-              ? "bg-[#101010] text-white"
-              : "border border-[#e5e7eb] bg-white text-[#242424] hover:bg-[#f4f4f4]"
+              ? "border-[#0969da] bg-[#ddf4ff] text-[#0969da]"
+              : "border-[#d1d9e0] bg-[#f6f8fa] text-[#25292e] hover:bg-[#eff2f5]"
           }`}
         >
           {o.label}
@@ -113,9 +114,9 @@ export function Loading() {
     <div className="space-y-3">
       {[1, 2, 3].map((i) => (
         <Card key={i} className="animate-pulse p-4">
-          <div className="h-4 w-1/2 rounded bg-[#e5e7eb]" />
-          <div className="mt-3 h-3 w-3/4 rounded bg-[#f4f4f4]" />
-          <div className="mt-2 h-3 w-1/3 rounded bg-[#f4f4f4]" />
+          <div className="h-4 w-1/2 rounded bg-[#eff2f5]" />
+          <div className="mt-3 h-3 w-3/4 rounded bg-[#f6f8fa]" />
+          <div className="mt-2 h-3 w-1/3 rounded bg-[#f6f8fa]" />
         </Card>
       ))}
     </div>
@@ -127,36 +128,37 @@ export function GridSkeleton({ count = 4, className = "" }) {
     <div className={className}>
       {Array.from({ length: count }, (_, i) => (
         <Card key={i} className="animate-pulse p-5">
-          <div className="mb-4 h-5 w-32 rounded bg-[#e5e7eb]" />
-          <div className="mb-2 h-4 w-full rounded bg-[#f4f4f4]" />
-          <div className="h-4 w-2/3 rounded bg-[#f4f4f4]" />
+          <div className="mb-4 h-5 w-32 rounded bg-[#eff2f5]" />
+          <div className="mb-2 h-4 w-full rounded bg-[#f6f8fa]" />
+          <div className="h-4 w-2/3 rounded bg-[#f6f8fa]" />
         </Card>
       ))}
     </div>
   );
 }
 
+// Màn hình trống kiểu "Blankslate" của GitHub
 export function EmptyState({ text }) {
   return (
     <Card className="px-6 py-12 text-center">
-      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#f4f4f4] text-[#898989]">
-        <Package size={22} />
+      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center text-[#59636e]">
+        <Package size={32} strokeWidth={1.5} />
       </div>
-      <p className="text-[14px] text-[#6b7280]">{text}</p>
+      <p className="text-[16px] font-semibold text-[#1f2328]">{text}</p>
     </Card>
   );
 }
 
 export function ErrorState({ message, onRetry }) {
   return (
-    <Card className="px-6 py-8 text-center">
-      <p className="text-[14px] text-[#242424]">{message || "Có lỗi xảy ra khi tải dữ liệu"}</p>
+    <div className="rounded-md border border-[#ff818266] bg-[#ffebe9] px-4 py-4 text-center">
+      <p className="text-[14px] text-[#d1242f]">{message || "Có lỗi xảy ra khi tải dữ liệu"}</p>
       {onRetry && (
-        <Btn onClick={onRetry} className="mt-3">
+        <Btn variant="ghost" onClick={onRetry} className="mt-3">
           Thử lại
         </Btn>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -167,15 +169,19 @@ const LABELS = {
 };
 const NEEDS_ACTION = ["pending", "paid", "processing", "needs_review"];
 const FINISHED = ["delivered", "completed", "approved", "answered"];
+const REJECTED = ["rejected", "failed"];
 
+// Nhãn trạng thái kiểu GitHub: vàng = chờ, xanh = xong, đỏ = từ chối, xám = khác
 export function StatusBadge({ status }) {
   const tone = NEEDS_ACTION.includes(status)
-    ? "bg-[#101010] text-white"
+    ? "border-[#d4a72c66] bg-[#fff8c5] text-[#9a6700]"
     : FINISHED.includes(status)
-    ? "bg-[#e5e7eb] text-[#242424]"
-    : "border border-[#e5e7eb] text-[#6b7280]";
+    ? "border-[#4ac26b66] bg-[#dafbe1] text-[#1a7f37]"
+    : REJECTED.includes(status)
+    ? "border-[#ff818266] bg-[#ffebe9] text-[#d1242f]"
+    : "border-[#d1d9e0] bg-[#f6f8fa] text-[#59636e]";
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[12px] font-medium ${tone}`}>
+    <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${tone}`}>
       {LABELS[status] || status || "Không rõ"}
     </span>
   );
@@ -183,31 +189,31 @@ export function StatusBadge({ status }) {
 
 export function InfoBox({ label, value }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg bg-[#f4f4f4] px-3.5 py-3">
-      <span className="shrink-0 text-[12px] font-medium text-[#6b7280]">{label}</span>
-      <span className="min-w-0 break-words text-right text-[14px] text-[#242424]">{value}</span>
+    <div className="flex items-center justify-between gap-4 rounded-md border border-[#d1d9e0] bg-[#f6f8fa] px-3 py-2.5">
+      <span className="shrink-0 text-[12px] font-medium text-[#59636e]">{label}</span>
+      <span className="min-w-0 break-words text-right text-[14px] text-[#1f2328]">{value}</span>
     </div>
   );
 }
 
 export function Modal({ title, children, onClose }) {
   return (
-    <div onClick={onClose} className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4">
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-end justify-center bg-[#1f232866] sm:items-center sm:p-4">
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-xl bg-white sm:rounded-xl ${SHADOW}`}
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-xl border border-[#d1d9e0] bg-white shadow-[0_8px_24px_rgba(140,149,159,0.2)] sm:rounded-xl"
       >
-        <div className="flex items-center justify-between px-5 pb-2 pt-5">
-          <h3 className="text-[20px] font-semibold leading-[1.3] tracking-[0.01em] text-[#242424]">{title}</h3>
+        <div className="flex items-center justify-between border-b border-[#d1d9e0] bg-[#f6f8fa] px-4 py-3">
+          <h3 className="text-[14px] font-semibold text-[#1f2328]">{title}</h3>
           <button
             onClick={onClose}
             aria-label="Đóng"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#6b7280] hover:bg-[#f4f4f4]"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#59636e] hover:bg-[#818b981f]"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
-        <div className="p-5 pt-3">{children}</div>
+        <div className="p-4">{children}</div>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronRight } from "lucide-react";
+import { CheckCircle2, ChevronRight, Info } from "lucide-react";
 import { Btn, Card, SectionHeader } from "../components/admin/AdminUI";
 
 const TODO = [
@@ -21,43 +21,60 @@ const QUICK = [
 
 export default function AdminHome({ counts, onGo, onRefresh }) {
   const total = TODO.reduce((sum, t) => sum + (counts[t.key] || 0), 0);
+  const rows = TODO.filter((t) => counts[t.key] !== null && counts[t.key] !== undefined);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <SectionHeader title="Tổng quan" description="Việc cần xử lý hôm nay" onRefresh={onRefresh} />
 
-      <div className="rounded-xl bg-[#eff6fe] px-4 py-3.5 text-[14px] font-medium text-[#0099ff]">
-        {total > 0 ? `Bạn có ${total} việc cần xử lý` : "Không có việc nào cần xử lý"}
-      </div>
+      {/* Thông báo kiểu "Flash" của GitHub */}
+      {total > 0 ? (
+        <div className="flex items-center gap-2 rounded-md border border-[#54aeff66] bg-[#ddf4ff] px-4 py-3 text-[14px] text-[#0550ae]">
+          <Info size={16} className="shrink-0 text-[#0969da]" />
+          Bạn có {total} việc cần xử lý
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 rounded-md border border-[#4ac26b66] bg-[#dafbe1] px-4 py-3 text-[14px] text-[#116329]">
+          <CheckCircle2 size={16} className="shrink-0 text-[#1a7f37]" />
+          Không có việc nào cần xử lý
+        </div>
+      )}
 
+      {/* Danh sách kiểu bảng Issues: đầu bảng xám, từng dòng có đường kẻ */}
       <Card className="overflow-hidden">
-        {TODO.map((t, i) => {
+        <div className="border-b border-[#d1d9e0] bg-[#f6f8fa] px-4 py-3 text-[14px] font-semibold text-[#1f2328]">
+          Cần xử lý
+          <span className="ml-2 rounded-full bg-[#818b981f] px-2 py-px text-[12px] font-medium">{total}</span>
+        </div>
+        {rows.map((t, i) => {
           const n = counts[t.key];
-          if (n === null || n === undefined) return null;
           return (
             <button
               key={t.key}
               onClick={() => onGo(t.go)}
-              className={`flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-[#f4f4f4] ${
-                i > 0 ? "border-t border-[#e5e7eb]" : ""
+              className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#f6f8fa] ${
+                i > 0 ? "border-t border-[#d1d9e0]" : ""
               }`}
             >
-              <span className="flex-1 text-[15px] text-[#242424]">{t.label}</span>
               <span
-                className={`rounded-full px-3 py-1 text-[13px] font-semibold ${
-                  n > 0 ? "bg-[#101010] text-white" : "bg-[#f4f4f4] text-[#898989]"
+                className={`h-2 w-2 shrink-0 rounded-full ${n > 0 ? "bg-[#1f883d]" : "bg-[#d1d9e0]"}`}
+              />
+              <span className="flex-1 text-[14px] font-semibold text-[#1f2328]">{t.label}</span>
+              <span
+                className={`rounded-full px-2 py-px text-[12px] font-medium ${
+                  n > 0 ? "bg-[#dafbe1] text-[#1a7f37]" : "bg-[#818b981f] text-[#59636e]"
                 }`}
               >
                 {n}
               </span>
-              <ChevronRight size={16} className="text-[#898989]" />
+              <ChevronRight size={16} className="text-[#59636e]" />
             </button>
           );
         })}
       </Card>
 
       <div>
-        <h3 className="mb-3 text-[20px] font-semibold tracking-[0.01em] text-[#242424]">Thao tác nhanh</h3>
+        <h3 className="mb-2 text-[14px] font-semibold text-[#1f2328]">Thao tác nhanh</h3>
         <div className="flex flex-wrap gap-2">
           {QUICK.map((q) => (
             <Btn key={q.label} variant="ghost" onClick={() => onGo(q.go)}>

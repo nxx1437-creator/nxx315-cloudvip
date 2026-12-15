@@ -29,7 +29,7 @@ const StorageCleanupTab = lazy(() => import("../components/admin/StorageCleanupT
 function TabLoading() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#e5e7eb] border-t-[#101010]" />
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#d1d9e0] border-t-[#0969da]" />
     </div>
   );
 }
@@ -147,26 +147,25 @@ export default function Admin() {
   const currentTab = TABS[activeTab] ?? TABS.home;
 
   return (
-    <div className="min-h-screen bg-[#f4f4f4] text-[#242424]">
-      <header className="sticky top-0 z-40 bg-white/95 shadow-[0_1px_0_#e5e7eb] backdrop-blur">
+    <div className="min-h-screen bg-[#f6f8fa] text-[#1f2328]">
+      {/* Thanh đầu trang tối kiểu GitHub */}
+      <header className="sticky top-0 z-40 bg-[#25292e]">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <button onClick={() => go("home")} className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#101010] text-white">
-              <ShieldCheck size={18} />
-            </div>
-            <span className="text-[20px] font-semibold tracking-[0.01em]">
-              Admin
+          <button onClick={() => go("home")} className="flex items-center gap-2.5 text-white">
+            <ShieldCheck size={26} />
+            <span className="text-[14px] font-semibold">
+              nxx315<span className="mx-1 text-[#9198a1]">/</span>admin
             </span>
           </button>
 
           <button
             onClick={() => setMenuOpen(true)}
             aria-label="Mở menu"
-            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#e5e7eb] bg-white lg:hidden"
+            className="relative flex h-8 w-8 items-center justify-center rounded-md border border-[#3d444d] text-white hover:bg-[#3d444d] lg:hidden"
           >
-            <Menu size={19} />
+            <Menu size={17} />
             {totalPending > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#101010] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#0969da] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
                 {totalPending}
               </span>
             )}
@@ -177,23 +176,21 @@ export default function Admin() {
       {menuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
           <div
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-[#1f232866]"
             onClick={() => setMenuOpen(false)}
           />
-          <div className="absolute right-0 top-0 flex h-full w-[86%] max-w-sm flex-col bg-white">
-            <div className="flex items-center justify-between px-5 py-4">
-              <span className="text-[20px] font-semibold tracking-[0.01em]">
-                Menu
-              </span>
+          <div className="absolute right-0 top-0 flex h-full w-[86%] max-w-sm flex-col border-l border-[#d1d9e0] bg-white">
+            <div className="flex items-center justify-between border-b border-[#d1d9e0] bg-[#f6f8fa] px-4 py-3">
+              <span className="text-[14px] font-semibold">Menu</span>
               <button
                 onClick={() => setMenuOpen(false)}
                 aria-label="Đóng menu"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#6b7280] hover:bg-[#f4f4f4]"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-[#59636e] hover:bg-[#818b981f]"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-3 pb-6">{nav}</div>
+            <div className="flex-1 overflow-y-auto px-3 py-3">{nav}</div>
           </div>
         </div>
       )}
@@ -201,9 +198,7 @@ export default function Admin() {
       <div className="mx-auto w-full max-w-6xl px-4 py-5">
         <div className="flex gap-6">
           <aside className="hidden w-64 shrink-0 lg:block">
-            <div className="sticky top-20 rounded-xl bg-white p-3 shadow-[0_1px_5px_-4px_rgba(36,36,36,0.7),0_4px_8px_rgba(36,36,36,0.05)]">
-              {nav}
-            </div>
+            <div className="sticky top-20">{nav}</div>
           </aside>
 
           <main className="min-w-0 flex-1">
