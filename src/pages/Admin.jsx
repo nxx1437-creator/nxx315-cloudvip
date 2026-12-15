@@ -1,8 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from "react";
-import { Menu, ShieldCheck, X } from "lucide-react";
+import { Menu, X, Zap } from "lucide-react";
 
 import { NavList } from "../components/admin/AdminNav";
-import { GRID_BG, Rainbow } from "../components/admin/AdminUI";
 import usePendingCounts from "../components/admin/usePendingCounts";
 
 // ---- Lazy load các tab để giảm bundle size ban đầu ----
@@ -26,11 +25,29 @@ const BroadcastForm = lazy(() => import("../components/admin/BroadcastForm"));
 const PageNoticesTab = lazy(() => import("../components/admin/PageNoticesTab"));
 const StorageCleanupTab = lazy(() => import("../components/admin/StorageCleanupTab"));
 
+// Các tab con còn dùng màu sáng cũ (bg-white, text-[#242424]...). Ghi đè trong vùng .sb-admin để chúng hợp nền tối.
+const DARK_OVERRIDES = String.raw`
+.sb-admin{color:#ededed}
+.sb-admin .bg-white{background-color:#1f1f1f!important}
+.sb-admin .bg-\[\#f4f4f4\],.sb-admin .bg-\[\#f9fafb\],.sb-admin .bg-\[\#fafafa\]{background-color:#262626!important}
+.sb-admin .hover\:bg-\[\#f4f4f4\]:hover{background-color:#2a2a2a!important}
+.sb-admin .text-\[\#242424\],.sb-admin .text-black,.sb-admin .text-\[\#111\]{color:#ededed!important}
+.sb-admin .text-\[\#6b7280\],.sb-admin .text-\[\#898989\]{color:#a0a0a0!important}
+.sb-admin .border-\[\#e5e7eb\]{border-color:#2e2e2e!important}
+.sb-admin .bg-\[\#e5e7eb\]{background-color:#2e2e2e!important}
+.sb-admin .bg-\[\#101010\]{background-color:#006239!important;color:#fff!important}
+.sb-admin .hover\:bg-\[\#242424\]:hover{background-color:#00714a!important}
+.sb-admin .bg-\[\#eff6fe\]{background-color:#3ecf8e1a!important}
+.sb-admin .text-\[\#0099ff\]{color:#3ecf8e!important}
+.sb-admin input,.sb-admin textarea,.sb-admin select{background-color:#262626;color:#ededed;border-color:#363636}
+.sb-admin input::placeholder,.sb-admin textarea::placeholder{color:#898989}
+`;
+
 // ---- Fallback khi đang load tab ----
 function TabLoading() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#d6dad6] border-t-[#0a8a2a]" />
+      <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#2e2e2e] border-t-[#3ecf8e]" />
     </div>
   );
 }
@@ -148,70 +165,64 @@ export default function Admin() {
   const currentTab = TABS[activeTab] ?? TABS.home;
 
   return (
-    <div className="min-h-screen text-[#0d1117]" style={GRID_BG}>
-      {/* Thanh đầu trang trắng + dải cầu vồng */}
-      <header className="sticky top-0 z-40 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+    <div className="sb-admin min-h-screen bg-[#1c1c1c]">
+      <style>{DARK_OVERRIDES}</style>
+
+      {/* Thanh trên cùng kiểu Supabase: logo tia sét xanh + breadcrumb */}
+      <header className="sticky top-0 z-40 border-b border-[#2e2e2e] bg-[#1c1c1c]">
+        <div className="flex h-12 items-center justify-between px-4">
           <button onClick={() => go("home")} className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#0a8a2a] text-white">
-              <ShieldCheck size={20} />
-            </span>
-            <span className="text-[20px] font-semibold tracking-tight text-[#0d1117]">
-              nxx315 <span className="text-[#0a8a2a]">admin</span>
+            <Zap size={20} className="text-[#3ecf8e]" fill="#3ecf8e" />
+            <span className="text-[13px] text-[#ededed]">
+              nxx315<span className="mx-2 text-[#4d4d4d]">/</span>
+              <span className="font-medium">Admin</span>
             </span>
           </button>
 
           <button
             onClick={() => setMenuOpen(true)}
             aria-label="Mở menu"
-            className="relative flex h-10 w-10 items-center justify-center rounded-md border border-[#d0d4d0] bg-[#efefef] text-[#111] shadow-[0_0_0_3px_#e6eae6] lg:hidden"
+            className="relative flex h-8 w-8 items-center justify-center rounded-md border border-[#363636] bg-[#262626] text-[#ededed] lg:hidden"
           >
-            <Menu size={19} />
+            <Menu size={16} />
             {totalPending > 0 && (
-              <span className="absolute -right-2 -top-2 rounded-md bg-[#0a8a2a] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#3ecf8e] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[#0b1f15]">
                 {totalPending}
               </span>
             )}
           </button>
         </div>
-        <Rainbow />
       </header>
 
       {menuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <div
-            className="absolute inset-0 bg-[#0d111780]"
-            onClick={() => setMenuOpen(false)}
-          />
-          <div className="absolute right-0 top-0 flex h-full w-[86%] max-w-sm flex-col bg-white">
-            <Rainbow />
-            <div className="flex items-center justify-between px-5 py-4">
-              <span className="text-[20px] font-semibold">Menu</span>
+          <div className="absolute inset-0 bg-black/70" onClick={() => setMenuOpen(false)} />
+          <div className="absolute right-0 top-0 flex h-full w-[82%] max-w-xs flex-col border-l border-[#2e2e2e] bg-[#171717]">
+            <div className="flex h-12 items-center justify-between border-b border-[#2e2e2e] px-4">
+              <span className="text-[13px] font-medium text-[#ededed]">Menu</span>
               <button
                 onClick={() => setMenuOpen(false)}
                 aria-label="Đóng menu"
-                className="flex h-9 w-9 items-center justify-center rounded-md text-[#59636e] hover:bg-[#efefef]"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-[#a0a0a0] hover:bg-[#262626]"
               >
-                <X size={20} />
+                <X size={17} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-3 pb-6">{nav}</div>
+            <div className="flex-1 overflow-y-auto p-3">{nav}</div>
           </div>
         </div>
       )}
 
-      <div className="mx-auto w-full max-w-6xl px-4 py-6">
-        <div className="flex gap-6">
-          <aside className="hidden w-64 shrink-0 lg:block">
-            <div className="sticky top-24 rounded-[10px] border border-[#d6dad6] border-b-[5px] border-l-[5px] border-b-[#0a8a2a] border-l-[#0a8a2a] bg-white p-3">
-              {nav}
-            </div>
-          </aside>
+      <div className="flex">
+        <aside className="sticky top-12 hidden h-[calc(100vh-48px)] w-60 shrink-0 overflow-y-auto border-r border-[#2e2e2e] bg-[#171717] p-3 lg:block">
+          {nav}
+        </aside>
 
-          <main className="min-w-0 flex-1">
+        <main className="min-w-0 flex-1 px-4 py-6 lg:px-10">
+          <div className="mx-auto max-w-5xl">
             <Suspense fallback={<TabLoading />}>{currentTab}</Suspense>
-          </main>
-        </div>
+          </div>
+        </main>
       </div>
     </div>
   );

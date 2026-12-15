@@ -1,13 +1,13 @@
 import React from "react";
-import { ChevronRight } from "lucide-react";
-import { Btn, Card, PALETTE, PeekCat, SectionHeader } from "../components/admin/AdminUI";
+import { ArrowUpRight } from "lucide-react";
+import { Btn, SectionHeader } from "../components/admin/AdminUI";
 
 const TODO = [
   { key: "redeem", label: "Đơn đổi thưởng chờ duyệt", go: "orders" },
-  { key: "game", label: "Đơn game đã thanh toán, chờ giao", go: "game-orders" },
+  { key: "game", label: "Đơn game chờ giao", go: "game-orders" },
   { key: "cards", label: "Thẻ cào chờ gửi", go: "card-orders" },
   { key: "withdrawals", label: "Yêu cầu rút tiền", go: "withdrawals" },
-  { key: "tickets", label: "Yêu cầu hỗ trợ chưa trả lời", go: "support" },
+  { key: "tickets", label: "Hỗ trợ chưa trả lời", go: "support" },
   { key: "posts", label: "Bài viết chờ duyệt", go: "posts" },
 ];
 
@@ -21,53 +21,41 @@ const QUICK = [
 
 export default function AdminHome({ counts, onGo, onRefresh }) {
   const total = TODO.reduce((sum, t) => sum + (counts[t.key] || 0), 0);
-  const rows = TODO.map((t, i) => ({ ...t, color: PALETTE[i % PALETTE.length] })).filter(
-    (t) => counts[t.key] !== null && counts[t.key] !== undefined
-  );
+  const rows = TODO.filter((t) => counts[t.key] !== null && counts[t.key] !== undefined);
 
   return (
-    <div className="space-y-5">
-      <SectionHeader title="Tổng quan" description="Việc cần xử lý hôm nay" onRefresh={onRefresh} />
+    <div className="space-y-6">
+      <SectionHeader
+        title="Tổng quan"
+        description={total > 0 ? `${total} việc cần xử lý hôm nay` : "Không có việc nào cần xử lý"}
+        onRefresh={onRefresh}
+      />
 
-      {/* Khối chào to như hero của GitHub */}
-      <Card className="px-5 py-6">
-        <p className="text-[26px] font-semibold leading-tight tracking-tight text-[#0d1117]">
-          {total > 0 ? `Bạn có ${total} việc cần xử lý` : "Không có việc nào cần xử lý"}
-        </p>
-        <p className="mt-1 text-[15px] text-[#59636e]">
-          {total > 0 ? "Chọn một mục bên dưới để bắt đầu." : "Mọi thứ đã xong, nghỉ chút nhé."}
-        </p>
-      </Card>
-
-      <Card className="overflow-hidden">
-        {rows.map((t, i) => {
+      {/* Thẻ số liệu kiểu trang Project của Supabase */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        {rows.map((t) => {
           const n = counts[t.key];
           return (
             <button
               key={t.key}
               onClick={() => onGo(t.go)}
-              className={`flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-[#f4f6f4] ${
-                i > 0 ? "border-t border-[#e3e6e3]" : ""
-              }`}
+              className="group rounded-md border border-[#2e2e2e] bg-[#1f1f1f] p-4 text-left transition hover:border-[#3ecf8e66] hover:bg-[#232323]"
             >
-              <span className="h-3.5 w-3.5 shrink-0" style={{ background: t.color }} />
-              <span className="flex-1 text-[16px] font-medium text-[#0d1117]">{t.label}</span>
-              <span
-                className={`rounded-md px-2.5 py-1 text-[13px] font-semibold ${
-                  n > 0 ? "bg-[#0a8a2a] text-white" : "bg-[#ececec] text-[#7a828a]"
-                }`}
-              >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[12px] leading-4 text-[#a0a0a0]">{t.label}</span>
+                <ArrowUpRight size={14} className="shrink-0 text-[#898989] group-hover:text-[#3ecf8e]" />
+              </div>
+              <p className={`mt-3 text-[28px] font-medium leading-none ${n > 0 ? "text-[#3ecf8e]" : "text-[#ededed]"}`}>
                 {n}
-              </span>
-              <ChevronRight size={18} className="text-[#59636e]" />
+              </p>
             </button>
           );
         })}
-      </Card>
+      </div>
 
       <div>
-        <h3 className="mb-3 text-[20px] font-semibold text-[#0d1117]">Thao tác nhanh</h3>
-        <div className="flex flex-wrap gap-3 px-[3px]">
+        <h3 className="mb-3 text-[13px] font-medium text-[#ededed]">Thao tác nhanh</h3>
+        <div className="flex flex-wrap gap-2">
           {QUICK.map((q, i) => (
             <Btn key={q.label} variant={i === 0 ? "primary" : "ghost"} onClick={() => onGo(q.go)}>
               {q.label}
@@ -75,8 +63,6 @@ export default function AdminHome({ counts, onGo, onRefresh }) {
           ))}
         </div>
       </div>
-
-      <PeekCat />
     </div>
   );
 }
