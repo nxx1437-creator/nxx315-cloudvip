@@ -40,8 +40,8 @@ import { loadTaskPlace, saveTaskPlace } from "../lib/taskPlace.js";
 import { useI18n } from "../i18n/index.js";
 
 // BẢO TRÌ ĐỊNH KỲ: true = chỉ hiện các nhà cung cấp nằm trong LINKS_OPEN, còn lại ẩn.
-// Đổi thành false để mở lại toàn bộ nhiệm vụ link rút gọn.
-const LINKS_MAINTENANCE = true;
+// false = mở lại toàn bộ nhiệm vụ link rút gọn (đang mở hết).
+const LINKS_MAINTENANCE = false;
 // Nhà cung cấp vẫn mở khi đang bảo trì (viết HOA, đúng tên trong bảng tasks). Mở thêm: thêm tên vào mảng.
 const LINKS_OPEN = ["LINK4M", "AZLINK"];
 const isOpenProvider = (provider) =>
