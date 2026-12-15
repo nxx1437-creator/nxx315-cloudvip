@@ -2,6 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from "react";
 import { Menu, ShieldCheck, X } from "lucide-react";
 
 import { NavList } from "../components/admin/AdminNav";
+import { GRID_BG, Rainbow } from "../components/admin/AdminUI";
 import usePendingCounts from "../components/admin/usePendingCounts";
 
 // ---- Lazy load các tab để giảm bundle size ban đầu ----
@@ -29,7 +30,7 @@ const StorageCleanupTab = lazy(() => import("../components/admin/StorageCleanupT
 function TabLoading() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#d1d9e0] border-t-[#0969da]" />
+      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#d6dad6] border-t-[#0a8a2a]" />
     </div>
   );
 }
@@ -147,58 +148,64 @@ export default function Admin() {
   const currentTab = TABS[activeTab] ?? TABS.home;
 
   return (
-    <div className="min-h-screen bg-[#f6f8fa] text-[#1f2328]">
-      {/* Thanh đầu trang tối kiểu GitHub */}
-      <header className="sticky top-0 z-40 bg-[#25292e]">
+    <div className="min-h-screen text-[#0d1117]" style={GRID_BG}>
+      {/* Thanh đầu trang trắng + dải cầu vồng */}
+      <header className="sticky top-0 z-40 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <button onClick={() => go("home")} className="flex items-center gap-2.5 text-white">
-            <ShieldCheck size={26} />
-            <span className="text-[14px] font-semibold">
-              nxx315<span className="mx-1 text-[#9198a1]">/</span>admin
+          <button onClick={() => go("home")} className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#0a8a2a] text-white">
+              <ShieldCheck size={20} />
+            </span>
+            <span className="text-[20px] font-semibold tracking-tight text-[#0d1117]">
+              nxx315 <span className="text-[#0a8a2a]">admin</span>
             </span>
           </button>
 
           <button
             onClick={() => setMenuOpen(true)}
             aria-label="Mở menu"
-            className="relative flex h-8 w-8 items-center justify-center rounded-md border border-[#3d444d] text-white hover:bg-[#3d444d] lg:hidden"
+            className="relative flex h-10 w-10 items-center justify-center rounded-md border border-[#d0d4d0] bg-[#efefef] text-[#111] shadow-[0_0_0_3px_#e6eae6] lg:hidden"
           >
-            <Menu size={17} />
+            <Menu size={19} />
             {totalPending > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#0969da] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+              <span className="absolute -right-2 -top-2 rounded-md bg-[#0a8a2a] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
                 {totalPending}
               </span>
             )}
           </button>
         </div>
+        <Rainbow />
       </header>
 
       {menuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
           <div
-            className="absolute inset-0 bg-[#1f232866]"
+            className="absolute inset-0 bg-[#0d111780]"
             onClick={() => setMenuOpen(false)}
           />
-          <div className="absolute right-0 top-0 flex h-full w-[86%] max-w-sm flex-col border-l border-[#d1d9e0] bg-white">
-            <div className="flex items-center justify-between border-b border-[#d1d9e0] bg-[#f6f8fa] px-4 py-3">
-              <span className="text-[14px] font-semibold">Menu</span>
+          <div className="absolute right-0 top-0 flex h-full w-[86%] max-w-sm flex-col bg-white">
+            <Rainbow />
+            <div className="flex items-center justify-between px-5 py-4">
+              <span className="text-[20px] font-semibold">Menu</span>
               <button
                 onClick={() => setMenuOpen(false)}
                 aria-label="Đóng menu"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-[#59636e] hover:bg-[#818b981f]"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-[#59636e] hover:bg-[#efefef]"
               >
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-3 py-3">{nav}</div>
+            <div className="flex-1 overflow-y-auto px-3 pb-6">{nav}</div>
           </div>
         </div>
       )}
 
-      <div className="mx-auto w-full max-w-6xl px-4 py-5">
+      <div className="mx-auto w-full max-w-6xl px-4 py-6">
         <div className="flex gap-6">
           <aside className="hidden w-64 shrink-0 lg:block">
-            <div className="sticky top-20">{nav}</div>
+            <div className="sticky top-24 rounded-[10px] border border-[#d6dad6] border-b-[5px] border-l-[5px] border-b-[#0a8a2a] border-l-[#0a8a2a] bg-white p-3">
+              {nav}
+            </div>
           </aside>
 
           <main className="min-w-0 flex-1">

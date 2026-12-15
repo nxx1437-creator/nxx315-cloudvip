@@ -4,13 +4,14 @@ import {
   MessageCircle, Bell, Megaphone, Package, Trophy, Users, Wallet,
 } from "lucide-react";
 
+// color: màu icon của cả nhóm (nhiều màu như trang GitHub)
 export const MENU_GROUPS = [
   {
-    id: "main", label: "",
+    id: "main", label: "", color: "#0a8a2a",
     items: [{ id: "home", label: "Tổng quan", icon: LayoutDashboard }],
   },
   {
-    id: "todo", label: "Cần xử lý",
+    id: "todo", label: "Cần xử lý", color: "#006bff",
     items: [
       { id: "orders", label: "Đổi thưởng", icon: Gift },
       { id: "game-orders", label: "Đơn game chờ giao", icon: Package },
@@ -21,7 +22,7 @@ export const MENU_GROUPS = [
     ],
   },
   {
-    id: "game", label: "Lịch sử đơn game",
+    id: "game", label: "Lịch sử đơn game", color: "#9b5de5",
     items: [
       { id: "roblox-orders", label: "Roblox", icon: Gift },
       { id: "lienquan-orders", label: "Liên Quân", icon: Trophy },
@@ -31,7 +32,7 @@ export const MENU_GROUPS = [
     ],
   },
   {
-    id: "manage", label: "Quản lý",
+    id: "manage", label: "Quản lý", color: "#f0489e",
     items: [
       { id: "users", label: "Tài khoản", icon: Users },
       { id: "notify", label: "Gửi thông báo", icon: Bell },
@@ -41,17 +42,18 @@ export const MENU_GROUPS = [
   },
 ];
 
-// Thanh bên kiểu GitHub: mục đang chọn nền xám nhạt + vạch cam bên trái,
-// các nhóm cách nhau bằng đường kẻ mảnh, số đếm dạng "Counter"
 export function NavList({ activeTab, onSelect, badges = {} }) {
   return (
-    <div>
-      {MENU_GROUPS.map((group, gi) => (
-        <div key={group.id} className={gi > 0 ? "mt-2 border-t border-[#d1d9e0] pt-2" : ""}>
+    <div className="space-y-4">
+      {MENU_GROUPS.map((group) => (
+        <div key={group.id}>
           {group.label && (
-            <p className="px-3 pb-1 pt-1 text-[12px] font-semibold text-[#59636e]">{group.label}</p>
+            <p className="flex items-center gap-2 px-3 pb-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#59636e]">
+              <span className="h-2.5 w-2.5" style={{ background: group.color }} />
+              {group.label}
+            </p>
           )}
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             {group.items.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -60,19 +62,16 @@ export function NavList({ activeTab, onSelect, badges = {} }) {
                 <button
                   key={item.id}
                   onClick={() => onSelect(item.id)}
-                  className={`relative flex w-full items-center gap-2 rounded-md px-3 py-[7px] text-left text-[14px] transition ${
+                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-[15px] transition ${
                     active
-                      ? "bg-[#818b9826] font-semibold text-[#1f2328]"
-                      : "font-normal text-[#1f2328] hover:bg-[#818b981a]"
+                      ? "bg-[#dfe8e1] font-semibold text-[#0d1117]"
+                      : "font-medium text-[#1f2328] hover:bg-[#eef1ee]"
                   }`}
                 >
-                  {active && (
-                    <span className="absolute -left-1 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-[#fd8c73]" />
-                  )}
-                  <Icon size={16} strokeWidth={1.8} className="text-[#59636e]" />
+                  <Icon size={18} strokeWidth={1.9} style={{ color: group.color }} />
                   <span className="flex-1">{item.label}</span>
                   {n > 0 && (
-                    <span className="min-w-[20px] rounded-full bg-[#818b981f] px-1.5 py-px text-center text-[12px] font-medium leading-[18px] text-[#1f2328]">
+                    <span className="min-w-[22px] rounded-md bg-[#0a8a2a] px-1.5 py-0.5 text-center text-[12px] font-semibold leading-4 text-white">
                       {n}
                     </span>
                   )}
