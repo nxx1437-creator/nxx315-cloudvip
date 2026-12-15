@@ -16,6 +16,7 @@ export const AT = {
     errEmail: "Email không hợp lệ.",
     errRate: "Bạn thao tác quá nhanh. Vui lòng đợi một chút rồi thử lại.",
     errNotFound: "Email này chưa có tài khoản.",
+    errDevice: "Thiết bị này đã được dùng để đăng ký tài khoản khác. Hãy đăng nhập bằng tài khoản đã có.",
     goRegister: "Đăng ký ngay",
     errExpired: "Liên kết đã hết hạn hoặc đã được sử dụng. Hãy nhập email để nhận liên kết mới.",
     errGeneric: "Không gửi được liên kết. Vui lòng thử lại.",
@@ -40,6 +41,7 @@ export const AT = {
     errEmail: "Invalid email address.",
     errRate: "You are going too fast. Please wait a moment and try again.",
     errNotFound: "No account found for this email.",
+    errDevice: "This device has already been used to register another account. Please sign in with your existing account.",
     goRegister: "Sign up now",
     errExpired: "This link has expired or was already used. Enter your email to get a new one.",
     errGeneric: "Could not send the link. Please try again.",
@@ -59,6 +61,9 @@ export function mapAuthError(err, x) {
     return { text: x.errRate };
   if (m.includes("signups not allowed") || m.includes("user not found"))
     return { text: x.errNotFound, register: true };
+  // Trigger trong database chặn tạo tài khoản (thiết bị đã dùng / thiếu mã thiết bị)
+  if (m.includes("database error saving new user") || m.includes("ip_already_registered") || m.includes("device_fingerprint_required"))
+    return { text: x.errDevice };
   if (m.includes("invalid") && m.includes("email")) return { text: x.errEmail };
   console.warn("[auth] send link error:", err);
   return { text: x.errGeneric };
