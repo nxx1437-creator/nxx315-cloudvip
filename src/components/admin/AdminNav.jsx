@@ -41,18 +41,13 @@ export const MENU_GROUPS = [
   },
 ];
 
-// Thanh bên kiểu Supabase Studio: icon xám, mục chọn nền #2e2e2e, nhãn nhóm in hoa nhỏ
 export function NavList({ activeTab, onSelect, badges = {} }) {
   return (
     <div className="space-y-5">
       {MENU_GROUPS.map((group) => (
         <div key={group.id}>
-          {group.label && (
-            <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-[#898989]">
-              {group.label}
-            </p>
-          )}
-          <div className="space-y-0.5">
+          {group.label && <p className="px-4 pb-2 text-[12px] font-medium text-[#898989]">{group.label}</p>}
+          <div className="space-y-1">
             {group.items.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -61,16 +56,18 @@ export function NavList({ activeTab, onSelect, badges = {} }) {
                 <button
                   key={item.id}
                   onClick={() => onSelect(item.id)}
-                  className={`flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-[13px] transition ${
-                    active
-                      ? "bg-[#2e2e2e] text-[#ededed]"
-                      : "text-[#a0a0a0] hover:bg-[#262626] hover:text-[#ededed]"
+                  className={`flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-[14px] font-medium transition ${
+                    active ? "bg-[#101010] text-white" : "text-[#242424] hover:bg-[#f4f4f4]"
                   }`}
                 >
-                  <Icon size={15} strokeWidth={1.8} className={active ? "text-[#3ecf8e]" : ""} />
+                  <Icon size={17} strokeWidth={1.8} className={active ? "text-white" : "text-[#6b7280]"} />
                   <span className="flex-1">{item.label}</span>
                   {n > 0 && (
-                    <span className="min-w-[20px] rounded-full border border-[#3ecf8e33] bg-[#3ecf8e1a] px-1.5 text-center text-[11px] font-medium leading-[18px] text-[#3ecf8e]">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        active ? "bg-white text-[#101010]" : "bg-[#101010] text-white"
+                      }`}
+                    >
                       {n}
                     </span>
                   )}
