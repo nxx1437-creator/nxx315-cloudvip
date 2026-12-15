@@ -6,6 +6,7 @@ import App from "./App.jsx";
 import "./index.css";
 import "./styles/darkModeExtra.css";
 import "./styles/darkSkeleton.css";
+import "./styles/walletFont.css";
 import { initUpdater } from "./lib/updater";
 
 initUpdater();
