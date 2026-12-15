@@ -39,8 +39,13 @@ import {
 import { loadTaskPlace, saveTaskPlace } from "../lib/taskPlace.js";
 import { useI18n } from "../i18n/index.js";
 
-// BẢO TRÌ ĐỊNH KỲ: đổi true -> false để mở lại toàn bộ nhiệm vụ link rút gọn (và ngược lại để ẩn)
+// BẢO TRÌ ĐỊNH KỲ: true = chỉ hiện các nhà cung cấp nằm trong LINKS_OPEN, còn lại ẩn.
+// Đổi thành false để mở lại toàn bộ nhiệm vụ link rút gọn.
 const LINKS_MAINTENANCE = true;
+// Nhà cung cấp vẫn mở khi đang bảo trì (viết HOA, đúng tên trong bảng tasks). Mở thêm: thêm tên vào mảng, ví dụ "AZLINK".
+const LINKS_OPEN = ["LINK4M"];
+const isOpenProvider = (provider) =>
+  !LINKS_MAINTENANCE || LINKS_OPEN.includes(String(provider || "").toUpperCase());
 
 // Nhà cung cấp luôn nằm cuối danh sách, theo đúng thứ tự trong mảng này (bỏ khỏi mảng để xếp lại theo thưởng)
 const PIN_LAST = ["LAYMA", "TASKDAILY"];
@@ -86,15 +91,18 @@ export default function Tasks() {
   const { session } = useSession();
   const user = session?.user;
   const { profile } = useProfile();
-  const { tasks, loading, reload } = useTasks(user?.id);
+  const { tasks: allTasks, loading, reload } = useTasks(user?.id);
+
+  // Đang bảo trì: chỉ giữ lại nhiệm vụ của các nhà cung cấp trong LINKS_OPEN
+  const tasks = useMemo(
+    () => (allTasks || []).filter((x) => isOpenProvider(x.provider)),
+    [allTasks]
+  );
 
   // Hai loại nhiệm vụ: "links" (link rút gọn của nhà cung cấp) và "taskvn"
   // (nội dung tab Taskvn nằm trong TaskvnTab, có 2 nút con: Taskvn và Offerwall MissionVN)
   // Nhớ chỗ người dùng đang làm (taskPlace.js) để nhà cung cấp cho quay về thì đứng đúng chỗ đó
-  // Đang bảo trì link rút gọn thì mở sẵn tab Taskvn
-  const [category, setCategory] = useState(() =>
-    LINKS_MAINTENANCE ? "taskvn" : loadTaskPlace().category
-  );
+  const [category, setCategory] = useState(() => loadTaskPlace().category);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [onlyAvail, setOnlyAvail] = useState(false);
@@ -427,8 +435,8 @@ export default function Tasks() {
 
   const handleStart = (task) => {
     if (isLoading || checkingIp) return;
-    if (LINKS_MAINTENANCE) {
-      showToast("Link rút gọn đang bảo trì, bạn quay lại sau nhé.", "error");
+    if (!isOpenProvider(task.provider)) {
+      showToast("Nhà cung cấp này đang bảo trì, bạn quay lại sau nhé.", "error");
       return;
     }
     if (!user?.id) {
@@ -803,50 +811,20 @@ export default function Tasks() {
           ))}
         </div>
 
-        {/* ===== Đang bảo trì định kỳ: ẩn toàn bộ nhiệm vụ link rút gọn ===== */}
-        {category === "links" && LINKS_MAINTENANCE && (
-          <>
-            <div className="rounded-[2rem] border border-amber-200 bg-white p-6 text-center shadow-[0_1px_2px_rgba(15,23,42,0.05),0_2px_8px_-2px_rgba(15,23,42,0.07)]">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50">
-                <Wrench size={26} className="text-amber-500" />
-              </div>
-              <h3 className="mt-4 text-lg font-bold text-slate-900">
-                Link rút gọn đang bảo trì định kỳ
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                Các nhiệm vụ link rút gọn tạm ẩn để bảo trì. Bạn vẫn làm được nhiệm vụ ở
-                mục Taskvn, link rút gọn sẽ mở lại ngay khi bảo trì xong.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setCategory("taskvn");
-                  saveTaskPlace({ category: "taskvn" });
-                }}
-                className="mt-5 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 px-6 py-3 text-[14px] font-bold text-white"
-              >
-                Sang nhiệm vụ Taskvn
-              </button>
-            </div>
-
-            {/* Link rút gọn Layma (phục vụ xác minh nguồn) — xóa khối này khi Layma đã duyệt xong */}
-            <p className="px-2 pt-2 text-center text-[12px] text-slate-400">
-              Link rút gọn Layma:{" "}
-              <a
-                href="https://layma.net/9jaKc8473"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-emerald-600 underline"
-              >
-                layma.net/9jaKc8473
-              </a>
-            </p>
-          </>
-        )}
-
         {/* ===== Loại 1: Link rút gọn của nhà cung cấp ===== */}
-        {category === "links" && !LINKS_MAINTENANCE && (
+        {category === "links" && (
           <>
+            {/* Đang bảo trì định kỳ: chỉ mở một số nhà cung cấp */}
+            {LINKS_MAINTENANCE && (
+              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+                <Wrench size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                <p className="text-xs font-semibold leading-relaxed text-amber-700">
+                  Một số nhà cung cấp link rút gọn đang bảo trì định kỳ và tạm ẩn. Hiện đang mở:{" "}
+                  {LINKS_OPEN.join(", ")}.
+                </p>
+              </div>
+            )}
+
             {/* Tìm kiếm + Tab */}
             <div className="space-y-3">
               <div className="flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-4 py-3">
