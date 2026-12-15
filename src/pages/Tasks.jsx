@@ -42,8 +42,8 @@ import { useI18n } from "../i18n/index.js";
 // BẢO TRÌ ĐỊNH KỲ: true = chỉ hiện các nhà cung cấp nằm trong LINKS_OPEN, còn lại ẩn.
 // Đổi thành false để mở lại toàn bộ nhiệm vụ link rút gọn.
 const LINKS_MAINTENANCE = true;
-// Nhà cung cấp vẫn mở khi đang bảo trì (viết HOA, đúng tên trong bảng tasks). Mở thêm: thêm tên vào mảng, ví dụ "AZLINK".
-const LINKS_OPEN = ["LINK4M"];
+// Nhà cung cấp vẫn mở khi đang bảo trì (viết HOA, đúng tên trong bảng tasks). Mở thêm: thêm tên vào mảng.
+const LINKS_OPEN = ["LINK4M", "AZLINK"];
 const isOpenProvider = (provider) =>
   !LINKS_MAINTENANCE || LINKS_OPEN.includes(String(provider || "").toUpperCase());
 
