@@ -7,7 +7,7 @@ import "./index.css";
 import "./styles/darkModeExtra.css";
 import "./styles/darkSkeleton.css";
 import "./styles/walletFont.css";
-import { initUpdater } from "./lib/updater";
+import { initUpdater, hardRefresh } from "./lib/updater";
 
 initUpdater();
 
@@ -75,4 +75,17 @@ window.addEventListener("vite:preloadError", async (e) => {
     await Promise.all(keys.map((k) => caches.delete(k)));
   } catch {}
   window.location.reload();
+});
+
+// File CSS không tải được (404 sau deploy / cache cũ) thì JS vẫn chạy nhưng trang mất hết giao diện
+// (menu thành nút xám trơn). Biến --accent-500 luôn có trong src/index.css (:root),
+// nên nếu sau khi tải xong mà biến này trống = CSS chưa áp dụng → dọn cache + tải lại.
+// hardRefresh() đã tự chặn lặp (tối đa 1 lần / 2 phút) và bỏ qua khi mất mạng.
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    try {
+      const v = getComputedStyle(document.documentElement).getPropertyValue("--accent-500").trim();
+      if (!v) hardRefresh();
+    } catch {}
+  }, 1500);
 });
