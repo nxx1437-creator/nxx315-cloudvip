@@ -11,6 +11,10 @@ const GREETS = [
 const TITLE = "Giáng Sinh An Lành";
 const SUB = "Làm nhiệm vụ mỗi ngày, nhận xu thật nhiều";
 
+// Khung chữ của linh vật: hiện bao lâu (ms) và thời gian trượt ra (ms)
+const BUBBLE_SHOW_MS = 4000;
+const BUBBLE_OUT_MS = 400;
+
 const css = `
 .sh{position:relative;margin:-10px -14px 0;aspect-ratio:1/1;overflow:hidden;border-radius:0 0 28px 28px;background:#0b1020}
 .sh .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;pointer-events:none}
@@ -76,6 +80,8 @@ export default function SeasonHero() {
   const [petOk, setPetOk] = useState(true);
   const [jump, setJump] = useState(false);
   const [msg, setMsg] = useState("");
+  const [leaving, setLeaving] = useState(false); // khung chữ đang trượt ra
+  const [tick, setTick] = useState(0); // mỗi lần bấm tăng 1 để hẹn giờ lại từ đầu
 
   useEffect(() => {
     const img = new Image();
@@ -84,11 +90,17 @@ export default function SeasonHero() {
     img.src = IMG_BG;
   }, []);
 
+  // Khung chữ: trượt vào, hiện 4 giây, rồi trượt ra và biến mất
   useEffect(() => {
     if (!msg) return;
-    const id = setTimeout(() => setMsg(""), 2600);
-    return () => clearTimeout(id);
-  }, [msg]);
+    setLeaving(false);
+    const t1 = setTimeout(() => setLeaving(true), BUBBLE_SHOW_MS - BUBBLE_OUT_MS);
+    const t2 = setTimeout(() => setMsg(""), BUBBLE_SHOW_MS);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [msg, tick]);
 
   const flakes = useMemo(
     () =>
@@ -107,6 +119,7 @@ export default function SeasonHero() {
     setJump(false);
     requestAnimationFrame(() => setJump(true));
     setMsg(GREETS[Math.floor(Math.random() * GREETS.length)]);
+    setTick((n) => n + 1);
   };
 
   if (!ready) return null;
@@ -145,7 +158,11 @@ export default function SeasonHero() {
           role="button"
           aria-label="Linh vật"
         >
-          {msg && <div className="bubble">{msg}</div>}
+          {msg && (
+            <div key={tick} className={`bubble${leaving ? " out" : ""}`}>
+              {msg}
+            </div>
+          )}
           <div className="shadow" />
           <div className="body" onAnimationEnd={(e) => e.target === e.currentTarget && setJump(false)}>
             <img className="m m1" src={IMG_PET} alt="" onError={() => setPetOk(false)} draggable={false} />

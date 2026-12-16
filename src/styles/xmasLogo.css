@@ -2,7 +2,8 @@
  * Mùa Giáng sinh cho trang chủ (chỉ CSS, không đụng code React):
  *   1) Logo "Nxx315 Studio": chỉ đội thêm mũ ông già Noel trên chữ N.
  *   2) Thanh header (nút 3 gạch) hòa vào banner bằng lớp mờ mỏng, không còn đường cắt cứng.
- *   3) Khung chữ khi bấm vào linh vật: viền kẹo Noel đỏ trắng, huy hiệu bông tuyết, nảy nhẹ.
+ *   3) Khung chữ khi bấm vào linh vật: hiện phía DƯỚI linh vật, viền kẹo Noel đỏ trắng,
+ *      trượt lên 4 giây rồi trượt xuống biến mất (thời gian chỉnh ở SeasonHero.jsx).
  *
  * TẮT hết: xóa dòng  @import "./styles/xmasLogo.css";  ở đầu src/index.css
  * =====================================================================*/
@@ -58,19 +59,18 @@ html.dark:not(.game-skin) .duck-home:has(.sh) .sh::before {
 /* Dời tiêu đề banner xuống một chút để không bị lớp mờ che */
 .duck-home .sh .title {
   top: 56px;
-  transition: opacity 0.2s;
-}
-/* Khi linh vật đang nói: mờ dòng tiêu đề đi để khung chữ nổi rõ, không bị chữ đè lên */
-.duck-home .sh:has(.bubble) .title {
-  opacity: 0.15;
-}
-/* Linh vật (kèm khung chữ) nằm trên các lớp chữ của banner */
-.duck-home .sh .pet {
-  z-index: 6;
 }
 
 /* ---------- 3) Khung chữ của linh vật (hiện khi bấm vào) ---------- */
+/* Khung nằm DƯỚI linh vật, đuôi nhọn lên trên. Linh vật giữ nguyên lớp gốc (núp sau đồi tuyết),
+   chỉ khung chữ được nâng lên trên đồi tuyết để không bị che. */
+.duck-home .sh .pet {
+  z-index: auto;
+}
 .duck-home .sh .bubble {
+  top: 82%;
+  bottom: auto;
+  z-index: 7;
   max-width: 230px;
   padding: 10px 16px 10px 18px;
   border: 3px solid transparent;
@@ -87,15 +87,20 @@ html.dark:not(.game-skin) .duck-home:has(.sh) .sh::before {
     0 8px 20px rgba(0, 0, 0, 0.38),
     0 0 0 3px rgba(255, 255, 255, 0.28),
     0 0 18px rgba(255, 210, 120, 0.45);
-  animation: xmasBubblePop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: xmasBubbleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-/* Đuôi khung: màu đỏ cùng viền */
+/* Sau 4 giây: trượt xuống và mờ dần rồi biến mất */
+.duck-home .sh .bubble.out {
+  animation: xmasBubbleOut 0.4s ease-in both;
+}
+/* Đuôi khung: ở trên, chỉ lên phía linh vật */
 .duck-home .sh .bubble:after {
+  top: -12px;
+  bottom: auto;
   margin-left: -9px;
-  bottom: -11px;
-  border-width: 9px;
-  border-top-color: #e11d2a;
-  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.25));
+  border-width: 0 9px 9px 9px;
+  border-color: transparent transparent #e11d2a transparent;
+  filter: drop-shadow(0 -2px 2px rgba(0, 0, 0, 0.2));
 }
 /* Huy hiệu bông tuyết ở góc trái trên */
 .duck-home .sh .bubble:before {
@@ -115,13 +120,23 @@ html.dark:not(.game-skin) .duck-home:has(.sh) .sh::before {
   font: 700 12px/1 sans-serif;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
 }
-@keyframes xmasBubblePop {
+@keyframes xmasBubbleIn {
   0% {
     opacity: 0;
-    transform: translateX(-50%) translateY(12px) scale(0.55);
+    transform: translateX(-50%) translateY(36px) scale(0.7);
   }
   100% {
     opacity: 1;
     transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+@keyframes xmasBubbleOut {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(36px) scale(0.85);
   }
 }
