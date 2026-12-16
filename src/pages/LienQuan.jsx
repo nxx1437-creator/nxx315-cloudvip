@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "../lib/supabaseClient.js";
+import { applySale } from "../lib/pricing.js";
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import TermsCheckbox from "../components/TermsCheckbox.jsx";
@@ -56,17 +57,32 @@ const AVAILABLE_PACKAGE_IDS = [
   "lq-2000",
 ];
 
+// amount là giá gốc; giá hiển thị trừ khuyến mãi Giáng Sinh (applySale).
+// Giá thật do máy chủ (create-lienquan-order) quyết định, phải khớp công thức này.
 const PACKAGES = [
-  { id: "lq-5", amount: 6000, quanhuy: 10, originalPrice: 6000, discount: 0, image: QUANHUY_IMG },
-  { id: "lq-10", amount: 11000, quanhuy: 20, originalPrice: 12000, discount: 8, image: QUANHUY_IMG },
-  { id: "lq-20", amount: 21000, quanhuy: 40, originalPrice: 24000, discount: 13, image: QUANHUY_IMG },
-  { id: "lq-50", amount: 51000, quanhuy: 102, originalPrice: 60000, discount: 15, image: QUANHUY_IMG },
-  { id: "lq-100", amount: 100500, quanhuy: 204, originalPrice: 120000, discount: 16, image: QUANHUY_IMG },
-  { id: "lq-200", amount: 200500, quanhuy: 408, originalPrice: 240000, discount: 16, image: QUANHUY_IMG },
-  { id: "lq-500", amount: 500500, quanhuy: 1020, originalPrice: 600000, discount: 17, image: QUANHUY_IMG },
-  { id: "lq-1000", amount: 1000500, quanhuy: 2090, originalPrice: 1200000, discount: 17, image: QUANHUY_IMG },
-  { id: "lq-2000", amount: 2000500, quanhuy: 4180, originalPrice: 2400000, discount: 17, image: QUANHUY_IMG },
-].map((p) => ({ ...p, soldOut: !AVAILABLE_PACKAGE_IDS.includes(p.id) }));
+  { id: "lq-5", amount: 6000, quanhuy: 10, originalPrice: 6000, image: QUANHUY_IMG },
+  { id: "lq-10", amount: 11000, quanhuy: 20, originalPrice: 12000, image: QUANHUY_IMG },
+  { id: "lq-20", amount: 21000, quanhuy: 40, originalPrice: 24000, image: QUANHUY_IMG },
+  { id: "lq-50", amount: 51000, quanhuy: 102, originalPrice: 60000, image: QUANHUY_IMG },
+  { id: "lq-100", amount: 100500, quanhuy: 204, originalPrice: 120000, image: QUANHUY_IMG },
+  { id: "lq-200", amount: 200500, quanhuy: 408, originalPrice: 240000, image: QUANHUY_IMG },
+  { id: "lq-500", amount: 500500, quanhuy: 1020, originalPrice: 600000, image: QUANHUY_IMG },
+  { id: "lq-1000", amount: 1000500, quanhuy: 2090, originalPrice: 1200000, image: QUANHUY_IMG },
+  { id: "lq-2000", amount: 2000500, quanhuy: 4180, originalPrice: 2400000, image: QUANHUY_IMG },
+].map((p) => {
+  const amount = applySale(p.amount);
+  return {
+    ...p,
+    amount,
+    discount:
+      p.originalPrice > amount
+        ? Math.round((1 - amount / p.originalPrice) * 100)
+        : 0,
+    soldOut: !AVAILABLE_PACKAGE_IDS.includes(p.id),
+  };
+});
+
+const MAX_DISCOUNT = Math.max(0, ...PACKAGES.map((p) => p.discount));
 
 const GUIDE_IMAGES = [
   {
@@ -270,7 +286,7 @@ function LienQuanHero({ onBack }) {
       perks={[
         { icon: Zap, label: "Tức thì" },
         { icon: ShieldCheck, label: "Bảo mật" },
-        { icon: TrendingUp, label: "Giảm 17%" },
+        { icon: TrendingUp, label: `Giảm ${MAX_DISCOUNT}%` },
       ]}
     />
   );
