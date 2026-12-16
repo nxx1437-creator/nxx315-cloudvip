@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import { SALE_END_MS, SALE_PCT, applyDiscount } from "../../lib/pricing.js";
 import {
@@ -88,23 +88,26 @@ const GROUPS = [
   },
 ].filter((g) => g.items.length > 0);
 
-function Box({ value, label }) {
+// Đồng hồ dạng thẻ lật nhỏ gọn: 2 ô số + nhãn (ng/g/p/s) ngay cạnh, vừa khít chiều ngang thẻ
+function Unit({ value, label }) {
   return (
-    <div className="flex flex-col items-center gap-1">
-      <div className="flex gap-1">
+    <span className="flex items-end gap-1">
+      <span className="flex gap-[3px]">
         {pad2(value)
           .split("")
           .map((c, i) => (
             <span
               key={i}
-              className="flex h-12 w-9 items-center justify-center rounded-lg bg-gradient-to-b from-black/70 to-black/40 font-mono text-[28px] font-extrabold leading-none text-amber-100 shadow-inner"
+              className="relative flex h-9 w-6 items-center justify-center rounded-md bg-black/45 font-mono text-[20px] font-extrabold leading-none text-amber-100 before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-black/60"
             >
               {c}
             </span>
           ))}
-      </div>
-      <span className="text-[11px] font-semibold text-amber-100/70">{label}</span>
-    </div>
+      </span>
+      <span className="pb-0.5 text-[12px] font-semibold leading-none text-amber-100/70">
+        {label}
+      </span>
+    </span>
   );
 }
 
@@ -155,52 +158,56 @@ export default function SaleModal({ onClose }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-x-0 bottom-0 top-3 overflow-y-auto overscroll-contain rounded-t-[28px] bg-[#0a0d0b] px-4 pb-10 pt-4 text-white"
+        className="absolute inset-x-0 bottom-0 top-3 overflow-y-auto overscroll-contain rounded-t-[28px] bg-[#0b0d0c] px-4 pb-10 pt-3 text-white"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng"
-          className="ml-auto flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/80 active:scale-95"
+          className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-white/70 active:scale-95"
         >
-          <X size={20} />
+          <X size={22} />
         </button>
 
-        {/* Thẻ khuyến mãi */}
-        <div className="mt-2 rounded-2xl border border-emerald-400/25 bg-gradient-to-b from-emerald-800/60 to-emerald-950 px-4 py-5 text-center">
-          <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-amber-200/80">
-            Christmas Sale
-          </p>
-          <h2 className="mt-1 text-[30px] font-extrabold italic leading-tight text-amber-100">
-            Giáng Sinh
-            <br />
-            Giảm {SALE_PCT}%
-          </h2>
-          <p className="mt-2 text-[14px] font-medium text-white/90">
-            Áp dụng cho Roblox, Free Fire và Liên Quân
-          </p>
+        {/* Thẻ khuyến mãi: nền xanh có hoa văn mờ như banner */}
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-300/20 bg-[#0f3a28] px-4 py-5 text-center">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-70"
+            style={{
+              backgroundImage:
+                "radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.5px),radial-gradient(rgba(255,255,255,.1) 1px,transparent 1.5px)",
+              backgroundSize: "30px 30px,47px 47px",
+              backgroundPosition: "0 0,12px 18px",
+            }}
+          />
+          <div className="relative">
+            <h2 className="text-[28px] font-black italic leading-tight text-amber-200">
+              Giáng Sinh Sale
+            </h2>
+            <p className="mt-1 text-[15px] font-semibold text-white">
+              Giảm {SALE_PCT}% Roblox, Free Fire, Liên Quân
+            </p>
 
-          <div className="mt-4 flex items-start justify-center gap-3">
-            <Box value={d} label="ngày" />
-            <Box value={h} label="giờ" />
-            <Box value={m} label="phút" />
-            <Box value={s} label="giây" />
+            <div className="mt-4 flex items-end justify-center gap-2.5">
+              <Unit value={d} label="ng" />
+              <Unit value={h} label="g" />
+              <Unit value={m} label="p" />
+              <Unit value={s} label="s" />
+            </div>
+
+            <p className="mt-3 text-[12px] text-white/60">
+              Kết thúc 13:00 ngày 26/12 (giờ Việt Nam)
+            </p>
           </div>
-
-          <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-white/60">
-            Kết thúc 13:00 ngày 26/12 (giờ Việt Nam)
-          </p>
         </div>
 
         {/* Các gói được giảm */}
-        <h3 className="mt-6 text-[20px] font-extrabold">Gói đang giảm giá</h3>
-        <p className="mt-0.5 text-[12px] text-white/55">
-          Giá đã giảm sẵn, thanh toán bằng Coin.
-        </p>
+        <h3 className="mt-6 text-[18px] font-bold">Gói đang giảm giá</h3>
 
         {GROUPS.map((g) => (
-          <section key={g.title} className="mt-5">
-            <p className="mb-2 text-[12px] font-bold uppercase tracking-wider text-amber-200/70">
+          <section key={g.title} className="mt-4">
+            <p className="mb-2 text-[13px] font-semibold text-white/55">
               {g.title}
             </p>
             <div className="space-y-2">
@@ -221,11 +228,13 @@ export default function SaleModal({ onClose }) {
                       className="h-11 w-11 shrink-0 rounded-xl object-cover"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-bold">{it.title}</p>
-                      <p className="truncate text-[11px] text-white/50">{it.sub}</p>
+                      <p className="truncate text-[15px] font-semibold">
+                        {it.title}
+                      </p>
+                      <p className="truncate text-[12px] text-white/45">{it.sub}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-[14px] font-extrabold text-amber-100">
+                      <p className="text-[14px] font-bold text-amber-200">
                         {coin(it.price)}
                       </p>
                       {off > 0 && (
@@ -239,7 +248,6 @@ export default function SaleModal({ onClose }) {
                         </p>
                       )}
                     </div>
-                    <ChevronRight size={16} className="shrink-0 text-white/30" />
                   </button>
                 );
               })}
