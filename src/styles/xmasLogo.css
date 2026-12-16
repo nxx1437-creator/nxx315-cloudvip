@@ -1,8 +1,7 @@
 /* =====================================================================
  * Mùa Giáng sinh cho trang chủ (chỉ CSS, không đụng code React):
  *   1) Logo "Nxx315 Studio": chỉ đội thêm mũ ông già Noel trên chữ N.
- *   2) Thanh header (nút 3 gạch) đè trong suốt lên banner như Vietjet: banner chạy tận
- *      lên sát mép trên màn hình, header chỉ là lớp mờ mỏng phủ lên nên không còn khung.
+ *   2) Thanh header (nút 3 gạch) hòa vào banner bằng lớp mờ mỏng, không còn đường cắt cứng.
  *   3) Khung chữ khi bấm vào linh vật: viền kẹo Noel đỏ trắng, huy hiệu bông tuyết, nảy nhẹ.
  *
  * TẮT hết: xóa dòng  @import "./styles/xmasLogo.css";  ở đầu src/index.css
@@ -28,32 +27,46 @@ header .min-w-0 > button.font-extrabold::before {
   filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.25));
 }
 
-/* ---------- 2) Header trong suốt đè lên banner (chỉ khi trang có banner) ---------- */
-/* Header cao 64px: kéo phần sau lên 64px để banner nằm sát mép trên, nằm dưới header. */
-html:not(.game-skin) .duck-home:has(.sh) > header {
-  margin-bottom: -64px;
+/* ---------- 2) Header hòa vào banner ---------- */
+/* Lớp mỏng cùng màu header, đậm ở mép trên rồi nhạt dần vào ảnh. Chỉ áp dụng khi trang có banner. */
+html:not(.game-skin) .duck-home:has(.sh) .sh::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 64px;
+  z-index: 5;
+  pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(238, 250, 247, 0.94) 0%,
-    rgba(238, 250, 247, 0.7) 55%,
+    #eefaf7 0%,
+    rgba(238, 250, 247, 0.8) 22%,
+    rgba(238, 250, 247, 0.4) 55%,
     rgba(238, 250, 247, 0) 100%
-  ) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  border-bottom: 0 !important;
-  box-shadow: none !important;
+  );
 }
-html.dark:not(.game-skin) .duck-home:has(.sh) > header {
+html.dark:not(.game-skin) .duck-home:has(.sh) .sh::before {
   background: linear-gradient(
     180deg,
-    rgba(11, 17, 32, 0.94) 0%,
-    rgba(11, 17, 32, 0.7) 55%,
+    rgb(11, 17, 32) 0%,
+    rgba(11, 17, 32, 0.8) 22%,
+    rgba(11, 17, 32, 0.4) 55%,
     rgba(11, 17, 32, 0) 100%
-  ) !important;
+  );
 }
-/* Dời tiêu đề banner xuống dưới thanh header */
+/* Dời tiêu đề banner xuống một chút để không bị lớp mờ che */
 .duck-home .sh .title {
-  top: 78px;
+  top: 56px;
+  transition: opacity 0.2s;
+}
+/* Khi linh vật đang nói: mờ dòng tiêu đề đi để khung chữ nổi rõ, không bị chữ đè lên */
+.duck-home .sh:has(.bubble) .title {
+  opacity: 0.15;
+}
+/* Linh vật (kèm khung chữ) nằm trên các lớp chữ của banner */
+.duck-home .sh .pet {
+  z-index: 6;
 }
 
 /* ---------- 3) Khung chữ của linh vật (hiện khi bấm vào) ---------- */
