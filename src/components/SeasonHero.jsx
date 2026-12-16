@@ -64,7 +64,6 @@ const css = `
 @keyframes shShine{0%,14%,100%{color:#ffe9a8}7%{color:#fff;text-shadow:0 0 12px #ffc93c,0 2px 0 #b3121c}}
 @keyframes shSub{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes shTwinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
-@media (prefers-reduced-motion:reduce){.sh *{animation:none!important}.sh .m2{display:none}}
 `;
 
 // Điểm sáng theo % của ảnh nền (đèn đường, dây đèn, cây thông, cửa sổ tiệm)
