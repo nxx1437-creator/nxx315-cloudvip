@@ -15,6 +15,7 @@ import ForYouPackages from "../components/store/ForYouPackages.jsx";
 import PaymentProof from "../components/store/PaymentProof.jsx";
 import ScanAIIntroModal from "../components/store/ScanAIIntroModal.jsx";
 import StoreHero from "../components/store/StoreHero.jsx";
+import SaleBanner from "../components/store/SaleBanner.jsx";
 
 import useProfile from "../hooks/useProfile.js";
 import useStoreRanking, {
@@ -22,6 +23,7 @@ import useStoreRanking, {
   trackStoreGameView,
 } from "../hooks/useStoreRanking.js";
 import { trackGameView, getImageUrl } from "../lib/storeData.js";
+import { saleActive } from "../lib/pricing.js";
 import { useI18n } from "../i18n/index.js";
 
 // Tắt hiệu ứng làm mờ nền (backdrop-filter) trên trang Store cho đỡ giật khi cuộn.
@@ -148,7 +150,13 @@ export default function Store() {
     <div className="store-fast min-h-screen bg-white pb-28 font-['Be_Vietnam_Pro',sans-serif] text-slate-900">
       <style>{FAST_CSS}</style>
       <TopHeader />
-      <StoreHero value={query} onChange={setQuery} />
+      {/* Đang khuyến mãi Giáng Sinh: ẩn con mèo, hiện banner đếm ngược.
+          Hết khuyến mãi (xem SALE_END_MS trong lib/pricing.js) thì con mèo hiện lại. */}
+      {saleActive() ? (
+        <SaleBanner />
+      ) : (
+        <StoreHero value={query} onChange={setQuery} />
+      )}
 
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-4">
         {searching ? (
