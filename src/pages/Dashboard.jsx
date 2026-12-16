@@ -38,6 +38,7 @@ import EnablePushCard from "../components/home/EnablePushCard.jsx";
 import HomeBgSheet from "../components/home/HomeBgSheet.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
 import { MiniTile } from "../components/home/HomeTiles.jsx";
+import SeasonHero from "../components/SeasonHero.jsx";
 import { useI18n } from "../i18n/index.js";
 import "../styles/homeTheme.css";
 
@@ -164,6 +165,9 @@ export default function Dashboard() {
 
         {!loading && (
           <>
+            {/* ===== BANNER GIÁNG SINH / TẾT (tự ẩn nếu chưa có ảnh trong public/hero) ===== */}
+            <SeasonHero />
+
             {/* ===== HỒ SƠ ===== */}
             <DCard className="relative p-3.5">
               <button
