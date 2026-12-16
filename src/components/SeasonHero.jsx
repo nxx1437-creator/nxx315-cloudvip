@@ -49,9 +49,11 @@ const GLOWS = [
   { l: 87, t: 66, s: 18, d: 0.2 }, // cửa kính tiệm bên phải
 ];
 
-const IMG_BG = "/hero/bg.webp";
-const IMG_PET = "/hero/mascot.webp";
-const IMG_PET2 = "/hero/mascot2.webp";
+// "?v=2" để trình duyệt/service worker bỏ qua bản ảnh cũ đã lưu (đổi số này khi thay ảnh mới)
+const V = "?v=2";
+const IMG_BG = `/hero/bg.webp${V}`;
+const IMG_PET = `/hero/mascot.webp${V}`;
+const IMG_PET2 = `/hero/mascot2.webp${V}`;
 
 export default function SeasonHero() {
   // Chỉ hiện khi đã có ảnh nền trong public/hero (chưa có thì ẩn, không ảnh hưởng trang chủ)
