@@ -37,14 +37,14 @@ import { CosmeticAvatar } from "../components/cosmetics/Cosmetics.jsx";
 import EnablePushCard from "../components/home/EnablePushCard.jsx";
 import HomeBgSheet from "../components/home/HomeBgSheet.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
-import { MiniTile } from "../components/home/HomeTiles.jsx";
 import SeasonHero from "../components/SeasonHero.jsx";
 import { useI18n } from "../i18n/index.js";
 import "../styles/homeTheme.css";
+import "../styles/vjHome.css";
 
 function Chip({ children }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[13px] font-semibold text-slate-700 dark:border-white/15 dark:bg-black/20 dark:text-slate-200">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ffe28a] bg-[#fff6d6] px-3 py-1 text-[13px] font-bold text-[#a30d13] dark:border-white/15 dark:bg-white/10 dark:text-slate-100">
       {children}
     </span>
   );
@@ -53,13 +53,13 @@ function Chip({ children }) {
 /* Thanh chuyển tab nhỏ để gộp 2 thẻ thành 1 (biểu đồ, Top nhiệm vụ). */
 function Seg({ value, onChange, options }) {
   return (
-    <div className="flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-black/30">
+    <div className="flex gap-1 rounded-full border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-black/30">
       {options.map((o) => (
         <button
           key={o.v}
           type="button"
           onClick={() => onChange(o.v)}
-          className={`flex-1 rounded-lg py-1.5 text-[13px] font-bold transition ${
+          className={`flex-1 rounded-full py-1.5 text-[13px] font-bold transition ${
             value === o.v
               ? "bg-accent-500 text-white dark:bg-accent-400 dark:text-slate-950"
               : "text-slate-600 dark:text-slate-300"
@@ -88,6 +88,27 @@ function InfoRow({ icon: Icon, label, children, onClick }) {
   );
 }
 
+/* Màu ô biểu tượng trong lưới tiện ích (sáng / tối) */
+const APP_TONES = {
+  red: "bg-[#ffe9ea] text-[#d9141b] dark:bg-[#d9141b]/20 dark:text-[#ff7478]",
+  amber: "bg-[#fff3cf] text-[#b45309] dark:bg-amber-400/15 dark:text-amber-300",
+  violet: "bg-violet-100 text-violet-600 dark:bg-violet-400/15 dark:text-violet-300",
+  emerald: "bg-emerald-100 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300",
+  sky: "bg-sky-100 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300",
+  rose: "bg-rose-100 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300",
+};
+
+function AppItem({ icon: Icon, label, tone, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="vj-app">
+      <span className={`vj-ico ${APP_TONES[tone]}`}>
+        <Icon size={26} strokeWidth={2.1} />
+      </span>
+      <span className="vj-app-label">{label}</span>
+    </button>
+  );
+}
+
 export default function Dashboard() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
@@ -103,6 +124,8 @@ export default function Dashboard() {
   const [bgOpen, setBgOpen] = useState(false);
   const [chartTab, setChartTab] = useState("w7");
   const [topTab, setTopTab] = useState("week");
+  const [panelTab, setPanelTab] = useState("tasks"); // tasks | checkin | withdraw
+  const [appsOpen, setAppsOpen] = useState(true);
 
   const en = lang === "en";
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
@@ -133,9 +156,45 @@ export default function Dashboard() {
   // chế độ sáng chỉ phủ nhẹ để ảnh không bị xám đục.
   const veil = dark ? "rgba(0,0,0,.5)" : "rgba(0,0,0,.14)";
 
+  // 3 tab trong thẻ nổi (giống "Đặt vé / Khách sạn / Skyshop")
+  const PANEL_TABS = [
+    { v: "tasks", icon: ListChecks, l: en ? "Tasks" : "Nhiệm vụ" },
+    { v: "checkin", icon: CalendarCheck, l: en ? "Check-in" : "Điểm danh" },
+    { v: "withdraw", icon: Wallet, l: en ? "Withdraw" : "Rút tiền" },
+  ];
+
+  // 8 lối tắt trong lưới "Ứng dụng và tiện ích"
+  const APPS = [
+    { icon: CheckSquare, tone: "red", l: en ? "Tasks" : "Nhiệm vụ", to: "/tasks" },
+    { icon: Trophy, tone: "violet", l: en ? "Milestones" : "Mốc thưởng", to: "/milestones" },
+    { icon: CalendarCheck, tone: "amber", l: en ? "Check-in" : "Điểm danh", to: "/checkin" },
+    { icon: Wallet, tone: "emerald", l: en ? "Withdraw" : "Rút tiền", to: "/wallet" },
+    { icon: History, tone: "sky", l: en ? "History" : "Lịch sử", to: "/tasks/history" },
+    { icon: ShoppingBag, tone: "rose", l: en ? "Store" : "Cửa hàng", to: "/store" },
+    { icon: Users, tone: "amber", l: en ? "Invite" : "Mời bạn", to: "/invite" },
+    { icon: Headphones, tone: "red", l: en ? "Support" : "Hỗ trợ", to: "/contact" },
+  ];
+
+  const balance = (
+    <div>
+      <p className="text-[12px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        {en ? "Available balance" : "Số dư khả dụng"}
+      </p>
+      <p className="mt-0.5 flex items-end gap-2">
+        <span className="text-[36px] font-black leading-none tabular-nums text-[#d9141b] dark:text-[#ff7478]">
+          {fmt(profile?.coins)}
+        </span>
+        <span className="pb-0.5 text-[15px] font-bold text-slate-600 dark:text-slate-300">{coin}</span>
+        <span className="ml-auto pb-0.5 text-[14px] text-slate-500 dark:text-slate-400">
+          ≈ {fmt(profile?.coins)}đ
+        </span>
+      </p>
+    </div>
+  );
+
   return (
     <div
-      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white"
+      className="duck-home vj-home relative isolate min-h-screen overflow-hidden bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white"
       style={{ "--card-a": bg ? bg.opacity / 100 : 1 }}
     >
       <style>{`
@@ -168,121 +227,162 @@ export default function Dashboard() {
             {/* ===== BANNER GIÁNG SINH / TẾT (tự ẩn nếu chưa có ảnh trong public/hero) ===== */}
             <SeasonHero />
 
-            {/* ===== HỒ SƠ ===== */}
-            <DCard className="relative p-3.5">
-              <button
-                type="button"
-                onClick={() => setBgOpen(true)}
-                aria-label={en ? "Change background" : "Đổi hình nền"}
-                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 dark:border-white/15 dark:bg-black/30 dark:text-slate-200"
-              >
-                <ImagePlus size={18} />
-              </button>
-
-              <div className="flex items-center gap-2 pr-10">
-                {/* Avatar + khung đang dùng (khung lớn hơn avatar nên chừa lề) */}
-                <div className="shrink-0 p-2">
-                  <CosmeticAvatar
-                    userId={user?.id}
-                    src={avatarUrl}
-                    name={displayName}
-                    size={64}
-                    className="bg-slate-200 dark:bg-black"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-[13.5px] text-slate-600 dark:text-slate-300">
-                    <GreetIcon size={15} className="text-accent-600 dark:text-accent-400" />
-                    {greeting},
-                  </p>
-                  <h1 className="truncate text-[22px] font-extrabold leading-tight">{displayName}</h1>
-                </div>
+            {/* ===== THẺ NỔI: tab đỏ + thẻ trắng (hồ sơ + nội dung theo tab) ===== */}
+            <section className="vj-panel">
+              <div className="vj-tabs" role="tablist">
+                {PANEL_TABS.map(({ v, icon: Icon, l }) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="tab"
+                    aria-selected={panelTab === v}
+                    onClick={() => setPanelTab(v)}
+                    className="vj-tab"
+                  >
+                    <Icon size={18} strokeWidth={2.3} />
+                    {l}
+                  </button>
+                ))}
               </div>
 
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {stats?.member_no ? <Chip>#{stats.member_no}</Chip> : null}
-                {lv && (
-                  <Chip>
-                    <Crown size={14} className="text-accent-600 dark:text-accent-400" />
-                    {t("dash2.lvNow", { level: lv.level })}
-                  </Chip>
-                )}
-                {joined && (
-                  <Chip>
-                    {en ? "Joined" : "Tham gia"} {joined}
-                  </Chip>
-                )}
-              </div>
-
-              <div className="mt-3">
-                <p className="text-[12px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {en ? "Available balance" : "Số dư khả dụng"}
-                </p>
-                <p className="mt-0.5 flex items-end gap-2">
-                  <span className="text-[36px] font-black leading-none text-accent-600 tabular-nums dark:text-accent-400">
-                    {fmt(profile?.coins)}
-                  </span>
-                  <span className="pb-0.5 text-[15px] font-bold text-slate-600 dark:text-slate-300">{coin}</span>
-                  <span className="ml-auto pb-0.5 text-[14px] text-slate-500 dark:text-slate-400">
-                    ≈ {fmt(profile?.coins)}đ
-                  </span>
-                </p>
+              <DCard className="relative p-3.5 !rounded-[22px]">
                 <button
                   type="button"
-                  onClick={() => navigate("/tasks")}
-                  className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-accent-500 py-2.5 text-[15.5px] font-extrabold text-white transition active:scale-[0.98] dark:bg-accent-400 dark:text-slate-950"
+                  onClick={() => setBgOpen(true)}
+                  aria-label={en ? "Change background" : "Đổi hình nền"}
+                  className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 dark:border-white/15 dark:bg-black/30 dark:text-slate-200"
                 >
-                  <ListChecks size={18} strokeWidth={2.4} />
-                  {en ? "Do tasks" : "Làm nhiệm vụ"}
+                  <ImagePlus size={18} />
+                </button>
+
+                <div className="flex items-center gap-2 pr-10">
+                  {/* Avatar + khung đang dùng (khung lớn hơn avatar nên chừa lề) */}
+                  <div className="shrink-0 p-2">
+                    <CosmeticAvatar
+                      userId={user?.id}
+                      src={avatarUrl}
+                      name={displayName}
+                      size={58}
+                      className="bg-slate-200 dark:bg-black"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-[13.5px] text-slate-600 dark:text-slate-300">
+                      <GreetIcon size={15} className="text-accent-600 dark:text-accent-400" />
+                      {greeting},
+                    </p>
+                    <h1 className="truncate text-[21px] font-extrabold leading-tight">{displayName}</h1>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {stats?.member_no ? <Chip>#{stats.member_no}</Chip> : null}
+                  {lv && (
+                    <Chip>
+                      <Crown size={14} className="text-[#d9141b] dark:text-[#ff7478]" />
+                      {t("dash2.lvNow", { level: lv.level })}
+                    </Chip>
+                  )}
+                  {joined && (
+                    <Chip>
+                      {en ? "Joined" : "Tham gia"} {joined}
+                    </Chip>
+                  )}
+                </div>
+
+                <div className="mt-3 border-t border-slate-200 pt-3 dark:border-white/10">
+                  {panelTab === "tasks" && (
+                    <>
+                      {balance}
+                      <button type="button" onClick={() => navigate("/tasks")} className="vj-cta mt-3">
+                        <ListChecks size={19} strokeWidth={2.4} />
+                        {en ? "Do tasks" : "Làm nhiệm vụ"}
+                      </button>
+                      <div className="mt-3 space-y-2">
+                        <InfoRow icon={ListChecks} label={en ? "Today:" : "Hôm nay:"}>
+                          {stats
+                            ? `${fmt(s.count_today)} ${en ? "tasks" : "nhiệm vụ"} (+${fmt(s.coins_today)} ${coin} ≈ ${fmt(s.coins_today)}đ)`
+                            : "–"}
+                        </InfoRow>
+                      </div>
+                    </>
+                  )}
+
+                  {panelTab === "checkin" && (
+                    <>
+                      <div className="space-y-2">
+                        <InfoRow icon={CalendarCheck} label={en ? "Check-in:" : "Điểm danh:"}>
+                          {!stats ? (
+                            "–"
+                          ) : s.checkin_done ? (
+                            <span className="text-emerald-600 dark:text-emerald-400">
+                              {en ? "Claimed" : "Đã nhận"}
+                            </span>
+                          ) : (
+                            <span className="text-amber-600 dark:text-amber-300">
+                              {en ? "Not claimed – claim now!" : "Chưa nhận – Nhận ngay!"}
+                            </span>
+                          )}
+                        </InfoRow>
+                        <InfoRow icon={Star} label={en ? "Streak:" : "Chuỗi:"}>
+                          {stats ? `${s.checkin_streak} ${t("dash.days")}` : "–"}
+                        </InfoRow>
+                      </div>
+                      <button type="button" onClick={() => navigate("/checkin")} className="vj-cta mt-3">
+                        <CalendarCheck size={19} strokeWidth={2.4} />
+                        {stats?.checkin_done
+                          ? en
+                            ? "View check-in"
+                            : "Xem điểm danh"
+                          : en
+                          ? "Check in now"
+                          : "Điểm danh ngay"}
+                      </button>
+                    </>
+                  )}
+
+                  {panelTab === "withdraw" && (
+                    <>
+                      {balance}
+                      <div className="mt-3 space-y-2">
+                        <InfoRow
+                          icon={Wallet}
+                          label={en ? "Pending withdrawals:" : "Đơn rút chờ duyệt:"}
+                          onClick={() => navigate("/wallet")}
+                        >
+                          {num(s.pending_withdrawals)} {en ? "orders" : "đơn"}
+                        </InfoRow>
+                      </div>
+                      <button type="button" onClick={() => navigate("/wallet")} className="vj-cta mt-3">
+                        <Wallet size={19} strokeWidth={2.4} />
+                        {en ? "Withdraw now" : "Rút tiền ngay"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </DCard>
+            </section>
+
+            {/* ===== ỨNG DỤNG VÀ TIỆN ÍCH (lưới 4 cột, có nút Thu gọn / Mở rộng) ===== */}
+            <DCard className="p-3.5 !rounded-[22px]">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[17px] font-extrabold">
+                  {en ? "Apps & utilities" : "Ứng dụng và tiện ích"}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setAppsOpen((v) => !v)}
+                  className="text-[14px] font-bold text-[#e0151c] dark:text-[#ff7478]"
+                >
+                  {appsOpen ? (en ? "Collapse" : "Thu gọn") : en ? "Expand" : "Mở rộng"}
                 </button>
               </div>
-
-              <div className="mt-3 space-y-2 border-t border-slate-200 pt-3 dark:border-white/10">
-                <InfoRow icon={ListChecks} label={en ? "Today:" : "Hôm nay:"}>
-                  {stats
-                    ? `${fmt(s.count_today)} ${en ? "tasks" : "nhiệm vụ"} (+${fmt(s.coins_today)} ${coin} ≈ ${fmt(s.coins_today)}đ)`
-                    : "–"}
-                </InfoRow>
-                <InfoRow
-                  icon={CalendarCheck}
-                  label={en ? "Check-in:" : "Điểm danh:"}
-                  onClick={() => navigate("/checkin")}
-                >
-                  {!stats ? (
-                    "–"
-                  ) : s.checkin_done ? (
-                    <span className="text-emerald-600 dark:text-emerald-400">
-                      {en ? "Claimed" : "Đã nhận"} ({en ? "streak" : "Chuỗi"} {s.checkin_streak}{" "}
-                      {t("dash.days")})
-                    </span>
-                  ) : (
-                    <span className="text-amber-600 dark:text-amber-300">
-                      {en ? "Not claimed – claim now!" : "Chưa nhận – Nhận ngay!"} (
-                      {en ? "streak" : "Chuỗi"} {s.checkin_streak} {t("dash.days")})
-                    </span>
-                  )}
-                </InfoRow>
-                <InfoRow
-                  icon={Wallet}
-                  label={en ? "Pending withdrawals:" : "Đơn rút chờ duyệt:"}
-                  onClick={() => navigate("/wallet")}
-                >
-                  {num(s.pending_withdrawals)} {en ? "orders" : "đơn"}
-                </InfoRow>
+              <div className="mt-3.5 grid grid-cols-4 gap-x-2 gap-y-4">
+                {(appsOpen ? APPS : APPS.slice(0, 4)).map((a) => (
+                  <AppItem key={a.to} icon={a.icon} tone={a.tone} label={a.l} onClick={() => navigate(a.to)} />
+                ))}
               </div>
             </DCard>
-
-            {/* ===== LỐI TẮT (8 ô trong lưới 2 cột cho gọn) ===== */}
-            <div className="grid grid-cols-2 gap-2">
-              <MiniTile tone="accent" icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm coin"} onClick={() => navigate("/tasks")} />
-              <MiniTile tone="violet" icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Day/week/month" : "Ngày, tuần, tháng"} onClick={() => navigate("/milestones")} />
-              <MiniTile tone="amber" icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep your streak" : "Nhận coin, giữ chuỗi"} onClick={() => navigate("/checkin")} />
-              <MiniTile tone="emerald" icon={Wallet} title={en ? "Withdraw" : "Rút Tiền"} sub={en ? "Bank & e-wallet" : "Ví & ngân hàng"} onClick={() => navigate("/wallet")} />
-              <MiniTile tone="sky" icon={History} title={en ? "Task history" : "Lịch Sử"} sub={en ? "Status & token" : "Trạng thái & token"} onClick={() => navigate("/tasks/history")} />
-              <MiniTile tone="emerald" icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
-              <MiniTile tone="rose" icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
-              <MiniTile tone="accent" icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Khi cần giúp"} onClick={() => navigate("/contact")} />
-            </div>
 
             {/* ===== LƯỢT HOÀN THÀNH ===== */}
             <StatCard

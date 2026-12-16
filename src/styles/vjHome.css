@@ -1,0 +1,154 @@
+/* =====================================================================
+ * Giao diện trang chủ kiểu Vietjet: header đỏ, thẻ tab nổi trên banner,
+ * lưới "Ứng dụng và tiện ích", thanh điều hướng nổi.
+ * Chỉ áp dụng trong trang Dashboard (class .vj-home), không ảnh hưởng trang khác.
+ *
+ * ĐỔI MÀU CHỦ ĐẠO: sửa 3 biến --vj-* và 3 biến --accent-* ngay bên dưới.
+ * Muốn quay về màu xanh cũ: xóa 3 dòng --accent-* (xem ghi chú).
+ * =====================================================================*/
+
+.vj-home {
+  --vj-red: #e0151c;
+  --vj-red-d: #b70e14;
+  --vj-yellow: #ffd21f;
+  /* Màu nhấn của cả trang chủ (nút tab, biểu tượng...) đổi sang đỏ. Xóa 3 dòng này để dùng lại màu nhấn cũ. */
+  --accent-400: 255 107 112;
+  --accent-500: 224 21 28;
+  --accent-600: 200 16 22;
+}
+
+/* ---------- Header đỏ ---------- */
+.vj-home > header {
+  background: linear-gradient(180deg, #c9111a 0%, #e3202a 100%) !important;
+  border-bottom: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 2px 10px rgba(180, 14, 20, 0.25);
+}
+.vj-home > header button.h-10.w-10 {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.14);
+}
+.vj-home > header button.h-10.w-10:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+.vj-home > header .min-w-0 > button.font-extrabold {
+  color: #fff !important;
+}
+.vj-home > header .min-w-0 > button.font-extrabold span {
+  color: var(--vj-yellow) !important;
+}
+
+/* ---------- Thẻ tab nổi (giống ô "Đặt vé / Khách sạn / Skyshop") ---------- */
+.vj-panel {
+  position: relative;
+  z-index: 5;
+  border-radius: 26px;
+  padding: 8px 10px 12px;
+  background: linear-gradient(180deg, #e8222a 0%, #c70f16 100%);
+  box-shadow: 0 12px 26px rgba(200, 16, 22, 0.32);
+}
+/* Nếu có banner thì thẻ đè lên mép dưới banner */
+.vj-home .sh + .vj-panel {
+  margin-top: -30px !important;
+}
+.vj-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px 2px 8px;
+}
+.vj-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 2px 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.78);
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.vj-tab[aria-selected="true"] {
+  color: #fff;
+  border-bottom-color: #fff;
+}
+
+/* ---------- Nút vàng bo tròn (giống nút "Nguyễn cơ") ---------- */
+.vj-cta {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #c8101a;
+  background: linear-gradient(180deg, #ffe34f 0%, #ffc800 100%);
+  box-shadow: 0 6px 14px rgba(255, 190, 0, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.vj-cta:active {
+  transform: scale(0.98);
+}
+
+/* ---------- Lưới "Ứng dụng và tiện ích" ---------- */
+.vj-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.vj-app:active .vj-ico {
+  transform: scale(0.94);
+}
+.vj-ico {
+  display: flex;
+  height: 56px;
+  width: 56px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  transition: transform 0.15s;
+}
+.vj-app-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1e293b;
+}
+html.dark .vj-app-label {
+  color: #e2e8f0;
+}
+
+/* ---------- Thanh điều hướng dưới: viên thuốc nổi, mục đang chọn màu đỏ ---------- */
+.vj-home nav.fixed > div {
+  border-radius: 30px;
+  border: 1px solid rgba(224, 21, 28, 0.1);
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+}
+html.dark .vj-home nav.fixed > div {
+  background: rgba(15, 20, 28, 0.97);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.vj-home nav.fixed .text-emerald-600 {
+  color: var(--vj-red) !important;
+}
+.vj-home nav.fixed span {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 11.5px !important;
+}
