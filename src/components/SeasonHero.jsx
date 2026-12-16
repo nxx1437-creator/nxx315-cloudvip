@@ -1,65 +1,126 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-// Đổi theme: "christmas" | "tet"
-const THEME = "christmas";
-
-const SKY = {
-  christmas: "linear-gradient(180deg,#7da0e6 0%,#f3c9b0 55%,#ffd9a0 75%,#fff6e6 100%)",
-  tet: "linear-gradient(180deg,#b3121c 0%,#e8452f 55%,#ffb347 100%)",
-};
+const GREETS = [
+  "Giáng sinh vui vẻ! 🎄",
+  "Làm nhiệm vụ nhận xu nha! 💰",
+  "Chúc bạn một mùa lễ thật vui! ❄️",
+  "Nhớ điểm danh mỗi ngày nhé! 🎁",
+];
 
 const css = `
-.sh{position:relative;width:100%;aspect-ratio:1/0.9;overflow:hidden;border-radius:20px}
-.sh img{position:absolute;display:block;user-select:none;pointer-events:none}
-.sh .santa{left:16%;top:30%;width:46%;transform-origin:50% 90%;animation:shFloat 4s ease-in-out infinite}
-.sh .elf{left:19%;top:50%;width:14%;transform-origin:50% 100%;animation:shBounce 1.6s ease-in-out infinite}
-.sh .sack{left:5%;top:53%;width:17%}
-.sh .mail{left:73%;top:27%;width:19%}
-.sh .snowman{left:66%;top:53%;width:15%;transform-origin:50% 100%;animation:shSway 3s ease-in-out infinite}
-.sh .hills{left:0;bottom:0;width:100%}
-.sh .env{width:9%;opacity:0}
-.sh .env1{left:62%;top:36%;animation:shFly 5s ease-in infinite}
-.sh .env2{left:62%;top:36%;animation:shFly 5s ease-in 2.5s infinite}
-.sh .flake{position:absolute;top:-6%;border-radius:50%;background:#fff;opacity:.85;animation:shFall linear infinite}
-@keyframes shFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2.5%) rotate(1deg)}}
-@keyframes shBounce{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-6%) scaleY(1.03)}}
-@keyframes shSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-@keyframes shFly{0%{opacity:0;transform:translate(0,0) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translate(-160%,-140%) rotate(-25deg)}}
+.sh{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:20px;background:#0b1020}
+.sh .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;pointer-events:none}
+.sh .glow{position:absolute;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,200,110,.85) 0%,rgba(255,170,70,.35) 40%,rgba(255,170,70,0) 70%);
+  animation:shGlow 2.8s ease-in-out infinite}
+.sh .flake{position:absolute;top:-6%;border-radius:50%;background:#fff;opacity:.9;pointer-events:none;animation:shFall linear infinite}
+.sh .pet{position:absolute;left:30%;bottom:1%;width:36%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sh .pet img{display:block;width:100%;user-select:none;-webkit-user-drag:none;transform-origin:50% 100%;
+  filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));animation:shIdle 2.2s ease-in-out infinite}
+.sh .pet.jump img{animation:shJump .6s ease-out 1}
+.sh .shadow{position:absolute;left:12%;right:12%;bottom:-2%;height:8%;border-radius:50%;
+  background:rgba(0,0,0,.4);filter:blur(5px);animation:shShadow 2.2s ease-in-out infinite}
+.sh .bubble{position:absolute;left:58%;bottom:78%;min-width:120px;max-width:200px;padding:7px 11px;border-radius:14px;
+  background:#fff;color:#1e293b;font:700 12.5px/1.3 "Be Vietnam Pro",sans-serif;text-align:center;
+  box-shadow:0 4px 14px rgba(0,0,0,.3);animation:shPop .25s ease-out}
+.sh .bubble:after{content:"";position:absolute;left:18px;bottom:-6px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+@keyframes shIdle{0%,100%{transform:translateY(0) scale(1,1) rotate(-1.2deg)}50%{transform:translateY(-3%) scale(.98,1.03) rotate(1.2deg)}}
+@keyframes shJump{0%{transform:translateY(0) scale(1.06,.92)}40%{transform:translateY(-22%) scale(.95,1.07)}70%{transform:translateY(0) scale(1.08,.9)}100%{transform:translateY(0) scale(1,1)}}
+@keyframes shShadow{0%,100%{transform:scaleX(1);opacity:.4}50%{transform:scaleX(.86);opacity:.28}}
+@keyframes shGlow{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
 @keyframes shFall{0%{top:-6%;transform:translateX(0)}100%{top:106%;transform:translateX(var(--dx))}}
+@keyframes shPop{from{opacity:0;transform:translateY(6px) scale(.9)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sh *{animation:none!important}}
 `;
 
-const p = (n) => `/hero/${n}.webp`;
+// Điểm sáng đặt theo % của ảnh nền (đèn lồng, đèn đường, dây đèn, cây thông)
+const GLOWS = [
+  { l: 92, t: 17, s: 11, d: 0 },
+  { l: 55, t: 43, s: 8, d: 0.6 },
+  { l: 34, t: 40, s: 7, d: 1.1 },
+  { l: 7, t: 55, s: 9, d: 0.3 },
+  { l: 22, t: 77, s: 10, d: 1.4 },
+  { l: 82, t: 55, s: 9, d: 0.9 },
+];
+
+const IMG_BG = "/hero/bg.webp";
+const IMG_PET = "/hero/mascot.webp";
 
 export default function SeasonHero() {
-  // Chỉ hiện khi ảnh santa đã có trong public/hero (chưa có thì ẩn, không lỗi trang chủ)
+  // Chỉ hiện khi đã có ảnh nền trong public/hero (chưa có thì ẩn, không ảnh hưởng trang chủ)
   const [ready, setReady] = useState(false);
+  const [petOk, setPetOk] = useState(true);
+  const [jump, setJump] = useState(false);
+  const [msg, setMsg] = useState("");
 
   useEffect(() => {
     const img = new Image();
     img.onload = () => setReady(true);
     img.onerror = () => setReady(false);
-    img.src = p("santa");
+    img.src = IMG_BG;
   }, []);
+
+  useEffect(() => {
+    if (!msg) return;
+    const id = setTimeout(() => setMsg(""), 2600);
+    return () => clearTimeout(id);
+  }, [msg]);
 
   const flakes = useMemo(
     () =>
-      Array.from({ length: 28 }, (_, i) => ({
+      Array.from({ length: 30 }, (_, i) => ({
         id: i,
         left: Math.random() * 100,
-        size: 3 + Math.random() * 5,
-        dur: 6 + Math.random() * 8,
-        delay: -Math.random() * 10,
-        dx: (Math.random() - 0.5) * 60,
+        size: 2 + Math.random() * 4,
+        dur: 7 + Math.random() * 9,
+        delay: -Math.random() * 12,
+        dx: (Math.random() - 0.5) * 70,
       })),
     []
   );
 
+  const tap = () => {
+    setJump(false);
+    requestAnimationFrame(() => setJump(true));
+    setMsg(GREETS[Math.floor(Math.random() * GREETS.length)]);
+  };
+
   if (!ready) return null;
 
   return (
-    <div className="sh" style={{ background: SKY[THEME] }}>
+    <div className="sh">
       <style>{css}</style>
+      <img className="bg" src={IMG_BG} alt="" />
+
+      {GLOWS.map((g, i) => (
+        <span
+          key={i}
+          className="glow"
+          style={{
+            left: `${g.l}%`,
+            top: `${g.t}%`,
+            width: `${g.s}%`,
+            height: `${g.s}%`,
+            marginLeft: `-${g.s / 2}%`,
+            marginTop: `-${g.s / 2}%`,
+            animationDelay: `${g.d}s`,
+          }}
+        />
+      ))}
+
+      {petOk && (
+        <div
+          className={`pet${jump ? " jump" : ""}`}
+          onClick={tap}
+          onAnimationEnd={() => setJump(false)}
+          role="button"
+          aria-label="Linh vật"
+        >
+          {msg && <div className="bubble">{msg}</div>}
+          <div className="shadow" />
+          <img src={IMG_PET} alt="" onError={() => setPetOk(false)} draggable={false} />
+        </div>
+      )}
 
       {flakes.map((f) => (
         <span
@@ -75,15 +136,6 @@ export default function SeasonHero() {
           }}
         />
       ))}
-
-      <img className="mail" src={p("mailbox")} alt="" loading="lazy" />
-      <img className="env env1" src={p("envelope")} alt="" />
-      <img className="env env2" src={p("envelope")} alt="" />
-      <img className="sack" src={p("sack")} alt="" loading="lazy" />
-      <img className="santa" src={p("santa")} alt="" />
-      <img className="elf" src={p("elf")} alt="" />
-      <img className="snowman" src={p("snowman")} alt="" loading="lazy" />
-      <img className="hills" src={p("hills")} alt="" />
     </div>
   );
 }
