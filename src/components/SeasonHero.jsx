@@ -43,8 +43,6 @@ const css = `
   filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 .sh .pet.jump .body{animation:shJump .6s ease-out 1}
 .sh .m{display:block;width:100%;user-select:none;-webkit-user-drag:none}
-.sh .m1{animation:shPoseA 4s ease-in-out infinite}
-.sh .m2{position:absolute;inset:0;opacity:0;animation:shPoseB 4s ease-in-out infinite}
 .sh .shadow{position:absolute;left:8%;right:8%;bottom:-3%;height:9%;border-radius:50%;
   background:rgba(0,0,0,.45);filter:blur(5px);animation:shShadow 2.4s ease-in-out infinite}
 .sh .bubble{position:absolute;left:50%;bottom:102%;width:max-content;max-width:200px;padding:7px 11px;border-radius:14px;
@@ -54,8 +52,6 @@ const css = `
 .sh .hills{position:absolute;left:0;bottom:-1px;width:100%;height:15%;z-index:2;pointer-events:none}
 @keyframes shIdle{0%,100%{transform:translateY(0) scale(1,1) rotate(-1deg)}50%{transform:translateY(-2.5%) scale(.985,1.025) rotate(1deg)}}
 @keyframes shJump{0%{transform:translateY(0) scale(1.06,.92)}40%{transform:translateY(-20%) scale(.95,1.07)}70%{transform:translateY(0) scale(1.08,.9)}100%{transform:translateY(0) scale(1,1)}}
-@keyframes shPoseA{0%,38%{opacity:1}50%,88%{opacity:0}100%{opacity:1}}
-@keyframes shPoseB{0%,38%{opacity:0}50%,88%{opacity:1}100%{opacity:0}}
 @keyframes shShadow{0%,100%{transform:scaleX(1);opacity:.45}50%{transform:scaleX(.88);opacity:.3}}
 @keyframes shGlow{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
 @keyframes shFall{0%{top:-6%;transform:translateX(0) rotate(0)}100%{top:106%;transform:translateX(var(--dx)) rotate(360deg)}}
@@ -93,7 +89,6 @@ const SPARKS = [
 const V = "?v=2";
 const IMG_BG = `/hero/bg.webp${V}`;
 const IMG_PET = `/hero/mascot.webp${V}`;
-const IMG_PET2 = `/hero/mascot2.webp${V}`;
 
 const WAVE =
   "M0 38 C35 16 80 14 120 30 C165 48 205 18 255 22 C305 26 345 46 400 20 L400 70 L0 70 Z";
@@ -216,8 +211,7 @@ export default function SeasonHero() {
           )}
           <div className="shadow" />
           <div className="body" onAnimationEnd={(e) => e.target === e.currentTarget && setJump(false)}>
-            <img className="m m1" src={IMG_PET} alt="" onError={() => setPetOk(false)} draggable={false} />
-            <img className="m m2" src={IMG_PET2} alt="" draggable={false} />
+            <img className="m" src={IMG_PET} alt="" onError={() => setPetOk(false)} draggable={false} />
           </div>
         </div>
       )}
