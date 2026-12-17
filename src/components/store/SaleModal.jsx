@@ -157,9 +157,10 @@ export default function SaleModal({ onClose }) {
       aria-label="Khuyến mãi Giáng Sinh"
       onClick={onClose}
     >
+      {/* top-[14vh]: bảng thấp xuống, chừa khoảng trống phía trên (không sát đỉnh màn hình) */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-x-0 bottom-0 top-3 overflow-y-auto overscroll-contain rounded-t-[28px] bg-white px-4 pb-10 pt-3 text-slate-900 dark:bg-[#0b0d0c] dark:text-white"
+        className="absolute inset-x-0 bottom-0 top-[14vh] overflow-y-auto overscroll-contain rounded-t-[28px] bg-white px-4 pb-10 pt-3 text-slate-900 dark:bg-[#0b0d0c] dark:text-white"
       >
         <button
           type="button"
