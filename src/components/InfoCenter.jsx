@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
+  BookOpen,
   Bell,
   ClipboardList,
   Flame,
+  HelpCircle,
   Loader2,
   Mail,
   Megaphone,
@@ -18,8 +20,8 @@ import { useI18n } from "../i18n/index.js";
 // Trung tâm thông tin: 2 tab
 //  - Giới thiệu: thông báo type = "announcement" (banner ảnh, tiêu đề, mô tả, nút xem ngay)
 //  - Thông báo: các thông báo còn lại gom theo ngày
+// Phía trên hộp: nút Hướng dẫn (/guide), Trung tâm hỗ trợ (/support) bên trái, nút X bên phải.
 // Giao diện trắng / đen theo class "dark" trên <html> (Tailwind dark:)
-// Cỡ chữ và khoảng cách đã thu nhỏ cho gọn như bản mẫu.
 
 const TEXT = {
   vi: {
@@ -35,6 +37,8 @@ const TEXT = {
     noNotif: "Chưa có thông báo nào",
     noNotifSub: "Làm nhiệm vụ để nhận thông báo nhé!",
     close: "Đóng",
+    guide: "Hướng dẫn",
+    support: "Trung tâm hỗ trợ",
   },
   en: {
     title: "Information Center",
@@ -49,6 +53,8 @@ const TEXT = {
     noNotif: "No notifications yet",
     noNotifSub: "Complete tasks to get notified!",
     close: "Close",
+    guide: "Guide",
+    support: "Support center",
   },
 };
 
@@ -70,6 +76,18 @@ const DEFAULT_COLOR = "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-sl
 
 const isIntro = (n) => n.type === "announcement";
 const MAX_SLIDES = 5;
+
+// Hiệu ứng mở: nền tối dần + hộp hiện lên (mờ → rõ, trượt nhẹ từ dưới), ~0.2 giây
+const ANIM_CSS = `
+@keyframes icFade{from{opacity:0}to{opacity:1}}
+@keyframes icPop{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.ic-overlay{animation:icFade .18s ease-out both}
+.ic-pop{animation:icPop .24s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){.ic-overlay,.ic-pop{animation:none}}
+`;
+
+const roundBtn =
+  "flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-lg ring-1 ring-black/10 transition active:scale-95 dark:bg-[#2a2b30] dark:text-white dark:ring-white/10";
 
 export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
   const navigate = useNavigate();
@@ -178,6 +196,11 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
     }
   };
 
+  const goTo = (path) => {
+    onClose?.();
+    navigate(path);
+  };
+
   const onScroll = (e) => {
     const el = e.currentTarget;
     const i = Math.round(el.scrollLeft / (el.clientWidth || 1));
@@ -282,18 +305,23 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/55 sm:items-center sm:p-4"
+      className="ic-overlay fixed inset-0 z-[100] flex items-end justify-center bg-black/70 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}
     >
-      <div className="w-full max-w-md px-3 sm:px-0">
-        {/* Nút đóng nổi phía trên bảng, như bản mẫu */}
-        <div className="mb-2 flex justify-end">
-          <button
-            onClick={onClose}
-            aria-label={L.close}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition active:scale-95"
-          >
-            <X size={16} />
+      <style>{ANIM_CSS}</style>
+      <div className="ic-pop w-full max-w-md px-3 sm:px-0">
+        {/* Hàng nút phía trên hộp: Hướng dẫn, Trung tâm hỗ trợ (trái) | X (phải) */}
+        <div className="mb-2 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <button onClick={() => goTo("/guide")} aria-label={L.guide} title={L.guide} className={roundBtn}>
+              <BookOpen size={16} />
+            </button>
+            <button onClick={() => goTo("/support")} aria-label={L.support} title={L.support} className={roundBtn}>
+              <HelpCircle size={17} />
+            </button>
+          </div>
+          <button onClick={onClose} aria-label={L.close} title={L.close} className={roundBtn}>
+            <X size={18} />
           </button>
         </div>
 
