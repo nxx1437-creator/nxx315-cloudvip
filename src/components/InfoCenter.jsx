@@ -20,8 +20,12 @@ import { useI18n } from "../i18n/index.js";
 // Trung tâm thông tin: 2 tab
 //  - Giới thiệu: thông báo type = "announcement" (banner ảnh, tiêu đề, mô tả, nút xem ngay)
 //  - Thông báo: các thông báo còn lại gom theo ngày
-// Phía trên hộp: nút Hướng dẫn (/guide), Trung tâm hỗ trợ (/support) bên trái, nút X bên phải.
-// Giao diện trắng / đen theo class "dark" trên <html> (Tailwind dark:)
+// Chỉ 2 màu nền: trắng / đen (theo class "dark" trên <html>), không có màu xanh đỏ vàng loè loẹt.
+// Chữ: Be Vietnam Pro (font thiết kế cho tiếng Việt).
+
+const FONT = '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif';
+const FONT_HREF =
+  "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap";
 
 const TEXT = {
   vi: {
@@ -66,28 +70,78 @@ const ICONS = {
   system: Megaphone,
 };
 
-const TYPE_COLORS = {
-  task_reminder: "bg-rose-100 text-rose-500 dark:bg-rose-500/15 dark:text-rose-300",
-  streak_complete: "bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300",
-  top_rank: "bg-purple-100 text-purple-600 dark:bg-purple-500/15 dark:text-purple-300",
-  system: "bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300",
-};
-const DEFAULT_COLOR = "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300";
-
 const isIntro = (n) => n.type === "announcement";
 const MAX_SLIDES = 5;
 
-// Hiệu ứng mở: nền tối dần + hộp hiện lên (mờ → rõ, trượt nhẹ từ dưới), ~0.2 giây
+// Nhớ danh sách lần mở trước → mở lần sau hiện ngay, không chờ tải (đỡ giật)
+let CACHE = { uid: null, items: [] };
+
+// Hiệu ứng chỉ dùng opacity + transform (chạy trên GPU nên mượt)
 const ANIM_CSS = `
 @keyframes icFade{from{opacity:0}to{opacity:1}}
-@keyframes icPop{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
-.ic-overlay{animation:icFade .18s ease-out both}
-.ic-pop{animation:icPop .24s cubic-bezier(.2,.8,.2,1) both}
-@media (prefers-reduced-motion:reduce){.ic-overlay,.ic-pop{animation:none}}
+@keyframes icFadeOut{from{opacity:1}to{opacity:0}}
+@keyframes icUp{from{opacity:0;transform:translate3d(0,22px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes icDown{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(0,16px,0)}}
+.ic-overlay{animation:icFade .16s ease-out both}
+.ic-overlay-out{animation:icFadeOut .15s ease-in both}
+.ic-pop{animation:icUp .26s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+.ic-pop-out{animation:icDown .15s ease-in both;will-change:transform,opacity}
+.ic-scroll{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transform:translateZ(0)}
+@media (prefers-reduced-motion:reduce){.ic-overlay,.ic-overlay-out,.ic-pop,.ic-pop-out{animation:none}}
 `;
 
 const roundBtn =
-  "flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-lg ring-1 ring-black/10 transition active:scale-95 dark:bg-[#2a2b30] dark:text-white dark:ring-white/10";
+  "flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-800 ring-1 ring-black/10 transition active:scale-95 dark:bg-[#2a2b30] dark:text-white dark:ring-white/10";
+
+const NEUTRAL = "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white";
+
+function Thumb({ n }) {
+  const Icon = ICONS[n.icon] || Bell;
+  return n.image_url ? (
+    <img
+      src={n.image_url}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      className="h-11 w-11 shrink-0 rounded-lg bg-slate-200 object-cover dark:bg-white/5"
+    />
+  ) : (
+    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${NEUTRAL}`}>
+      <Icon size={18} strokeWidth={2} />
+    </div>
+  );
+}
+
+function NotifCard({ n, onGo, time }) {
+  return (
+    <button
+      onClick={() => onGo(n)}
+      className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left active:opacity-80 dark:border-white/5 dark:bg-[#141519]"
+    >
+      <Thumb n={n} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10.5px] text-slate-400 dark:text-slate-500">{time}</span>
+          {!n.is_read && <span className="h-1.5 w-1.5 rounded-full bg-slate-900 dark:bg-white" />}
+        </div>
+        <p
+          className={`text-[13px] leading-[18px] ${
+            n.is_read
+              ? "font-semibold text-slate-600 dark:text-slate-300"
+              : "font-bold text-slate-900 dark:text-white"
+          }`}
+        >
+          {n.title}
+        </p>
+        {n.body && (
+          <p className="mt-px whitespace-pre-line break-words text-[11.5px] leading-4 text-slate-500 dark:text-slate-400">
+            {n.body}
+          </p>
+        )}
+      </div>
+    </button>
+  );
+}
 
 export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
   const navigate = useNavigate();
@@ -100,14 +154,47 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
   const [loading, setLoading] = useState(false);
   const [slide, setSlide] = useState(0);
   const [expanded, setExpanded] = useState({});
+  const [closing, setClosing] = useState(false);
   const doneRef = useRef(new Set());
+  const closeRef = useRef(null);
 
-  // Tải thông báo mỗi lần mở
+  // Nạp sẵn font ngay khi trang chạy (để lúc mở hộp chữ đã đẹp)
+  useEffect(() => {
+    if (typeof document === "undefined" || document.getElementById("ic-font")) return;
+    const l = document.createElement("link");
+    l.id = "ic-font";
+    l.rel = "stylesheet";
+    l.href = FONT_HREF;
+    document.head.appendChild(l);
+  }, []);
+
+  const close = () => {
+    if (closing) return;
+    setClosing(true);
+    setTimeout(() => onClose?.(), 150);
+  };
+  closeRef.current = close;
+
+  // Tải thông báo mỗi lần mở (có cache thì hiện ngay, tải ngầm để cập nhật)
   useEffect(() => {
     if (!open || !userId) return;
     let alive = true;
-    (async () => {
+    setClosing(false);
+    doneRef.current = new Set();
+    setSlide(0);
+    setExpanded({});
+
+    const cached = CACHE.uid === userId ? CACHE.items : null;
+    if (cached && cached.length) {
+      setItems(cached);
+      setTab(cached.some(isIntro) ? "intro" : "notif");
+      setLoading(false);
+    } else {
+      setItems([]);
       setLoading(true);
+    }
+
+    (async () => {
       try {
         const { data } = await supabase
           .from("notifications")
@@ -117,11 +204,9 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
           .limit(60);
         if (!alive) return;
         const list = data || [];
-        doneRef.current = new Set();
+        CACHE = { uid: userId, items: list };
         setItems(list);
-        setSlide(0);
-        setExpanded({});
-        setTab(list.some(isIntro) ? "intro" : "notif");
+        if (!cached || !cached.length) setTab(list.some(isIntro) ? "intro" : "notif");
       } catch (e) {
         console.error("InfoCenter load error:", e);
       } finally {
@@ -133,18 +218,23 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
     };
   }, [open, userId]);
 
+  // Giữ cache khớp với trạng thái đã đọc
+  useEffect(() => {
+    if (userId && items.length) CACHE = { uid: userId, items };
+  }, [items, userId]);
+
   // Khóa cuộn trang + phím Esc
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e) => e.key === "Escape" && onClose?.();
+    const onKey = (e) => e.key === "Escape" && closeRef.current?.();
     document.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const intros = useMemo(() => items.filter(isIntro), [items]);
   const normals = useMemo(() => items.filter((n) => !isIntro(n)), [items]);
@@ -181,10 +271,12 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
     }
   };
 
-  // Banner đang hiện thì coi như đã đọc
+  // Banner đang hiện thì coi như đã đọc (chờ hiệu ứng mở xong mới ghi để khỏi giật)
   const current = slides[slide];
   useEffect(() => {
-    if (open && tab === "intro" && current && !current.is_read) markRead(current.id);
+    if (!open || tab !== "intro" || !current || current.is_read) return;
+    const t = setTimeout(() => markRead(current.id), 400);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, tab, current?.id]);
 
@@ -235,81 +327,33 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
       <button
         key={id}
         onClick={() => setTab(id)}
-        className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[11.5px] font-semibold transition ${
+        className={`relative flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold ${
           active
             ? "bg-white text-slate-900 dark:bg-[#1c1d22] dark:text-white"
-            : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            : "text-slate-500 dark:text-slate-400"
         }`}
       >
         <span className="relative">
           <Icon size={17} />
           {dot > 0 && (
-            <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-slate-50 dark:ring-[#141519]" />
+            <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-slate-900 ring-2 ring-slate-50 dark:bg-white dark:ring-[#141519]" />
           )}
         </span>
-        {active ? label : <span className="h-[15px]" />}
+        {active && <span>{label}</span>}
       </button>
     );
   };
-
-  const cardCls =
-    "flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition active:scale-[0.99] dark:border-white/5 dark:bg-[#141519]";
-
-  const Thumb = ({ n }) => {
-    const Icon = ICONS[n.icon] || Bell;
-    return n.image_url ? (
-      <img
-        src={n.image_url}
-        alt=""
-        loading="lazy"
-        className="h-11 w-11 shrink-0 rounded-lg bg-slate-200 object-cover dark:bg-white/5"
-      />
-    ) : (
-      <div
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
-          TYPE_COLORS[n.type] || DEFAULT_COLOR
-        }`}
-      >
-        <Icon size={18} strokeWidth={2.2} />
-      </div>
-    );
-  };
-
-  const NotifCard = ({ n }) => (
-    <button onClick={() => go(n)} className={cardCls}>
-      <Thumb n={n} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10.5px] text-slate-400 dark:text-slate-500">{timeOf(n.created_at)}</span>
-          {!n.is_read && <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />}
-        </div>
-        <p
-          className={`text-[13px] leading-[18px] ${
-            n.is_read
-              ? "font-semibold text-slate-700 dark:text-slate-200"
-              : "font-bold text-slate-900 dark:text-white"
-          }`}
-        >
-          {n.title}
-        </p>
-        {n.body && (
-          <p className="mt-px whitespace-pre-line break-words text-[11.5px] leading-4 text-slate-500 dark:text-slate-400">
-            {n.body}
-          </p>
-        )}
-      </div>
-    </button>
-  );
 
   const clamp = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
 
   return createPortal(
     <div
-      className="ic-overlay fixed inset-0 z-[100] flex items-end justify-center bg-black/70 sm:items-center sm:p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}
+      className={`${closing ? "ic-overlay-out" : "ic-overlay"} fixed inset-0 z-[100] flex items-end justify-center bg-black/70 sm:items-center sm:p-4`}
+      style={{ fontFamily: FONT }}
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <style>{ANIM_CSS}</style>
-      <div className="ic-pop w-full max-w-md px-3 sm:px-0">
+      <div className={`${closing ? "ic-pop-out" : "ic-pop"} w-full max-w-md px-3 sm:px-0`}>
         {/* Hàng nút phía trên hộp: Hướng dẫn, Trung tâm hỗ trợ (trái) | X (phải) */}
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -320,7 +364,7 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
               <HelpCircle size={17} />
             </button>
           </div>
-          <button onClick={onClose} aria-label={L.close} title={L.close} className={roundBtn}>
+          <button onClick={close} aria-label={L.close} title={L.close} className={roundBtn}>
             <X size={18} />
           </button>
         </div>
@@ -328,16 +372,16 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
         <div
           role="dialog"
           aria-label={L.title}
-          className="relative flex h-[72vh] w-full flex-col overflow-hidden rounded-t-[20px] bg-white text-slate-900 shadow-2xl dark:bg-[#1c1d22] dark:text-white sm:h-[560px] sm:rounded-[20px]"
+          className="relative flex h-[72vh] w-full flex-col overflow-hidden rounded-t-[20px] bg-white text-slate-900 dark:bg-[#1c1d22] dark:text-white sm:h-[560px] sm:rounded-[20px]"
           style={{ maxHeight: "80dvh" }}
         >
           {/* Đầu bảng */}
           <div className="flex items-center justify-between gap-3 px-4 pb-2.5 pt-4">
-            <h2 className="text-[12.5px] font-semibold text-slate-500 dark:text-slate-300">{L.title}</h2>
+            <h2 className="text-[13px] font-semibold text-slate-500 dark:text-slate-300">{L.title}</h2>
             {unreadAll > 0 && (
               <button
                 onClick={markAll}
-                className="rounded-full bg-sky-50 px-2.5 py-1 text-[10.5px] font-bold text-sky-600 transition hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
+                className="rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-semibold text-slate-700 active:opacity-70 dark:bg-white/10 dark:text-slate-200"
               >
                 {L.markAll}
               </button>
@@ -352,7 +396,7 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
 
           {/* Nội dung */}
           <div
-            className="min-h-0 flex-1 overflow-y-auto px-3.5 pt-3.5"
+            className="ic-scroll min-h-0 flex-1 overflow-y-auto px-3.5 pt-3.5"
             style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
           >
             {loading ? (
@@ -376,22 +420,28 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
                         <div key={n.id} className="w-full shrink-0 snap-center">
                           <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-slate-200 dark:bg-[#0f1013]">
                             {n.image_url ? (
-                              <img src={n.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                              <img
+                                src={n.image_url}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover"
+                              />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-emerald-400 to-sky-500">
-                                <Megaphone size={36} className="text-white/90" />
+                              <div className="flex h-full w-full items-center justify-center bg-slate-900 dark:bg-black">
+                                <Megaphone size={36} className="text-white/80" />
                               </div>
                             )}
                             {n.action_url && (
                               <button
                                 onClick={() => go(n)}
-                                className="absolute bottom-2.5 right-2.5 rounded-full bg-yellow-400 px-3.5 py-1.5 text-[12px] font-extrabold text-black shadow-lg transition active:scale-95"
+                                className="absolute bottom-2.5 right-2.5 rounded-full bg-yellow-400 px-3.5 py-1.5 text-[12px] font-extrabold text-black active:scale-95"
                               >
                                 {L.cta}
                               </button>
                             )}
                           </div>
-                          <h3 className="mt-2.5 text-[14px] font-bold leading-5 text-slate-900 dark:text-white">
+                          <h3 className="mt-2.5 text-[14.5px] font-bold leading-5 text-slate-900 dark:text-white">
                             {n.title}
                           </h3>
                           {n.body && (
@@ -421,7 +471,7 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
                         {slides.map((n, i) => (
                           <span
                             key={n.id}
-                            className={`h-1.5 w-1.5 rounded-full transition ${
+                            className={`h-1.5 w-1.5 rounded-full ${
                               i === slide ? "bg-slate-800 dark:bg-white" : "bg-slate-300 dark:bg-white/25"
                             }`}
                           />
@@ -434,7 +484,7 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
                 {history.length > 0 && (
                   <div className="mt-4 space-y-2">
                     {history.map((n) => (
-                      <NotifCard key={n.id} n={n} />
+                      <NotifCard key={n.id} n={n} onGo={go} time={timeOf(n.created_at)} />
                     ))}
                   </div>
                 )}
@@ -458,7 +508,7 @@ export default function InfoCenter({ open, onClose, userId, onUnreadChange }) {
                     <p className="mb-1.5 text-[12px] font-medium text-slate-500 dark:text-slate-400">{g.label}</p>
                     <div className="space-y-2">
                       {g.list.map((n) => (
-                        <NotifCard key={n.id} n={n} />
+                        <NotifCard key={n.id} n={n} onGo={go} time={timeOf(n.created_at)} />
                       ))}
                     </div>
                   </div>
