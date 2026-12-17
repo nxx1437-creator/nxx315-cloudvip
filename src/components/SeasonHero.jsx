@@ -39,17 +39,22 @@ const css = `
 .sh .flake{position:absolute;top:-6%;border-radius:50%;background:#fff;opacity:.9;pointer-events:none;z-index:3;animation:shFall linear infinite}
 .sh .flake.crystal{background:none;border-radius:0;color:#fff;line-height:1;text-shadow:0 0 6px rgba(190,220,255,.9)}
 .sh .pet{position:absolute;left:27%;bottom:7%;width:46%;z-index:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.sh .body{position:relative;transform-origin:50% 100%;
+.sh .body{position:relative;transform-origin:50% 100%;animation:shBob 2.4s ease-in-out infinite;
   filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 .sh .pet.jump .body{animation:shJump .6s ease-out 1}
 .sh .m{display:block;width:100%;user-select:none;-webkit-user-drag:none}
+.sh .extra{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.sh .lid{opacity:0;animation:shBlink 3.6s linear infinite}
 .sh .shadow{position:absolute;left:8%;right:8%;bottom:-3%;height:9%;border-radius:50%;
-  background:rgba(0,0,0,.45);filter:blur(5px);opacity:.45}
+  background:rgba(0,0,0,.45);filter:blur(5px);animation:shShadow 2.4s ease-in-out infinite}
 .sh .bubble{position:absolute;left:50%;bottom:102%;width:max-content;max-width:200px;padding:7px 11px;border-radius:14px;
   background:#fff;color:#1e293b;font:700 12.5px/1.3 "Be Vietnam Pro",sans-serif;text-align:center;z-index:3;
   box-shadow:0 4px 14px rgba(0,0,0,.35);transform:translateX(-50%);animation:shPop .25s ease-out}
 .sh .bubble:after{content:"";position:absolute;left:50%;margin-left:-7px;bottom:-6px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
 .sh .hills{position:absolute;left:0;bottom:-1px;width:100%;height:15%;z-index:2;pointer-events:none}
+@keyframes shBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5%)}}
+@keyframes shBlink{0%,92%,97%,100%{opacity:0}93%,96%{opacity:1}}
+@keyframes shShadow{0%,100%{transform:scaleX(1);opacity:.45}50%{transform:scaleX(.88);opacity:.3}}
 @keyframes shJump{0%{transform:translateY(0) scale(1.06,.92)}40%{transform:translateY(-20%) scale(.95,1.07)}70%{transform:translateY(0) scale(1.08,.9)}100%{transform:translateY(0) scale(1,1)}}
 @keyframes shGlow{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
 @keyframes shFall{0%{top:-6%;transform:translateX(0) rotate(0)}100%{top:106%;transform:translateX(var(--dx)) rotate(360deg)}}
@@ -90,6 +95,58 @@ const IMG_PET = `/hero/mascot.webp${V}`;
 
 const WAVE =
   "M0 38 C35 16 80 14 120 30 C165 48 205 18 255 22 C305 26 345 46 400 20 L400 70 L0 70 Z";
+
+// Mí mắt (chớp mắt) và hộp quà vẽ đè lên ảnh linh vật. Toạ độ theo ảnh mascot.webp 564x650,
+// nếu đổi ảnh linh vật thì phải căn lại.
+const EYES = [
+  { x: 160, r: 64 },
+  { x: 355, r: 61 },
+];
+
+function PetExtras() {
+  return (
+    <svg className="extra" viewBox="0 0 564 650" aria-hidden="true">
+      <defs>
+        <linearGradient id="shLid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#e9defa" />
+          <stop offset="1" stopColor="#d3bdf4" />
+        </linearGradient>
+        <linearGradient id="shBox" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#f4525a" />
+          <stop offset="1" stopColor="#b3121c" />
+        </linearGradient>
+      </defs>
+
+      {EYES.map((e) => (
+        <g key={e.x} className="lid">
+          <ellipse cx={e.x} cy="303" rx={e.r} ry="62" fill="url(#shLid)" />
+          <path
+            d={`M${e.x - 44} 312 Q${e.x} 346 ${e.x + 44} 312`}
+            fill="none"
+            stroke="#5b3a86"
+            strokeWidth="9"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+
+      {/* Hộp quà đặt trên tay */}
+      <g transform="translate(0 8) rotate(-6 75 440)">
+        <rect x="24" y="420" width="104" height="70" rx="9" fill="url(#shBox)" />
+        <rect x="18" y="404" width="116" height="26" rx="7" fill="url(#shBox)" />
+        <path d="M66 404h20v86H66z" fill="#ffd34d" />
+        <path
+          d="M76 402C50 362 22 390 48 402ZM76 402C102 362 130 390 104 402Z"
+          fill="#ffd34d"
+          stroke="#e8a91f"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <circle cx="76" cy="400" r="10" fill="#ffc52b" />
+      </g>
+    </svg>
+  );
+}
 
 export default function SeasonHero() {
   // Chỉ hiện khi đã có ảnh nền trong public/hero (chưa có thì ẩn, không ảnh hưởng trang chủ)
@@ -210,6 +267,7 @@ export default function SeasonHero() {
           <div className="shadow" />
           <div className="body" onAnimationEnd={(e) => e.target === e.currentTarget && setJump(false)}>
             <img className="m" src={IMG_PET} alt="" onError={() => setPetOk(false)} draggable={false} />
+            <PetExtras />
           </div>
         </div>
       )}
