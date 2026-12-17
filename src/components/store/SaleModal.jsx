@@ -16,6 +16,7 @@ import { useCountdown, pad2 } from "./saleCountdown.js";
 
 // Bảng khuyến mãi Giáng Sinh (bấm vào banner ở đầu trang Cửa hàng):
 // thẻ đồng hồ đếm ngược + danh sách các gói đang được giảm giá.
+// Theo chế độ sáng/tối của web (Tailwind darkMode: class, html.dark); thẻ xanh giữ nguyên ở cả hai chế độ.
 // Giá chỉ để HIỂN THỊ; giá thật do máy chủ (create-*-order) quyết định.
 
 const nf = new Intl.NumberFormat("vi-VN");
@@ -150,7 +151,7 @@ export default function SaleModal({ onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-black/70"
+      className="fixed inset-0 z-[100] bg-black/50 dark:bg-black/70"
       role="dialog"
       aria-modal="true"
       aria-label="Khuyến mãi Giáng Sinh"
@@ -158,19 +159,19 @@ export default function SaleModal({ onClose }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-x-0 bottom-0 top-3 overflow-y-auto overscroll-contain rounded-t-[28px] bg-[#0b0d0c] px-4 pb-10 pt-3 text-white"
+        className="absolute inset-x-0 bottom-0 top-3 overflow-y-auto overscroll-contain rounded-t-[28px] bg-white px-4 pb-10 pt-3 text-slate-900 dark:bg-[#0b0d0c] dark:text-white"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng"
-          className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-white/70 active:scale-95"
+          className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-slate-500 active:scale-95 dark:text-white/70"
         >
           <X size={22} />
         </button>
 
-        {/* Thẻ khuyến mãi: nền xanh có hoa văn mờ như banner */}
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-300/20 bg-[#0f3a28] px-4 py-5 text-center">
+        {/* Thẻ khuyến mãi: nền xanh có hoa văn mờ như banner (giữ xanh ở cả sáng và tối) */}
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-300/20 bg-[#0f3a28] px-4 py-5 text-center text-white">
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-70"
@@ -207,7 +208,7 @@ export default function SaleModal({ onClose }) {
 
         {GROUPS.map((g) => (
           <section key={g.title} className="mt-4">
-            <p className="mb-2 text-[13px] font-semibold text-white/55">
+            <p className="mb-2 text-[13px] font-semibold text-slate-500 dark:text-white/55">
               {g.title}
             </p>
             <div className="space-y-2">
@@ -218,7 +219,7 @@ export default function SaleModal({ onClose }) {
                     key={it.key}
                     type="button"
                     onClick={() => pick(it)}
-                    className="flex w-full items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2.5 text-left transition active:scale-[0.99] active:bg-white/10"
+                    className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-left transition active:scale-[0.99] active:bg-slate-100 dark:border-transparent dark:bg-white/[0.06] dark:active:bg-white/10"
                   >
                     <img
                       src={it.image}
@@ -231,18 +232,20 @@ export default function SaleModal({ onClose }) {
                       <p className="truncate text-[15px] font-semibold">
                         {it.title}
                       </p>
-                      <p className="truncate text-[12px] text-white/45">{it.sub}</p>
+                      <p className="truncate text-[12px] text-slate-500 dark:text-white/45">
+                        {it.sub}
+                      </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-[14px] font-bold text-amber-200">
+                      <p className="text-[14px] font-bold text-emerald-700 dark:text-amber-200">
                         {coin(it.price)}
                       </p>
                       {off > 0 && (
                         <p className="flex items-center justify-end gap-1.5 text-[11px]">
-                          <span className="text-white/40 line-through">
+                          <span className="text-slate-400 line-through dark:text-white/40">
                             {nf.format(it.base)}
                           </span>
-                          <span className="rounded bg-amber-300 px-1 py-px font-bold text-emerald-950">
+                          <span className="rounded bg-emerald-100 px-1 py-px font-bold text-emerald-800 dark:bg-amber-300 dark:text-emerald-950">
                             -{off}%
                           </span>
                         </p>
