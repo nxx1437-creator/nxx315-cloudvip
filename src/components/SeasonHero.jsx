@@ -39,20 +39,18 @@ const css = `
 .sh .flake{position:absolute;top:-6%;border-radius:50%;background:#fff;opacity:.9;pointer-events:none;z-index:3;animation:shFall linear infinite}
 .sh .flake.crystal{background:none;border-radius:0;color:#fff;line-height:1;text-shadow:0 0 6px rgba(190,220,255,.9)}
 .sh .pet{position:absolute;left:27%;bottom:7%;width:46%;z-index:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.sh .body{position:relative;transform-origin:50% 100%;animation:shIdle 2.4s ease-in-out infinite;
+.sh .body{position:relative;transform-origin:50% 100%;
   filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 .sh .pet.jump .body{animation:shJump .6s ease-out 1}
 .sh .m{display:block;width:100%;user-select:none;-webkit-user-drag:none}
 .sh .shadow{position:absolute;left:8%;right:8%;bottom:-3%;height:9%;border-radius:50%;
-  background:rgba(0,0,0,.45);filter:blur(5px);animation:shShadow 2.4s ease-in-out infinite}
+  background:rgba(0,0,0,.45);filter:blur(5px);opacity:.45}
 .sh .bubble{position:absolute;left:50%;bottom:102%;width:max-content;max-width:200px;padding:7px 11px;border-radius:14px;
   background:#fff;color:#1e293b;font:700 12.5px/1.3 "Be Vietnam Pro",sans-serif;text-align:center;z-index:3;
   box-shadow:0 4px 14px rgba(0,0,0,.35);transform:translateX(-50%);animation:shPop .25s ease-out}
 .sh .bubble:after{content:"";position:absolute;left:50%;margin-left:-7px;bottom:-6px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
 .sh .hills{position:absolute;left:0;bottom:-1px;width:100%;height:15%;z-index:2;pointer-events:none}
-@keyframes shIdle{0%,100%{transform:translateY(0) scale(1,1) rotate(-1deg)}50%{transform:translateY(-2.5%) scale(.985,1.025) rotate(1deg)}}
 @keyframes shJump{0%{transform:translateY(0) scale(1.06,.92)}40%{transform:translateY(-20%) scale(.95,1.07)}70%{transform:translateY(0) scale(1.08,.9)}100%{transform:translateY(0) scale(1,1)}}
-@keyframes shShadow{0%,100%{transform:scaleX(1);opacity:.45}50%{transform:scaleX(.88);opacity:.3}}
 @keyframes shGlow{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
 @keyframes shFall{0%{top:-6%;transform:translateX(0) rotate(0)}100%{top:106%;transform:translateX(var(--dx)) rotate(360deg)}}
 @keyframes shPop{from{opacity:0;transform:translateX(-50%) translateY(6px) scale(.9)}to{opacity:1;transform:translateX(-50%)}}
