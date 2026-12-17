@@ -9,6 +9,7 @@ import { supabase } from "../lib/supabaseClient.js";
 import Sidebar from "./Sidebar.jsx";
 import OutageNotice from "./OutageNotice.jsx";
 import PlantXpToast from "./PlantXpToast.jsx";
+import InfoCenter from "./InfoCenter.jsx";
 import { SettingsMenu, ProfileMenu } from "./HeaderMenus.jsx";
 import { useI18n } from "../i18n/index.js";
 
@@ -61,10 +62,8 @@ export default function TopHeader({ variant = "default" }) {
   const sidebarOpen = desktop ? dockOpen : drawerOpen;
 
   const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const notifRef = useRef(null);
   // mỗi thanh đầu trang một mã riêng → 2 thanh cùng mở không đụng kênh realtime của nhau
   const instanceId = useRef(Math.random().toString(36).slice(2, 10));
 
@@ -109,23 +108,20 @@ export default function TopHeader({ variant = "default" }) {
     };
   }, [desktop, dockOpen]);
 
-  // Load notifications + Realtime
+  // Đếm thông báo chưa đọc + Realtime (danh sách chi tiết do InfoCenter tự tải khi mở)
   useEffect(() => {
     if (!session?.user?.id) return;
 
-    const loadNotifs = async () => {
-      const { data } = await supabase
+    const loadUnread = async () => {
+      const { count } = await supabase
         .from("notifications")
-        .select("*")
+        .select("id", { count: "exact", head: true })
         .eq("user_id", session.user.id)
-        .order("created_at", { ascending: false })
-        .limit(10);
-
-      setNotifications(data || []);
-      setUnreadCount((data || []).filter((n) => !n.is_read).length);
+        .eq("is_read", false);
+      setUnreadCount(count || 0);
     };
 
-    loadNotifs();
+    loadUnread();
 
     const channel = supabase
       .channel(`notifications-${session.user.id}-${instanceId.current}`)
@@ -137,8 +133,7 @@ export default function TopHeader({ variant = "default" }) {
           table: "notifications",
           filter: `user_id=eq.${session.user.id}`,
         },
-        (payload) => {
-          setNotifications((prev) => [payload.new, ...prev].slice(0, 10));
+        () => {
           setUnreadCount((c) => c + 1);
         }
       )
@@ -148,57 +143,6 @@ export default function TopHeader({ variant = "default" }) {
       supabase.removeChannel(channel);
     };
   }, [session?.user?.id]);
-
-  // Đóng dropdown khi click ngoài
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (notifRef.current && !notifRef.current.contains(e.target)) {
-        setNotifOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("touchstart", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("touchstart", handleClickOutside);
-    };
-  }, []);
-
-  const handleMarkAllAsRead = async () => {
-    if (!session?.user?.id) return;
-    await supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .eq("user_id", session.user.id)
-      .eq("is_read", false);
-
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-    setUnreadCount(0);
-  };
-
-  const handleClickNotif = async (notif) => {
-    if (!notif.is_read) {
-      await supabase
-        .from("notifications")
-        .update({ is_read: true })
-        .eq("id", notif.id);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
-      );
-      setUnreadCount((c) => Math.max(0, c - 1));
-    }
-    if (notif.action_url) navigate(notif.action_url);
-    setNotifOpen(false);
-  };
-
-  const formatTime = (dateStr) => {
-    const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-    if (diff < 60) return t("dash2.agoNow");
-    if (diff < 3600) return t("dash2.agoMin", { n: Math.floor(diff / 60) });
-    if (diff < 86400) return t("dash2.agoHour", { n: Math.floor(diff / 3600) });
-    if (diff < 604800) return t("dash2.agoDay", { n: Math.floor(diff / 86400) });
-    return new Date(dateStr).toLocaleDateString(lang === "en" ? "en-US" : "vi-VN");
-  };
 
   const iconBtn = gh
     ? "flex h-9 w-9 items-center justify-center rounded-md border border-[#d0d7de] bg-white text-[#1f2328] transition active:scale-95 dark:border-[#30363d] dark:bg-[#21262d] dark:text-[#e6edf3]"
@@ -247,98 +191,22 @@ export default function TopHeader({ variant = "default" }) {
               <SettingsMenu iconBtn={iconBtn} ic={ic} />
             </div>
 
-            {/* Chuông */}
-            <div ref={notifRef} className="relative">
-              <button
-                onClick={() => setNotifOpen((prev) => !prev)}
-                aria-label="Notifications"
-                className={`relative ${iconBtn}`}
-              >
-                <Bell size={ic} />
-                {unreadCount > 0 &&
-                  (gh ? (
-                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0969da]" />
-                  ) : (
-                    <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
-                  ))}
-              </button>
-
-              {notifOpen && (
-                <div className="fixed left-3 right-3 top-[64px] z-50 mx-auto max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-                  <div className="flex items-center justify-between border-b border-emerald-100 bg-emerald-50 px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <Bell size={15} className="text-emerald-700" />
-                      <h3 className="font-mono text-[12px] font-bold uppercase tracking-[0.15em] text-slate-900">
-                        {t("hd.notif")}
-                      </h3>
-                    </div>
-                    {unreadCount > 0 && (
-                      <button
-                        onClick={handleMarkAllAsRead}
-                        className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800"
-                      >
-                        {t("hd.markAll")}
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="max-h-[360px] overflow-y-auto">
-                    {notifications.length === 0 ? (
-                      <div className="p-8 text-center">
-                        <Bell size={26} className="mx-auto mb-2 text-slate-300" />
-                        <p className="text-xs font-semibold text-slate-500">
-                          {t("hd.notifEmpty")}
-                        </p>
-                      </div>
-                    ) : (
-                      notifications.map((n) => (
-                        <button
-                          key={n.id}
-                          onClick={() => handleClickNotif(n)}
-                          className={`flex w-full items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 text-left transition last:border-0 ${
-                            !n.is_read
-                              ? "bg-emerald-50/50 hover:bg-emerald-50"
-                              : "bg-white hover:bg-slate-50"
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className={`text-[13px] leading-5 ${
-                                !n.is_read
-                                  ? "font-bold text-slate-900"
-                                  : "font-semibold text-slate-700"
-                              }`}
-                            >
-                              {n.title}
-                            </p>
-                            {n.body && (
-                              <p className="mt-0.5 text-[11.5px] leading-5 text-slate-500">
-                                {n.body}
-                              </p>
-                            )}
-                          </div>
-                          <span className="shrink-0 pt-0.5 font-mono text-[10px] text-slate-400">
-                            {formatTime(n.created_at)}
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setNotifOpen(false);
-                      navigate("/notifications");
-                    }}
-                    className="flex w-full items-center justify-center border-t border-slate-100 bg-white px-4 py-3 text-[12.5px] font-bold text-emerald-700 transition hover:bg-emerald-50"
-                  >
-                    {t("hd.viewAll")}
-                  </button>
-                </div>
-              )}
-            </div>
+            {/* Chuông: mở Trung tâm thông tin */}
+            <button
+              onClick={() => setNotifOpen(true)}
+              aria-label="Notifications"
+              className={`relative ${iconBtn}`}
+            >
+              <Bell size={ic} />
+              {unreadCount > 0 &&
+                (gh ? (
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0969da]" />
+                ) : (
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                ))}
+            </button>
 
             <button
               onClick={() => setLang(lang === "vi" ? "en" : "vi")}
@@ -359,6 +227,14 @@ export default function TopHeader({ variant = "default" }) {
           </div>
         </div>
       </header>
+
+      {/* Trung tâm thông tin (Giới thiệu / Thông báo) */}
+      <InfoCenter
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        userId={session?.user?.id}
+        onUnreadChange={setUnreadCount}
+      />
 
       {/* Thông báo hệ thống: nằm ngay dưới thanh đầu trang */}
       <OutageNotice />
