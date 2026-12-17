@@ -11,6 +11,9 @@ const GREETS = [
 const TITLE = "Giáng Sinh An Lành";
 const SUB = "Làm nhiệm vụ mỗi ngày, nhận xu thật nhiều";
 
+// Bật/tắt dòng tiêu đề "Giáng Sinh An Lành" (false = ẩn, true = hiện lại)
+const SHOW_TITLE = false;
+
 // Chữ tiêu đề: mỗi chữ hiện cách nhau bao lâu (giây)
 const LETTER_STEP = 0.07;
 
@@ -222,19 +225,21 @@ export default function SeasonHero() {
       ))}
 
       <div className="title">
-        <h2 aria-label={TITLE}>
-          {Array.from(TITLE).map((c, i) => (
-            <span
-              key={i}
-              className="ch"
-              aria-hidden="true"
-              // trễ 1: chữ hiện dần; trễ 2: vệt sáng lướt qua sau khi hiện đủ chữ
-              style={{ animationDelay: `${i * LETTER_STEP}s, ${1.8 + i * LETTER_STEP}s` }}
-            >
-              {c}
-            </span>
-          ))}
-        </h2>
+        {SHOW_TITLE && (
+          <h2 aria-label={TITLE}>
+            {Array.from(TITLE).map((c, i) => (
+              <span
+                key={i}
+                className="ch"
+                aria-hidden="true"
+                // trễ 1: chữ hiện dần; trễ 2: vệt sáng lướt qua sau khi hiện đủ chữ
+                style={{ animationDelay: `${i * LETTER_STEP}s, ${1.8 + i * LETTER_STEP}s` }}
+              >
+                {c}
+              </span>
+            ))}
+          </h2>
+        )}
         <p>{SUB}</p>
       </div>
 
