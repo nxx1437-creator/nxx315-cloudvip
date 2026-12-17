@@ -7,8 +7,8 @@ import useSession from "../hooks/useSession.js";
 
 // Thông báo nổi "Cây nhận +20 XP" mỗi khi hoàn thành 1 nhiệm vụ (điểm danh nuôi cây).
 // Database (hàm notify_plant_xp) chèn 1 dòng notifications type = 'plant_xp' khi nhiệm vụ được tính;
-// ·ªü đây nghe realtime dòng đó rồi hiện thẻ nhỏ 4 giây. Bấm vào thẻ để mở trang Điểm danh.
-// Dòng cũng nằm trong chuông thông báo như bình thường.
+// component này nghe realtime dòng đó rồi hiện thẻ nhỏ vài giây. Bấm vào thẻ để mở trang Điểm danh.
+// Dòng đó cũng nằm trong chuông thông báo như bình thường.
 const SHOW_MS = 4500;
 
 export default function PlantXpToast() {

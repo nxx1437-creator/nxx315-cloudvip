@@ -8,6 +8,7 @@ import useLevelProgress from "../hooks/useLevelProgress.js";
 import { supabase } from "../lib/supabaseClient.js";
 import Sidebar from "./Sidebar.jsx";
 import OutageNotice from "./OutageNotice.jsx";
+import PlantXpToast from "./PlantXpToast.jsx";
 import { SettingsMenu, ProfileMenu } from "./HeaderMenus.jsx";
 import { useI18n } from "../i18n/index.js";
 
@@ -361,6 +362,9 @@ export default function TopHeader({ variant = "default" }) {
 
       {/* Thông báo hệ thống: nằm ngay dưới thanh đầu trang */}
       <OutageNotice />
+
+      {/* Thẻ nổi "Cây nhận +20 XP" khi hoàn thành nhiệm vụ */}
+      <PlantXpToast />
 
       <Sidebar
         open={sidebarOpen}
