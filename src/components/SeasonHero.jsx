@@ -12,7 +12,7 @@ const TITLE = "Giáng Sinh An Lành";
 const SUB = "Làm nhiệm vụ mỗi ngày, nhận xu thật nhiều";
 
 // Bật/tắt dòng tiêu đề "Giáng Sinh An Lành" (false = ẩn, true = hiện lại)
-const SHOW_TITLE = false;
+const SHOW_TITLE = true;
 
 // Chữ tiêu đề: mỗi chữ hiện cách nhau bao lâu (giây)
 const LETTER_STEP = 0.07;
