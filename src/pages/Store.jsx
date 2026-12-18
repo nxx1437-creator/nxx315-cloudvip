@@ -1,6 +1,6 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { lazy, Suspense, useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Search, Banknote, ChevronRight } from "lucide-react";
 
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -25,6 +25,9 @@ import useStoreRanking, {
 import { trackGameView, getImageUrl } from "../lib/storeData.js";
 import { saleActive } from "../lib/pricing.js";
 import { useI18n } from "../i18n/index.js";
+
+// Khung Rút tiền chỉ tải khi người dùng bấm mở
+const WithdrawModal = lazy(() => import("../components/withdraw/WithdrawModal.jsx"));
 
 // Tắt hiệu ứng làm mờ nền (backdrop-filter) trên trang Store cho đỡ giật khi cuộn.
 // Vì bỏ làm mờ nên thanh đầu và thanh dưới phải đặc (không để trong suốt),
@@ -68,6 +71,7 @@ export default function Store() {
   const { profile } = useProfile();
   const [activeTab, setActiveTab] = useState("all");
   const [query, setQuery] = useState("");
+  const [showWithdraw, setShowWithdraw] = useState(false);
 
   // Game đã xếp theo lượt bấm xem + đơn hoàn thành, kèm cờ hot theo điểm
   const games = useStoreRanking();
@@ -176,6 +180,24 @@ export default function Store() {
           </section>
         ) : (
           <>
+            {/* Rút xu thành tiền: mở khung trượt ngay trên trang Cửa hàng */}
+            <button
+              type="button"
+              onClick={() => setShowWithdraw(true)}
+              className="-mb-2 flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition active:scale-[0.99]"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <Banknote size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-extrabold">Rút xu thành tiền</span>
+                <span className="block truncate text-[12.5px] text-slate-500">
+                  MoMo, ZaloPay hoặc ngân hàng · duyệt trong 24 giờ
+                </span>
+              </span>
+              <ChevronRight size={20} className="shrink-0 text-slate-400" />
+            </button>
+
             {/* Gói đề xuất (Game Pass trước) */}
             <ForYouPackages
               coins={profile?.coins}
@@ -252,6 +274,12 @@ export default function Store() {
       </main>
 
       <BottomNav />
+
+      {showWithdraw && (
+        <Suspense fallback={null}>
+          <WithdrawModal onClose={() => setShowWithdraw(false)} />
+        </Suspense>
+      )}
 
       <ScanAIIntroModal
         isOpen={showScanAI}
