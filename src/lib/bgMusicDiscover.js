@@ -21,6 +21,13 @@ const QUERIES = [
   "synthwave chill radio",
   "jazz lofi cafe",
   "nhạc nền làm việc tập trung",
+  // Ambient / nhạc game chill (nhẹ nhàng, kiểu game phiêu lưu bãi biển)
+  "cozy game ambient music",
+  "relaxing game soundtrack ambient",
+  "indie game chill soundtrack",
+  "chill ambient beach music",
+  "ambient chill instrumental",
+  "nhạc ambient thư giãn",
 ];
 
 const PIPED = [
