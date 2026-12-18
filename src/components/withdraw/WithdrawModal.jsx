@@ -11,10 +11,10 @@ import {
   Receipt,
   Percent,
   Loader2,
-  CheckCircle2,
 } from "lucide-react";
 import { supabase } from "../../lib/supabaseClient.js";
 import WithdrawHistoryPanel from "./WithdrawHistoryPanel.jsx";
+import WithdrawDetail from "./WithdrawDetail.jsx";
 import {
   SUPABASE_URL,
   FEE,
@@ -96,6 +96,8 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
   const navigate = useNavigate();
 
   const [tab, setTab] = useState(initialTab === "history" ? "history" : "withdraw");
+  // view: màn hình thành công / chi tiết giao dịch (thay cho nội dung của tab)
+  const [view, setView] = useState(null); // { variant: "success" | "detail", w }
 
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
@@ -116,7 +118,6 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
   const [saveInfo, setSaveInfo] = useState(true);
 
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   // Lịch sử
@@ -217,7 +218,6 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
   const switchMode = (m) => {
     setMode(m);
     setError("");
-    setSuccess("");
     setUseMax(false);
   };
 
@@ -227,9 +227,13 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
     if (next) setAmount(String(maxCan));
   };
 
+  const goTab = (id) => {
+    setView(null);
+    setTab(id);
+  };
+
   const handleSubmit = async () => {
     setError("");
-    setSuccess("");
     const total = amt + FEE;
 
     if (!user) return setError("Vui lòng đăng nhập.");
@@ -295,7 +299,22 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
         }
       }
 
-      setSuccess(`Đã gửi yêu cầu rút ${formatMoney(data.amount || amt)}. Vui lòng chờ trong 24h.`);
+      // Hiện màn hình thành công (giống trang thanh toán thành công của cửa hàng)
+      setView({
+        variant: "success",
+        w: {
+          id: data.withdrawal_id,
+          method: isBank ? "bank" : wallet,
+          bank_code: isBank ? bank : null,
+          amount: data.amount ?? amt,
+          fee: data.fee ?? FEE,
+          status: "pending",
+          created_at: new Date().toISOString(),
+          account: account.trim(),
+          accountName: name.trim(),
+          remaining: data.new_balance,
+        },
+      });
       setAmount("");
       setUseMax(false);
       await loadData();
@@ -312,6 +331,14 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
     { id: "support", label: "Hỗ trợ", icon: Headphones, to: "/support" },
   ];
 
+  const title = view
+    ? view.variant === "success"
+      ? "Rút tiền"
+      : "Chi tiết giao dịch"
+    : tab === "history"
+    ? "Lịch sử rút tiền"
+    : "Rút tiền";
+
   return (
     <div
       className="fixed inset-0 z-[70] bg-black/45"
@@ -325,9 +352,7 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
         style={{ background: BRAND, top: "calc(env(safe-area-inset-top, 0px) + 44px)" }}
       >
         <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-4">
-          <h1 className="text-[22px] font-extrabold tracking-tight text-white">
-            {tab === "history" ? "Lịch sử rút tiền" : "Rút tiền"}
-          </h1>
+          <h1 className="text-[22px] font-extrabold tracking-tight text-white">{title}</h1>
           <button
             type="button"
             onClick={onClose}
@@ -346,7 +371,7 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => (t.to ? navigate(t.to) : setTab(t.id))}
+                onClick={() => (t.to ? navigate(t.to) : goTab(t.id))}
                 className={`flex items-center justify-center gap-1.5 whitespace-nowrap border-b-[3px] px-1 pb-2 text-[14.5px] font-bold text-white ${
                   active ? "border-white" : "border-transparent opacity-75"
                 }`}
@@ -359,12 +384,33 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
         </div>
 
         <div className="mx-2.5 mb-2.5 flex min-h-0 flex-1 flex-col rounded-[24px] bg-white">
-          {tab === "history" ? (
+          {view ? (
+            view.variant === "success" ? (
+              <WithdrawDetail
+                w={view.w}
+                variant="success"
+                primaryLabel="Xong"
+                onPrimary={() => setView(null)}
+                secondaryLabel="Xem lịch sử rút tiền"
+                onSecondary={() => goTab("history")}
+              />
+            ) : (
+              <WithdrawDetail
+                w={view.w}
+                variant="detail"
+                primaryLabel="Quay lại lịch sử"
+                onPrimary={() => setView(null)}
+                secondaryLabel="Cần hỗ trợ? Liên hệ chúng tôi"
+                onSecondary={() => navigate("/support")}
+              />
+            )
+          ) : tab === "history" ? (
             <WithdrawHistoryPanel
               hist={hist}
               loading={histLoading}
               onReload={loadHistory}
               onWithdraw={() => setTab("withdraw")}
+              onSelect={(w) => setView({ variant: "detail", w })}
             />
           ) : (
             <>
@@ -566,23 +612,11 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
                 )}
               </div>
 
-              {/* Chân thẻ: thông báo + nút vàng, luôn thấy được */}
+              {/* Chân thẻ: thông báo lỗi + nút vàng, luôn thấy được */}
               <div className="shrink-0 px-4 pb-4 pt-2">
                 {error && (
                   <p className="mb-2 rounded-2xl bg-rose-50 px-4 py-2 text-[13px] font-semibold text-rose-600">
                     {error}
-                  </p>
-                )}
-                {success && (
-                  <p className="mb-2 flex items-start gap-2 rounded-2xl bg-emerald-50 px-4 py-2 text-[13px] font-semibold text-emerald-700">
-                    <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> {success}
-                    <button
-                      type="button"
-                      onClick={() => setTab("history")}
-                      className="ml-auto shrink-0 underline"
-                    >
-                      Xem lịch sử
-                    </button>
                   </p>
                 )}
                 <button
