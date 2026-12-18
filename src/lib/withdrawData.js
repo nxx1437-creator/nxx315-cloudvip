@@ -1,8 +1,12 @@
-export const SUPABASE_URL = "https://rwglwovohbyqmbbzdvdj.supabase.co";
+// Gọi edge function (request-withdrawal) phải đúng project đang chạy web (lấy từ .env)
+export const SUPABASE_URL =
+  import.meta.env.VITE_SUPABASE_URL || "https://rwglwovohbyqmbbzdvdj.supabase.co";
+// Logo ngân hàng vẫn nằm ở project cũ
+const LOGO_URL = "https://rwglwovohbyqmbbzdvdj.supabase.co";
 const STORAGE_BUCKET = "game_logos";
 
 export const getImageUrl = (file) =>
-  `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${file}`;
+  `${LOGO_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${file}`;
 
 // Các con số này phải khớp với máy chủ
 // (edge function request-withdrawal + RPC request_withdrawal_encrypted)
