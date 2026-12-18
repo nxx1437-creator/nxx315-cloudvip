@@ -15,6 +15,13 @@ const OLD_URL = "https://rwglwovohbyqmbbzdvdj.supabase.co";
 const NEW_URL = "https://npuisbtdyejdlpqffibw.supabase.co";
 const NEW_KEY = "sb_publishable_1UYvOgcmuZ6wH-rOXAiCNQ_SGWvc0Yr";
 
+// Thư viện nhân vật 3D (three + @react-three/*) và các gói phụ thuộc của chúng.
+// Phải khớp theo ĐÚNG tên thư mục: trước đây id.includes("react/") bắt nhầm "suspend-react/", "@use-gesture/react/"...
+// đưa vào react-vendor → vòng lặp giữa các chunk → React = undefined → lỗi "reading 'useLayoutEffect'".
+const REACT_CORE_RE = /\/node_modules\/(react|react-dom|react-router|react-router-dom|@remix-run\/router|scheduler)\//;
+const THREE_RE =
+  /\/node_modules\/(three|three-stdlib|@react-three|react-reconciler|suspend-react|its-fine|react-use-measure|zustand|@use-gesture|maath|meshline|troika-three-text|troika-three-utils|troika-worker-utils|detect-gpu|stats-gl|stats\.js|camera-controls|@monogrid|potpack|tunnel-rat|utility-types|glsl-noise|webgl-sdf-generator|bidi-js|use-sync-external-store|react-composer|hls\.js|draco3d|fflate|meshoptimizer|@mediapipe|lodash\.omit|lodash\.pick|its-fine)\//;
+
 export default defineConfig({
   define: {
     __BUILD_ID__: JSON.stringify(BUILD_ID),
@@ -152,9 +159,8 @@ export default defineConfig({
             return `page-${pageName}`;
           }
           if (id.includes("node_modules")) {
-            if (id.includes("react-router")) return "react-vendor";
-            if (id.includes("react-dom")) return "react-vendor";
-            if (id.includes("react/")) return "react-vendor";
+            if (REACT_CORE_RE.test(id)) return "react-vendor";
+            if (THREE_RE.test(id)) return "three-vendor";
             if (id.includes("@supabase")) return "supabase";
             if (id.includes("lucide")) return "lucide";
             if (id.includes("@fingerprintjs")) return "fingerprint";
