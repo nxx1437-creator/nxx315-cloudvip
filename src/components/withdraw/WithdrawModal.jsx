@@ -57,6 +57,8 @@ const FILTERS = [
 
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 const digits = (s, max) => String(s || "").replace(/\D/g, "").slice(0, max);
+// Tài khoản ví điện tử: cho phép chữ và số (SĐT hoặc ID ví)
+const walletId = (s) => String(s || "").replace(/[^A-Za-z0-9._@-]/g, "").slice(0, 30);
 const normName = (s) =>
   String(s || "")
     .normalize("NFD")
@@ -290,9 +292,14 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
       return setError(`Số dư không đủ. Cần ${formatMoney(total)} (gồm phí ${formatMoney(FEE)}).`);
     if (today.count >= MAX_TIMES_PER_DAY) return setError(`Đã đạt ${MAX_TIMES_PER_DAY} lần rút/ngày.`);
     if (today.amount + amt > MAX_PER_DAY) return setError(`Vượt giới hạn ${formatMoney(MAX_PER_DAY)}/ngày.`);
-    if (account.trim().length < 6) return setError("Số tài khoản không hợp lệ.");
+    if (isBank) {
+      if (!/^[0-9]{6,19}$/.test(account.trim())) return setError("Số tài khoản ngân hàng không hợp lệ.");
+    } else if (account.trim().length < 3) {
+      return setError(`Nhập tài khoản ví ${currentWallet?.name || ""}.`);
+    }
     if (name.trim().length < 3) return setError("Nhập tên chủ tài khoản.");
-    if (!/^[0-9]{10,11}$/.test(phone.trim())) return setError("SĐT liên hệ không hợp lệ.");
+    // SĐT liên hệ không bắt buộc; nếu có nhập thì phải đúng định dạng
+    if (phone.trim() && !/^[0-9]{10,11}$/.test(phone.trim())) return setError("SĐT liên hệ không hợp lệ.");
 
     setSubmitting(true);
     try {
@@ -610,16 +617,27 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
                     </span>
                   </Row>
 
-                  <Row label={isBank ? "Số tài khoản" : `SĐT ví ${currentWallet?.name || ""}`}>
-                    <input
-                      inputMode="numeric"
-                      value={account}
-                      onChange={(e) =>
-                        isBank ? setBAccount(digits(e.target.value, 19)) : setWAccount(digits(e.target.value, 19))
-                      }
-                      placeholder={isBank ? "Nhập số tài khoản" : "Nhập số tài khoản ví"}
-                      className={FIELD}
-                    />
+                  <Row label={isBank ? "Số tài khoản" : `Tài khoản ví ${currentWallet?.name || ""}`}>
+                    {isBank ? (
+                      <input
+                        inputMode="numeric"
+                        value={bAccount}
+                        onChange={(e) => setBAccount(digits(e.target.value, 19))}
+                        placeholder="Nhập số tài khoản"
+                        className={FIELD}
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        value={wAccount}
+                        onChange={(e) => setWAccount(walletId(e.target.value))}
+                        placeholder="Nhập SĐT hoặc ID ví (chữ và số)"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        className={FIELD}
+                      />
+                    )}
                   </Row>
 
                   <Row label={isBank ? "Tên chủ tài khoản" : "Tên chủ ví"}>
@@ -634,12 +652,12 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
                     />
                   </Row>
 
-                  <Row label="SĐT liên hệ">
+                  <Row label="SĐT liên hệ (không bắt buộc)">
                     <input
                       inputMode="numeric"
                       value={phone}
                       onChange={(e) => setPhone(digits(e.target.value, 11))}
-                      placeholder="Để admin liên hệ khi cần"
+                      placeholder="Có thể bỏ trống"
                       className={FIELD}
                     />
                   </Row>
