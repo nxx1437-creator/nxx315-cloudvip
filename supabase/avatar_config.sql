@@ -19,15 +19,18 @@ begin
     return jsonb_build_object('success', false, 'error', 'invalid_config');
   end if;
   v_clean := '{}'::jsonb;
-  foreach k in array array['skin','hair','shirt','pants'] loop
+  foreach k in array array['skin','hair','shirt','pants','shoes'] loop
     if (p_config->>k) ~ '^#[0-9a-fA-F]{6}$' then
       v_clean := v_clean || jsonb_build_object(k, lower(p_config->>k));
     end if;
   end loop;
-  if (p_config->>'face') in ('smile','happy','cool') then
+  if (p_config->>'face') in ('smile','happy','cool','wink') then
     v_clean := v_clean || jsonb_build_object('face', p_config->>'face');
   end if;
-  if (p_config->>'hat') in ('none','cap','crown') then
+  if (p_config->>'hairStyle') in ('short','long','twin','spiky') then
+    v_clean := v_clean || jsonb_build_object('hairStyle', p_config->>'hairStyle');
+  end if;
+  if (p_config->>'hat') in ('none','cap','crown','cat','headphones') then
     v_clean := v_clean || jsonb_build_object('hat', p_config->>'hat');
   end if;
   update public.profiles set avatar_config = v_clean where id = v_uid;

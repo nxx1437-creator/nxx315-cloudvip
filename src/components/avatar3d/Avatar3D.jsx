@@ -1,5 +1,6 @@
-// src/components/avatar3d/Avatar3D.jsx — nhân vật 3D khối hộp kiểu Roblox, dựng bằng code (không cần file model)
-// interactive=true: kéo để xoay (trang chỉnh nhân vật). interactive=false: tự đầu nhẹ qua lại, KHÔNG chặn cuộn trang (dùng ở thẻ hồ sơ).
+// src/components/avatar3d/Avatar3D.jsx — nhân vật 3D chibi kiểu Roblox, dựng hoàn toàn bằng code (không cần file model)
+// Đầu to, thân gọn, tay vẫy, giày, má hồng, mắt có điểm sáng, chớp mắt, bóng dưới chân, ánh sáng mềm (flat = giữ đúng màu người dùng chọn).
+// interactive=true: kéo để xoay (trang chỉnh nhân vật). interactive=false: tự xoay nhẹ qua lại, KHÔNG chặn cuộn trang (thẻ hồ sơ).
 // Nền canvas trong suốt → đặt được lên ảnh bìa.
 import React, { useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -10,60 +11,262 @@ export const DEFAULT_AVATAR = {
   hair: "#4a3020",
   shirt: "#6c5ce7",
   pants: "#2d3436",
+  shoes: "#f5f5f5",
   face: "smile",
+  hairStyle: "short",
   hat: "none",
 };
 
-const Box = ({ pos, size, color, r = 0.08 }) => (
-  <RoundedBox args={size} radius={r} smoothness={3} position={pos}>
-    <meshStandardMaterial color={color} />
-  </RoundedBox>
-);
+const DARK = "#1d1d24";
 
-function Face({ type }) {
-  const dark = "#1b1b1b";
+const Mat = ({ color }) => <meshStandardMaterial color={color} roughness={0.55} metalness={0.05} />;
+
+function Box({ pos = [0, 0, 0], size, color, r = 0.12, rot }) {
+  const radius = Math.max(0.01, Math.min(r, Math.min(...size) / 2 - 0.005));
   return (
-    <group position={[0, 2.5, 0.49]}>
-      {type !== "cool" && (
+    <RoundedBox args={size} radius={radius} smoothness={5} position={pos} rotation={rot}>
+      <Mat color={color} />
+    </RoundedBox>
+  );
+}
+
+function Ball({ pos, r, color, scale = [1, 1, 1] }) {
+  return (
+    <mesh position={pos} scale={scale}>
+      <sphereGeometry args={[r, 24, 24]} />
+      <Mat color={color} />
+    </mesh>
+  );
+}
+
+function Cone({ pos, args, color, rot }) {
+  return (
+    <mesh position={pos} rotation={rot}>
+      <coneGeometry args={args} />
+      <Mat color={color} />
+    </mesh>
+  );
+}
+
+function Eye({ x }) {
+  return (
+    <group position={[x, 0, 0]}>
+      <mesh scale={[1, 1.45, 0.35]}>
+        <sphereGeometry args={[0.1, 20, 20]} />
+        <meshStandardMaterial color={DARK} roughness={0.3} />
+      </mesh>
+      <mesh position={[0.03, 0.06, 0.04]}>
+        <sphereGeometry args={[0.032, 12, 12]} />
+        <meshBasicMaterial color="#ffffff" />
+      </mesh>
+    </group>
+  );
+}
+
+function Arc({ pos, r = 0.1, tube = 0.026, flip = false }) {
+  return (
+    <mesh position={pos} rotation={[0, 0, flip ? Math.PI : 0]}>
+      <torusGeometry args={[r, tube, 8, 20, Math.PI]} />
+      <meshStandardMaterial color={DARK} roughness={0.4} />
+    </mesh>
+  );
+}
+
+// khuôn mặt nằm trên mặt trước của đầu (z = 0.6)
+function Face({ type, eyesRef }) {
+  return (
+    <group position={[0, 2.5, 0.6]}>
+      {type === "cool" ? (
+        <group position={[0, 0.08, 0.02]}>
+          <Box pos={[-0.3, 0, 0]} size={[0.4, 0.26, 0.08]} color={DARK} r={0.08} />
+          <Box pos={[0.3, 0, 0]} size={[0.4, 0.26, 0.08]} color={DARK} r={0.08} />
+          <Box pos={[0, 0.04, 0]} size={[0.3, 0.05, 0.06]} color={DARK} r={0.02} />
+        </group>
+      ) : (
+        <group ref={eyesRef} position={[0, 0.08, 0]}>
+          <Eye x={-0.3} />
+          {type === "wink" ? <Arc pos={[0.3, -0.02, 0.01]} r={0.09} /> : <Eye x={0.3} />}
+        </group>
+      )}
+
+      {/* má hồng */}
+      <mesh position={[-0.46, -0.1, -0.02]} scale={[1.2, 0.7, 0.25]}>
+        <sphereGeometry args={[0.1, 16, 16]} />
+        <meshBasicMaterial color="#ff8fa3" transparent opacity={0.65} />
+      </mesh>
+      <mesh position={[0.46, -0.1, -0.02]} scale={[1.2, 0.7, 0.25]}>
+        <sphereGeometry args={[0.1, 16, 16]} />
+        <meshBasicMaterial color="#ff8fa3" transparent opacity={0.65} />
+      </mesh>
+
+      {/* miệng */}
+      {type === "happy" ? (
+        <group position={[0, -0.22, 0.0]}>
+          <mesh scale={[1, 0.85, 0.3]}>
+            <sphereGeometry args={[0.14, 20, 20]} />
+            <meshStandardMaterial color="#b8322a" roughness={0.4} />
+          </mesh>
+          <mesh position={[0, -0.05, 0.03]} scale={[1, 0.6, 0.3]}>
+            <sphereGeometry args={[0.08, 16, 16]} />
+            <meshStandardMaterial color="#ff8fa3" roughness={0.4} />
+          </mesh>
+        </group>
+      ) : (
+        <Arc pos={[0, -0.14, 0.0]} r={type === "cool" ? 0.09 : 0.12} flip />
+      )}
+    </group>
+  );
+}
+
+function Hair({ style, color }) {
+  return (
+    <group>
+      {/* chung: mũ tóc trên đầu + tóc sau + mái */}
+      <Box pos={[0, 3.0, 0]} size={[1.42, 0.5, 1.34]} color={color} r={0.22} />
+      <Box pos={[0, 2.65, -0.56]} size={[1.4, 1.1, 0.3]} color={color} r={0.15} />
+      <Box pos={[0, 2.84, 0.63]} size={[1.3, 0.2, 0.14]} color={color} r={0.07} />
+
+      {style === "long" && (
         <>
-          <Box pos={[-0.2, 0.08, 0]} size={[0.12, 0.16, 0.03]} color={dark} r={0.03} />
-          <Box pos={[0.2, 0.08, 0]} size={[0.12, 0.16, 0.03]} color={dark} r={0.03} />
+          <Box pos={[0, 2.1, -0.54]} size={[1.44, 1.7, 0.34]} color={color} r={0.15} />
+          <Box pos={[-0.7, 2.35, 0.05]} size={[0.16, 0.95, 0.55]} color={color} r={0.07} />
+          <Box pos={[0.7, 2.35, 0.05]} size={[0.16, 0.95, 0.55]} color={color} r={0.07} />
         </>
       )}
-      {type === "cool" && <Box pos={[0, 0.08, 0]} size={[0.75, 0.18, 0.03]} color={dark} r={0.04} />}
-      {type === "smile" && <Box pos={[0, -0.2, 0]} size={[0.3, 0.05, 0.03]} color={dark} r={0.02} />}
-      {type === "happy" && <Box pos={[0, -0.2, 0]} size={[0.28, 0.14, 0.03]} color="#d63031" r={0.05} />}
-      {type === "cool" && <Box pos={[0, -0.2, 0]} size={[0.22, 0.05, 0.03]} color={dark} r={0.02} />}
+
+      {style === "twin" && (
+        <>
+          <Ball pos={[-0.82, 2.95, -0.12]} r={0.34} color={color} />
+          <Ball pos={[0.82, 2.95, -0.12]} r={0.34} color={color} />
+          <Ball pos={[-0.7, 2.82, -0.1]} r={0.1} color="#ff8fa3" />
+          <Ball pos={[0.7, 2.82, -0.1]} r={0.1} color="#ff8fa3" />
+        </>
+      )}
+
+      {style === "spiky" && (
+        <>
+          {[-0.5, -0.25, 0, 0.25, 0.5].map((x, i) => (
+            <Cone
+              key={x}
+              pos={[x, 3.4 - Math.abs(x) * 0.3, 0.05 - (i % 2) * 0.1]}
+              args={[0.2, 0.55, 8]}
+              color={color}
+              rot={[0, 0, -x * 0.6]}
+            />
+          ))}
+        </>
+      )}
     </group>
   );
 }
 
 function Hat({ type }) {
-  if (type === "cap") return <Box pos={[0, 3.05, 0.05]} size={[1.05, 0.25, 1.15]} color="#e17055" />;
-  if (type === "crown") return <Box pos={[0, 3.1, 0]} size={[0.8, 0.3, 0.8]} color="#fdcb6e" />;
+  if (type === "cap")
+    return (
+      <group>
+        <Box pos={[0, 3.2, 0]} size={[1.48, 0.36, 1.4]} color="#e17055" r={0.18} />
+        <Box pos={[0, 3.06, 0.86]} size={[1.0, 0.07, 0.55]} color="#d35a3d" r={0.03} />
+      </group>
+    );
+  if (type === "crown")
+    return (
+      <group>
+        <Box pos={[0, 3.32, 0]} size={[1.0, 0.25, 1.0]} color="#fdcb6e" r={0.06} />
+        {[-0.35, 0, 0.35].map((x) => (
+          <Cone key={x} pos={[x, 3.62, 0]} args={[0.15, 0.36, 4]} color="#fdcb6e" />
+        ))}
+        <Ball pos={[0, 3.34, 0.52]} r={0.07} color="#e84393" />
+      </group>
+    );
+  if (type === "cat")
+    return (
+      <group>
+        <Cone pos={[-0.45, 3.52, 0]} args={[0.28, 0.5, 4]} color="#2d3436" rot={[0, 0.78, 0.25]} />
+        <Cone pos={[0.45, 3.52, 0]} args={[0.28, 0.5, 4]} color="#2d3436" rot={[0, 0.78, -0.25]} />
+        <Cone pos={[-0.45, 3.5, 0.06]} args={[0.15, 0.3, 4]} color="#ff8fa3" rot={[0, 0.78, 0.25]} />
+        <Cone pos={[0.45, 3.5, 0.06]} args={[0.15, 0.3, 4]} color="#ff8fa3" rot={[0, 0.78, -0.25]} />
+      </group>
+    );
+  if (type === "headphones")
+    return (
+      <group>
+        <mesh position={[0, 2.65, 0]}>
+          <torusGeometry args={[0.74, 0.07, 10, 32, Math.PI]} />
+          <Mat color="#2d3436" />
+        </mesh>
+        <mesh position={[-0.74, 2.65, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.24, 0.24, 0.2, 24]} />
+          <Mat color="#6c5ce7" />
+        </mesh>
+        <mesh position={[0.74, 2.65, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.24, 0.24, 0.2, 24]} />
+          <Mat color="#6c5ce7" />
+        </mesh>
+      </group>
+    );
   return null;
 }
 
 function Character({ cfg, sway }) {
-  const ref = useRef();
+  const root = useRef();
+  const head = useRef();
+  const eyes = useRef();
+  const armR = useRef();
+  const armL = useRef();
+
   useFrame(({ clock }) => {
-    if (!ref.current) return;
     const t = clock.elapsedTime;
-    ref.current.position.y = Math.sin(t * 2) * 0.04;
-    if (sway) ref.current.rotation.y = Math.sin(t * 0.8) * 0.35;
+    if (root.current) {
+      root.current.position.y = Math.abs(Math.sin(t * 1.6)) * 0.04;
+      if (sway) root.current.rotation.y = Math.sin(t * 0.7) * 0.4;
+    }
+    if (head.current) head.current.rotation.z = Math.sin(t * 1.2) * 0.04;
+    if (eyes.current) eyes.current.scale.y = t % 4 > 3.85 ? 0.12 : 1; // chớp mắt
+    if (armR.current) armR.current.rotation.z = 2.55 + Math.sin(t * 6) * 0.22; // vẫy tay
+    if (armL.current) armL.current.rotation.z = -0.12 - Math.sin(t * 1.6) * 0.05;
   });
+
+  const arm = (side, ref) => (
+    <group ref={ref} position={[side * 0.72, 1.88, 0]}>
+      <Box pos={[0, -0.18, 0]} size={[0.36, 0.42, 0.4]} color={cfg.shirt} r={0.14} />
+      <Box pos={[0, -0.56, 0]} size={[0.3, 0.52, 0.34]} color={cfg.skin} r={0.14} />
+    </group>
+  );
+
   return (
-    <group ref={ref}>
-      <Box pos={[-0.27, 0.5, 0]} size={[0.5, 1, 0.5]} color={cfg.pants} />
-      <Box pos={[0.27, 0.5, 0]} size={[0.5, 1, 0.5]} color={cfg.pants} />
-      <Box pos={[0, 1.55, 0]} size={[1.1, 1.1, 0.55]} color={cfg.shirt} />
-      <Box pos={[-0.8, 1.55, 0]} size={[0.45, 1.1, 0.45]} color={cfg.skin} />
-      <Box pos={[0.8, 1.55, 0]} size={[0.45, 1.1, 0.45]} color={cfg.skin} />
-      <Box pos={[0, 2.5, 0]} size={[0.95, 0.95, 0.95]} color={cfg.skin} r={0.2} />
-      <Box pos={[0, 2.92, 0]} size={[1, 0.22, 1]} color={cfg.hair} />
-      <Box pos={[0, 2.55, -0.42]} size={[1, 0.8, 0.16]} color={cfg.hair} />
-      <Face type={cfg.face} />
-      <Hat type={cfg.hat} />
+    <group ref={root}>
+      {/* bóng dưới chân */}
+      <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.3, 0.8, 1]}>
+        <circleGeometry args={[1.0, 32]} />
+        <meshBasicMaterial color="#000000" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.9, 1.2, 1]}>
+        <circleGeometry args={[1.0, 32]} />
+        <meshBasicMaterial color="#000000" transparent opacity={0.1} depthWrite={false} />
+      </mesh>
+
+      {/* chân + giày */}
+      <Box pos={[-0.25, 0.62, 0]} size={[0.42, 0.8, 0.46]} color={cfg.pants} r={0.14} />
+      <Box pos={[0.25, 0.62, 0]} size={[0.42, 0.8, 0.46]} color={cfg.pants} r={0.14} />
+      <Box pos={[-0.25, 0.14, 0.08]} size={[0.46, 0.26, 0.64]} color={cfg.shoes} r={0.12} />
+      <Box pos={[0.25, 0.14, 0.08]} size={[0.46, 0.26, 0.64]} color={cfg.shoes} r={0.12} />
+
+      {/* thân */}
+      <Box pos={[0, 1.5, 0]} size={[1.0, 0.95, 0.62]} color={cfg.shirt} r={0.22} />
+
+      {/* tay */}
+      {arm(-1, armL)}
+      {arm(1, armR)}
+
+      {/* đầu: xoay quanh cổ */}
+      <group ref={head} position={[0, 1.95, 0]}>
+        <group position={[0, -1.95, 0]}>
+          <Box pos={[0, 2.55, 0]} size={[1.3, 1.2, 1.2]} color={cfg.skin} r={0.32} />
+          <Face type={cfg.face} eyesRef={eyes} />
+          <Hair style={cfg.hairStyle} color={cfg.hair} />
+          <Hat type={cfg.hat} />
+        </group>
+      </group>
     </group>
   );
 }
@@ -73,25 +276,28 @@ export default function Avatar3D({ cfg, height = 360, interactive = true }) {
   return (
     <div style={{ height, width: "100%", touchAction: "pan-y" }}>
       <Canvas
+        flat
         dpr={[1, 1.5]}
-        camera={{ position: [0, interactive ? 2 : 0.3, interactive ? 6 : 7.2], fov: 35 }}
+        camera={{ position: [0, interactive ? 2.3 : 0.4, 9], fov: 30 }}
         style={{ touchAction: interactive ? "none" : "pan-y" }}
       >
-        <ambientLight intensity={0.9} />
-        <directionalLight position={[3, 5, 4]} intensity={1.2} />
+        <ambientLight intensity={0.75} />
+        <hemisphereLight args={["#ffffff", "#8fa3b8", 0.55]} />
+        <directionalLight position={[3, 6, 6]} intensity={1.4} />
+        <directionalLight position={[-4, 3, -4]} intensity={0.7} color="#9ec5ff" />
         {interactive ? (
           <>
             <Character cfg={merged} />
             <OrbitControls
               enablePan={false}
               enableZoom={false}
-              target={[0, 1.6, 0]}
+              target={[0, 1.8, 0]}
               minPolarAngle={1.2}
               maxPolarAngle={1.8}
             />
           </>
         ) : (
-          <group position={[0, -1.6, 0]}>
+          <group position={[0, -1.75, 0]}>
             <Character cfg={merged} sway />
           </group>
         )}

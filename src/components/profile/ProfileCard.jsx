@@ -1,11 +1,11 @@
-// src/components/profile/ProfileCard.jsx — THẻ HỒ SƠ DÙNG CHUNG
+// src/components/profile/ProfileCard.jsx — THẺ HỒ SƠ DÙNG CHUNG
 // Dùng ở 2 nơi để hồ sơ của mình và hồ sơ người khác xem được LUÔN GIỐNG NHAU:
 //   - PublicProfile.jsx (/u/:userId): hồ sơ người khác xem
 //   - ProfileDetailScreen.jsx (tab Tổng quan): hồ sơ của chính mình
 // Muốn đổi giao diện thẻ hồ sơ thì chỉ sửa file này.
 // Bố cục: ảnh bìa mờ dần về màu thẻ → avatar 80px đè lên bìa, tên + @username cạnh avatar, nhãn vai trò dưới tên
 //         → (children: nút / theo dõi / ...) → hiệu ứng hồ sơ phủ lên thẻ.
-// NHÂN VẬT 3D: nếu người dùng đã tạo nhân vật (profiles.avatar_config, lấy qua RPC get_avatar_config) thì phần bìa cao hơn (h-60)
+// NHÂN VẬT 3D: nếu người dùng đã tạo nhân vật (profiles.avatar_config, lấy qua RPC get_avatar_config) thì phần bìa cao hơn (h-72)
 //   và nhân vật 3D đứng giữa, ẢNH BÊA làm nền phía sau nhân vật. Chưa có nhân vật thì giữ bìa thường (h-28).
 //   Avatar3D tải lười (lazy) nên thư viện three chỉ tải khi thật sự có nhân vật; chỉ 1 canvas 3D cho mỗi trang hồ sơ.
 // Chỉ khi xem hồ sơ của mình mới truyền onAvatar (bấm avatar để đổi ảnh) và onPickCover (nút "Đổi ảnh bìa" + nút nhân vật 3D).
@@ -141,7 +141,7 @@ export default function ProfileCard({
   return (
     <section className={`${CARD} relative overflow-hidden`}>
       {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng; có nhân vật 3D thì bìa cao hơn và là nền của nhân vật */}
-      <div className={`relative bg-slate-200 dark:bg-zinc-800 ${has3d ? "h-60" : "h-28"}`}>
+      <div className={`relative bg-slate-200 dark:bg-zinc-800 ${has3d ? "h-72" : "h-28"}`}>
         {coverUrl && (
           <img
             src={coverUrl}
@@ -157,9 +157,9 @@ export default function ProfileCard({
         )}
 
         {has3d && (
-          <div className="absolute inset-x-0 top-0 z-[1] h-52">
+          <div className="absolute inset-x-0 top-0 z-[1] h-64">
             <Suspense fallback={null}>
-              <Avatar3D cfg={avatarCfg} height={208} interactive={false} />
+              <Avatar3D cfg={avatarCfg} height={256} interactive={false} />
             </Suspense>
           </div>
         )}

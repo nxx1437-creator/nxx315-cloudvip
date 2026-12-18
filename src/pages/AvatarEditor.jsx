@@ -13,15 +13,26 @@ const COLORS = [
   ["hair", "Tóc"],
   ["shirt", "Áo"],
   ["pants", "Quần"],
+  ["shoes", "Giày"],
 ];
+const SKIN_TONES = ["#ffe0c7", "#ffd7b5", "#f1c27d", "#d9a066", "#b97a4b", "#8d5524", "#5c3a21"];
 const FACES = [
   ["smile", "Cười nhẹ"],
   ["happy", "Vui"],
+  ["wink", "Nháy mắt"],
   ["cool", "Ngầu"],
+];
+const HAIRS = [
+  ["short", "Ngắn"],
+  ["long", "Dài"],
+  ["twin", "Hai bún"],
+  ["spiky", "Dựng"],
 ];
 const HATS = [
   ["none", "Không"],
   ["cap", "Mũ lưỡi trai"],
+  ["cat", "Tai mèo"],
+  ["headphones", "Tai nghe"],
   ["crown", "Vương miện"],
 ];
 
@@ -101,7 +112,7 @@ export default function AvatarEditor() {
       </div>
 
       <div className="mx-auto grid max-w-3xl gap-4 px-4 pb-10 pt-4 md:grid-cols-2">
-        <div className="relative overflow-hidden rounded-md border border-[#d0d7de] bg-[#e4e8ec]">
+        <div className="relative overflow-hidden rounded-md border border-[#d0d7de] bg-gradient-to-b from-[#7d8794] to-[#2b313b]">
           {cover && (
             <img
               src={cover}
@@ -114,11 +125,26 @@ export default function AvatarEditor() {
             />
           )}
           <div className="relative">
-            <Avatar3D cfg={cfg} height={380} />
+            <Avatar3D cfg={cfg} height={420} />
           </div>
         </div>
 
         <div className="space-y-4">
+          <div>
+            <p className="mb-1.5 text-[13px] font-semibold">Màu da</p>
+            <div className="flex flex-wrap gap-2">
+              {SKIN_TONES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={`Màu da ${c}`}
+                  onClick={() => set("skin", c)}
+                  className={`h-8 w-8 rounded-full border-2 ${cfg.skin === c ? "border-[#1f2328]" : "border-white ring-1 ring-[#d0d7de]"}`}
+                  style={{ background: c }}
+                />
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             {COLORS.map(([k, label]) => (
               <label key={k} className="flex items-center gap-2 text-[14px]">
@@ -133,11 +159,15 @@ export default function AvatarEditor() {
             ))}
           </div>
           <div>
+            <p className="mb-1.5 text-[13px] font-semibold">Kiểu tóc</p>
+            <Chips list={HAIRS} value={cfg.hairStyle} onPick={(v) => set("hairStyle", v)} />
+          </div>
+          <div>
             <p className="mb-1.5 text-[13px] font-semibold">Khuôn mặt</p>
             <Chips list={FACES} value={cfg.face} onPick={(v) => set("face", v)} />
           </div>
           <div>
-            <p className="mb-1.5 text-[13px] font-semibold">Mũ</p>
+            <p className="mb-1.5 text-[13px] font-semibold">Phụ kiện đầu</p>
             <Chips list={HATS} value={cfg.hat} onPick={(v) => set("hat", v)} />
           </div>
           <button
