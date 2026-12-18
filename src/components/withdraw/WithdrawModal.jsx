@@ -12,12 +12,9 @@ import {
   Percent,
   Loader2,
   CheckCircle2,
-  Clock3,
-  XCircle,
-  RotateCw,
-  AlertCircle,
 } from "lucide-react";
 import { supabase } from "../../lib/supabaseClient.js";
+import WithdrawHistoryPanel from "./WithdrawHistoryPanel.jsx";
 import {
   SUPABASE_URL,
   FEE,
@@ -40,21 +37,6 @@ const BRAND = "linear-gradient(180deg,#0f172a 0%,#1e293b 100%)";
 const YELLOW = "#FFD62F";
 const QUICK = [10000, 20000, 50000, 100000];
 
-const STATUS = {
-  pending: { label: "Chờ duyệt", cls: "border-amber-200 bg-amber-50 text-amber-700", Icon: Clock3 },
-  processing: { label: "Đang xử lý", cls: "border-sky-200 bg-sky-50 text-sky-700", Icon: Loader2 },
-  completed: { label: "Đã chuyển", cls: "border-emerald-200 bg-emerald-50 text-emerald-700", Icon: CheckCircle2 },
-  rejected: { label: "Từ chối", cls: "border-rose-200 bg-rose-50 text-rose-700", Icon: XCircle },
-  cancelled: { label: "Đã hủy", cls: "border-slate-200 bg-slate-50 text-slate-600", Icon: XCircle },
-};
-
-const FILTERS = [
-  { id: "all", label: "Tất cả" },
-  { id: "pending", label: "Chờ duyệt" },
-  { id: "completed", label: "Đã chuyển" },
-  { id: "rejected", label: "Từ chối" },
-];
-
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 const digits = (s, max) => String(s || "").replace(/\D/g, "").slice(0, max);
 // Tài khoản ví điện tử: cho phép chữ và số (SĐT hoặc ID ví)
@@ -67,22 +49,6 @@ const normName = (s) =>
     .toUpperCase()
     .replace(/[^A-Z ]/g, "")
     .slice(0, 60);
-
-const fmtDate = (v) =>
-  v
-    ? new Date(v).toLocaleString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "—";
-
-const methodLabel = (w) => {
-  if (w.method === "bank") return BANKS.find((b) => b.code === w.bank_code)?.name || w.bank_code || "Ngân hàng";
-  return WALLETS.find((x) => x.id === w.method)?.name || w.method;
-};
 
 function WalletLogo({ w }) {
   const [failed, setFailed] = useState(false);
@@ -156,7 +122,6 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
   // Lịch sử
   const [hist, setHist] = useState([]);
   const [histLoading, setHistLoading] = useState(false);
-  const [filter, setFilter] = useState("all");
 
   // Khóa cuộn trang phía sau + phím Esc để đóng
   useEffect(() => {
@@ -237,20 +202,6 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
   const today = useMemo(
     () => ({ count: withdrawals.length, amount: withdrawals.reduce((s, w) => s + (w.amount || 0), 0) }),
     [withdrawals]
-  );
-
-  const stats = useMemo(
-    () => ({
-      total: hist.length,
-      pending: hist.filter((w) => w.status === "pending" || w.status === "processing").length,
-      done: hist.filter((w) => w.status === "completed").length,
-    }),
-    [hist]
-  );
-
-  const shown = useMemo(
-    () => (filter === "all" ? hist : hist.filter((w) => w.status === filter)),
-    [hist, filter]
   );
 
   const isBank = mode === "bank";
@@ -409,112 +360,12 @@ export default function WithdrawModal({ onClose, initialTab = "withdraw" }) {
 
         <div className="mx-2.5 mb-2.5 flex min-h-0 flex-1 flex-col rounded-[24px] bg-white">
           {tab === "history" ? (
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-4">
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  ["Tổng yêu cầu", stats.total, "border-slate-200 bg-white text-slate-900"],
-                  ["Đang chờ", stats.pending, "border-amber-200 bg-amber-50 text-amber-700"],
-                  ["Thành công", stats.done, "border-emerald-200 bg-emerald-50 text-emerald-700"],
-                ].map(([label, n, cls]) => (
-                  <div key={label} className={`rounded-2xl border p-2.5 text-center ${cls}`}>
-                    <p className="text-[11px] opacity-80">{label}</p>
-                    <p className="mt-0.5 text-[19px] font-black">{n}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-3 flex items-center gap-2">
-                <div className="flex flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {FILTERS.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setFilter(f.id)}
-                      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-bold ${
-                        filter === f.id
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-200 bg-white text-slate-600"
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={loadHistory}
-                  aria-label="Tải lại"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700"
-                >
-                  <RotateCw size={15} className={histLoading ? "animate-spin" : ""} />
-                </button>
-              </div>
-
-              <div className="mt-3 space-y-2.5">
-                {histLoading && hist.length === 0 ? (
-                  <div className="flex justify-center py-14">
-                    <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
-                  </div>
-                ) : shown.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center">
-                    <AlertCircle size={32} className="mx-auto text-slate-300" />
-                    <p className="mt-2 text-[14px] font-bold text-slate-700">
-                      {hist.length === 0 ? "Chưa có yêu cầu rút nào" : "Không có yêu cầu phù hợp"}
-                    </p>
-                    {hist.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setTab("withdraw")}
-                        className="mt-3 rounded-xl bg-slate-900 px-5 py-2 text-[13px] font-bold text-white"
-                      >
-                        Rút tiền ngay
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  shown.map((w) => {
-                    const st = STATUS[w.status] || STATUS.pending;
-                    const Icon = st.Icon;
-                    return (
-                      <div key={w.id} className="rounded-2xl border border-slate-100 p-3.5 shadow-sm">
-                        <div className="flex items-start gap-3">
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[14px] font-bold text-slate-900">{methodLabel(w)}</p>
-                            <p className="mt-0.5 text-[11px] text-slate-400">{fmtDate(w.created_at)}</p>
-                          </div>
-                          <span
-                            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${st.cls}`}
-                          >
-                            <Icon size={10} strokeWidth={2.6} />
-                            {st.label}
-                          </span>
-                        </div>
-                        <div className="mt-2.5 flex items-baseline justify-between border-t border-slate-100 pt-2.5">
-                          <div>
-                            <p className="text-[10.5px] text-slate-400">Số tiền rút</p>
-                            <p className="text-[18px] font-black text-slate-900">{formatMoney(w.amount)}</p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-[10.5px] text-slate-400">Phí</p>
-                            <p className="text-[12.5px] font-bold text-rose-600">-{formatMoney(w.fee)}</p>
-                          </div>
-                        </div>
-                        {w.rejected_reason && (
-                          <p className="mt-2.5 rounded-lg bg-rose-50 p-2.5 text-[12px] text-rose-700">
-                            <b>Lý do từ chối:</b> {w.rejected_reason}
-                          </p>
-                        )}
-                        {(w.status === "pending" || w.status === "processing") && (
-                          <p className="mt-2.5 flex items-center gap-1.5 text-[11.5px] text-amber-600">
-                            <Clock3 size={12} /> Vui lòng chờ admin duyệt trong 24h
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
+            <WithdrawHistoryPanel
+              hist={hist}
+              loading={histLoading}
+              onReload={loadHistory}
+              onWithdraw={() => setTab("withdraw")}
+            />
           ) : (
             <>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4">
