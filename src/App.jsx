@@ -50,7 +50,6 @@ const TaskCallback = lazy(() => import("./pages/TaskCallback.jsx"));
 const Feed = lazy(() => import("./pages/Feed.jsx"));
 const Videos = lazy(() => import("./pages/Videos.jsx"));
 const CosmeticsShop = lazy(() => import("./pages/CosmeticsShop.jsx"));
-const AvatarEditor = lazy(() => import("./pages/AvatarEditor.jsx"));
 
 /* Shop vật phẩm */
 const ShopHome = lazy(() => import("./pages/Shop/ShopHome.jsx"));
@@ -163,7 +162,6 @@ export default function App() {
                 <Route path="/store" element={<ProtectedRoute><Store /></ProtectedRoute>} />
                 <Route path="/videos" element={<ProtectedRoute><Videos /></ProtectedRoute>} />
                 <Route path="/cosmetics" element={<ProtectedRoute><CosmeticsShop /></ProtectedRoute>} />
-                <Route path="/avatar" element={<ProtectedRoute><AvatarEditor /></ProtectedRoute>} />
 
                 {/* Shop vật phẩm */}
                 <Route path="/shop" element={<ProtectedRoute><ShopHome /></ProtectedRoute>} />
