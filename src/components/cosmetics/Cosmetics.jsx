@@ -53,7 +53,12 @@ export function useCosmetic(userId) {
 }
 
 const GLYPH = { snow: "•", hearts: "♥", sparkle: "✦", firefly: "●", confetti: "▮" };
-const fileUrl = (f) => supabase.storage.from("game_logos").getPublicUrl(f).data.publicUrl;
+
+// Ảnh khung/hiệu ứng nằm ở Storage của dự án Supabase CŨ (chưa chép sang Halo),
+// nên phải trỏ thẳng về địa chỉ cũ, không dùng supabase.storage của dự án hiện tại.
+const COSMETIC_STORAGE =
+  "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos";
+const fileUrl = (f) => `${COSMETIC_STORAGE}/${encodeURIComponent(f)}`;
 
 // vòng khung — cha phải có position: relative
 export function CosmeticFrame({ userId, cosmetic, w = 3 }) {
