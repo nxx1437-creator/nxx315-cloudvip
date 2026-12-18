@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
+import { SUGGESTED_SONGS } from "./bgMusicSuggestions";
 
 // Nhạc nền YouTube dùng chung cho cả web.
 // Trình phát sống ở ngoài React (module này) nên chuyển trang vẫn phát liên tục,
 // kể cả khi bạn đang làm nhiệm vụ. Danh sách bài lưu ở localStorage và được đồng bộ theo tài khoản
 // (bảng user_prefs trên Supabase, xem lib/userPrefs.js) nên đổi trình duyệt/thiết bị vẫn còn.
 //
+// - Vào web lần đầu: tự bật nhạc (danh sách mặc định lấy từ bgMusicSuggestions.js). Ai đã tự tắt nhạc thì giữ nguyên tắt.
+//   Trình duyệt chặn tiếng khi chưa chạm vào trang → nhạc bắt đầu ở lần chạm đầu tiên.
+// - Nhạc to dần khi vào trang / quay lại trang, bé dần khi rời trang (chuyển tab, sang app khác).
+//   Chỉnh mức nhỏ nhất và thời gian ở AWAY_GAIN, FADE_OUT_MS, FADE_IN_MS bên dưới.
 // - Tải lại trang: phát tiếp ĐÚNG bài đang nghe, từ đoạn đã nghe tới (lưu vị trí mỗi 2 giây), không phát lại từ đầu.
 // - Chuyển tab / sang app khác: dùng 1 âm thanh im lặng lặp vô hạn + Media Session để trình duyệt coi trang là
 //   "đang phát nhạc" (không bị đóng băng/tắt tiếng), và tự phát lại khi quay về trang.
@@ -15,6 +20,11 @@ const CURRENT_KEY = "bgm_current";
 const VOLUME_KEY = "bgm_volume";
 const POS_KEY = "bgm_pos"; // "<id>|<giây>"
 const MAX_SONGS = 30;
+
+// Hiệu ứng to/bé dần
+const AWAY_GAIN = 0.1; // mức âm lượng còn lại (so với âm lượng đã chọn) khi rời trang: 0 = tắt hẳn, 1 = không bé đi
+const FADE_OUT_MS = 3000; // thời gian bé dần khi rời trang
+const FADE_IN_MS = 2500; // thời gian to dần khi vào / quay lại trang
 
 function readStr(key, fallback) {
   try {
@@ -42,12 +52,26 @@ function write(key, value) {
   }
 }
 
-const savedList = readJSON(LIST_KEY, []);
+let savedList = readJSON(LIST_KEY, []);
 const savedVolume = Number(readStr(VOLUME_KEY, "40"));
+
+// Lần đầu vào web (chưa từng bật/tắt nhạc): bật sẵn nhạc với danh sách mặc định.
+const firstVisit = readStr(ENABLED_KEY, null) === null;
+if (firstVisit) {
+  if (!Array.isArray(savedList) || !savedList.length) {
+    savedList = SUGGESTED_SONGS.map((s) => ({
+      id: s.id,
+      title: s.title,
+      thumb: `https://i.ytimg.com/vi/${s.id}/default.jpg`,
+    }));
+    write(LIST_KEY, savedList);
+  }
+  write(ENABLED_KEY, "1");
+}
 
 let state = {
   list: Array.isArray(savedList) ? savedList.filter((s) => s && s.id) : [],
-  enabled: readStr(ENABLED_KEY, "0") === "1",
+  enabled: firstVisit ? true : readStr(ENABLED_KEY, "0") === "1",
   currentId: readStr(CURRENT_KEY, "") || null,
   playing: false,
   volume: Number.isFinite(savedVolume) ? Math.min(100, Math.max(0, savedVolume)) : 40,
@@ -63,9 +87,51 @@ let armed = false;
 let errorStreak = 0;
 let lastResume = 0;
 
+// Hệ số âm lượng 0..1 nhân với âm lượng người dùng chọn (dùng cho hiệu ứng to/bé dần)
+let gain = 1;
+let fadeTimer = null;
+let needFadeIn = false;
+
 function set(patch) {
   state = { ...state, ...patch };
   listeners.forEach((l) => l(state));
+}
+
+/* ---------- To / bé dần ---------- */
+function applyVolume() {
+  try {
+    if (player && player.setVolume) player.setVolume(Math.round(state.volume * gain));
+  } catch {
+    /* bỏ qua */
+  }
+}
+
+function targetGain() {
+  return typeof document !== "undefined" && document.hidden ? AWAY_GAIN : 1;
+}
+
+// Tính theo thời gian thực (không đếm bước) nên tab nền bị trình duyệt làm chậm timer vẫn đúng.
+function fadeTo(target, ms) {
+  if (fadeTimer) {
+    clearInterval(fadeTimer);
+    fadeTimer = null;
+  }
+  const from = gain;
+  if (Math.abs(target - from) < 0.01) {
+    gain = target;
+    applyVolume();
+    return;
+  }
+  const t0 = Date.now();
+  fadeTimer = setInterval(() => {
+    const k = Math.min(1, (Date.now() - t0) / ms);
+    gain = from + (target - from) * k;
+    applyVolume();
+    if (k >= 1) {
+      clearInterval(fadeTimer);
+      fadeTimer = null;
+    }
+  }, 100);
 }
 
 /* ---------- Lưu / đọc vị trí đang nghe ---------- */
@@ -238,11 +304,7 @@ function ensurePlayer() {
             },
             events: {
               onReady: () => {
-                try {
-                  player.setVolume(state.volume);
-                } catch {
-                  /* bỏ qua */
-                }
+                applyVolume();
                 resolve(player);
               },
               onStateChange: onStateChange,
@@ -282,6 +344,11 @@ function onStateChange(e) {
     errorStreak = 0;
     if (!state.playing) set({ playing: true, error: "" });
     startKeep();
+    // Bài vừa bắt đầu phát (vào web, đổi bài, hoặc sau lần chạm đầu tiên) → to dần
+    if (needFadeIn) {
+      needFadeIn = false;
+      fadeTo(targetGain(), FADE_IN_MS);
+    }
   } else if (s === 0) {
     set({ playing: false });
     if (state.enabled) playNext();
@@ -315,7 +382,13 @@ async function playId(id, start = 0) {
   startKeep();
   try {
     const p = await ensurePlayer();
-    p.setVolume(state.volume);
+    if (fadeTimer) {
+      clearInterval(fadeTimer);
+      fadeTimer = null;
+    }
+    gain = 0; // bắt đầu từ im lặng rồi to dần khi bài thật sự phát
+    needFadeIn = true;
+    applyVolume();
     p.loadVideoById({ videoId: id, startSeconds: start });
   } catch {
     set({ error: "Không tải được trình phát YouTube. Kiểm tra mạng rồi thử lại." });
@@ -405,11 +478,7 @@ function setVolume(v) {
   const vol = Math.min(100, Math.max(0, Number(v) || 0));
   set({ volume: vol });
   write(VOLUME_KEY, String(vol));
-  try {
-    if (player && player.setVolume) player.setVolume(vol);
-  } catch {
-    /* bỏ qua */
-  }
+  applyVolume();
 }
 
 async function fetchMeta(id) {
@@ -488,11 +557,12 @@ function replaceList(list, opts = {}) {
   }
 }
 
-// Quay lại trang / mở lại app: nếu đang bật nhạc mà trình phát đang dừng thì phát tiếp (giữ nguyên vị trí).
+// Quay lại trang / mở lại app: nếu đang bật nhạc mà trình phát đang dừng thì phát tiếp (giữ nguyên vị trí) và to dần.
 function wake() {
   savePos();
   if (!state.enabled || document.hidden) return;
   startKeep();
+  if (!needFadeIn) fadeTo(1, FADE_IN_MS);
   try {
     if (player && player.getPlayerState) {
       const s = player.getPlayerState();
@@ -509,8 +579,12 @@ function init() {
 
   setInterval(savePos, 2000);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) savePos();
-    else wake();
+    if (document.hidden) {
+      savePos();
+      if (state.enabled) fadeTo(AWAY_GAIN, FADE_OUT_MS); // rời trang → bé dần
+    } else {
+      wake(); // quay lại → to dần
+    }
   });
   window.addEventListener("pagehide", savePos);
   window.addEventListener("pageshow", wake);
