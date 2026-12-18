@@ -14,6 +14,10 @@ export const REPLY_WINDOW_HOURS = 23;
 
 const img = (file) => `${STORAGE_URL}/${file}`;
 
+// Logo Roblox dùng link ảnh riêng (giống trang Cửa hàng), không phụ thuộc Storage
+const ROBLOX_LOGO =
+  "https://i.postimg.cc/43kCRd9f/3fd94f4396a61a3b603a085e17bd2262.jpg";
+
 const PACKAGE_IMAGES = {
   "card-400": img("roblox-400.png"),
   "vng-40": img("roblox-40.png"),
@@ -39,7 +43,7 @@ addAll("fco", [50, 100, 250, 500, 1200, 2500, 5000, 10000], "fc.png");
 
 // Nếu logo game nào bị lỗi ảnh thì sửa tên file ở đây
 const GAME_FALLBACK = {
-  roblox: img("roblox.png"),
+  roblox: ROBLOX_LOGO,
   lienquan: img("lien-quan-mobile.png"),
   playtogether: img("play-together.png"),
   freefire: img("free-fire.png"),
@@ -72,6 +76,8 @@ export function detectGame(order) {
     pid.startsWith("vng-") ||
     pid.startsWith("card-") ||
     pid.startsWith("rbx-") ||
+    pid.startsWith("pass-") ||
+    pid.startsWith("plus-") ||
     pid.includes("roblox") ||
     pid.includes("robux")
   )
@@ -304,4 +310,4 @@ export function getReplyDeadline(order) {
 export function canReply(order, now = Date.now()) {
   const deadline = getReplyDeadline(order);
   return !!deadline && !order?.user_reply && now < deadline;
-       }
+}
