@@ -1,4 +1,5 @@
 // src/pages/AvatarEditor.jsx — tạo nhân vật 3D kiểu Roblox: /avatar (lưu vào profiles.avatar_config qua RPC set_avatar_config)
+// Ảnh bìa của hồ sơ được dùng làm phông nền phía sau nhân vật (giống lúc hiển thị ở thẻ hồ sơ).
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -48,6 +49,7 @@ export default function AvatarEditor() {
   const { session } = useSession();
   const uid = session?.user?.id;
   const [cfg, setCfg] = useState(DEFAULT_AVATAR);
+  const [cover, setCover] = useState(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
 
@@ -55,11 +57,12 @@ export default function AvatarEditor() {
     if (!uid) return;
     supabase
       .from("profiles")
-      .select("avatar_config")
+      .select("avatar_config,cover_url")
       .eq("id", uid)
       .maybeSingle()
       .then(({ data }) => {
         if (data?.avatar_config) setCfg({ ...DEFAULT_AVATAR, ...data.avatar_config });
+        if (data?.cover_url) setCover(data.cover_url);
       });
   }, [uid]);
 
@@ -92,14 +95,27 @@ export default function AvatarEditor() {
           </button>
           <div>
             <h1 className="text-[16px] font-semibold">Nhân vật 3D</h1>
-            <p className="text-[12px] text-[#656d76]">Kéo để xoay, chọn màu và phụ kiện</p>
+            <p className="text-[12px] text-[#656d76]">Kéo để xoay, chọn màu và phụ kiện. Ảnh bìa của bạn là nền phía sau.</p>
           </div>
         </div>
       </div>
 
       <div className="mx-auto grid max-w-3xl gap-4 px-4 pb-10 pt-4 md:grid-cols-2">
-        <div className="overflow-hidden rounded-md border border-[#d0d7de] bg-[#f6f8fa]">
-          <Avatar3D cfg={cfg} height={380} />
+        <div className="relative overflow-hidden rounded-md border border-[#d0d7de] bg-[#e4e8ec]">
+          {cover && (
+            <img
+              src={cover}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
+          <div className="relative">
+            <Avatar3D cfg={cfg} height={380} />
+          </div>
         </div>
 
         <div className="space-y-4">

@@ -1,4 +1,6 @@
 // src/components/avatar3d/Avatar3D.jsx — nhân vật 3D khối hộp kiểu Roblox, dựng bằng code (không cần file model)
+// interactive=true: kéo để xoay (trang chỉnh nhân vật). interactive=false: tự đầu nhẹ qua lại, KHÔNG chặn cuộn trang (dùng ở thẻ hồ sơ).
+// Nền canvas trong suốt → đặt được lên ảnh bìa.
 import React, { useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { RoundedBox, OrbitControls } from "@react-three/drei";
@@ -42,10 +44,13 @@ function Hat({ type }) {
   return null;
 }
 
-function Character({ cfg }) {
+function Character({ cfg, sway }) {
   const ref = useRef();
   useFrame(({ clock }) => {
-    if (ref.current) ref.current.position.y = Math.sin(clock.elapsedTime * 2) * 0.04;
+    if (!ref.current) return;
+    const t = clock.elapsedTime;
+    ref.current.position.y = Math.sin(t * 2) * 0.04;
+    if (sway) ref.current.rotation.y = Math.sin(t * 0.8) * 0.35;
   });
   return (
     <group ref={ref}>
@@ -63,20 +68,33 @@ function Character({ cfg }) {
   );
 }
 
-export default function Avatar3D({ cfg, height = 360 }) {
+export default function Avatar3D({ cfg, height = 360, interactive = true }) {
+  const merged = { ...DEFAULT_AVATAR, ...(cfg || {}) };
   return (
     <div style={{ height, width: "100%", touchAction: "pan-y" }}>
-      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 2, 6], fov: 35 }}>
+      <Canvas
+        dpr={[1, 1.5]}
+        camera={{ position: [0, interactive ? 2 : 0.3, interactive ? 6 : 7.2], fov: 35 }}
+        style={{ touchAction: interactive ? "none" : "pan-y" }}
+      >
         <ambientLight intensity={0.9} />
         <directionalLight position={[3, 5, 4]} intensity={1.2} />
-        <Character cfg={{ ...DEFAULT_AVATAR, ...(cfg || {}) }} />
-        <OrbitControls
-          enablePan={false}
-          enableZoom={false}
-          target={[0, 1.6, 0]}
-          minPolarAngle={1.2}
-          maxPolarAngle={1.8}
-        />
+        {interactive ? (
+          <>
+            <Character cfg={merged} />
+            <OrbitControls
+              enablePan={false}
+              enableZoom={false}
+              target={[0, 1.6, 0]}
+              minPolarAngle={1.2}
+              maxPolarAngle={1.8}
+            />
+          </>
+        ) : (
+          <group position={[0, -1.6, 0]}>
+            <Character cfg={merged} sway />
+          </group>
+        )}
       </Canvas>
     </div>
   );

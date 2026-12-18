@@ -1,16 +1,23 @@
-// src/components/profile/ProfileCard.jsx — THẺ HỒ SƠ DÙNG CHUNG
+// src/components/profile/ProfileCard.jsx — THẻ HỒ SƠ DÙNG CHUNG
 // Dùng ở 2 nơi để hồ sơ của mình và hồ sơ người khác xem được LUÔN GIỐNG NHAU:
 //   - PublicProfile.jsx (/u/:userId): hồ sơ người khác xem
 //   - ProfileDetailScreen.jsx (tab Tổng quan): hồ sơ của chính mình
 // Muốn đổi giao diện thẻ hồ sơ thì chỉ sửa file này.
 // Bố cục: ảnh bìa mờ dần về màu thẻ → avatar 80px đè lên bìa, tên + @username cạnh avatar, nhãn vai trò dưới tên
 //         → (children: nút / theo dõi / ...) → hiệu ứng hồ sơ phủ lên thẻ.
-// Chỉ khi xem hồ sơ của mình mới truyền onAvatar (bấm avatar để đổi ảnh) và onPickCover (nút "Đổi ảnh bìa").
+// NHÂN VẬT 3D: nếu người dùng đã tạo nhân vật (profiles.avatar_config, lấy qua RPC get_avatar_config) thì phần bìa cao hơn (h-60)
+//   và nhân vật 3D đứng giữa, ẢNH BÊA làm nền phía sau nhân vật. Chưa có nhân vật thì giữ bìa thường (h-28).
+//   Avatar3D tải lười (lazy) nên thư viện three chỉ tải khi thật sự có nhân vật; chỉ 1 canvas 3D cho mỗi trang hồ sơ.
+// Chỉ khi xem hồ sơ của mình mới truyền onAvatar (bấm avatar để đổi ảnh) và onPickCover (nút "Đổi ảnh bìa" + nút nhân vật 3D).
 // Hiệu năng: KHÔNG dùng backdrop-blur / bóng đổ lớn (rất nặng trên điện thoại).
-import React, { useRef } from "react";
-import { BadgeCheck, Camera, Loader2 } from "lucide-react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { BadgeCheck, Box, Camera, Loader2 } from "lucide-react";
 import { LbAvatar } from "../../pages/Leaderboard.jsx";
 import { CosmeticEffect } from "../cosmetics/Cosmetics.jsx";
+import { supabase } from "../../lib/supabaseClient.js";
+
+const Avatar3D = lazy(() => import("../avatar3d/Avatar3D.jsx"));
 
 export const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 export const compact = (n) => {
@@ -99,8 +106,25 @@ export default function ProfileCard({
   children,
 }) {
   const fileRef = useRef(null);
+  const navigate = useNavigate();
   const coverUrl = cover === undefined ? d.cover_url : cover;
   const handle = d.username ? `@${d.username}` : "";
+
+  // nhân vật 3D của chủ hồ sơ (null = chưa tạo / chưa tải được)
+  const [avatarCfg, setAvatarCfg] = useState(null);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let alive = true;
+    setAvatarCfg(null);
+    supabase.rpc("get_avatar_config", { p_user_id: userId }).then(({ data, error }) => {
+      if (!alive) return;
+      setAvatarCfg(!error && data && typeof data === "object" ? data : null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  const has3d = !!avatarCfg;
 
   const avatar = (
     <LbAvatar
@@ -116,8 +140,8 @@ export default function ProfileCard({
 
   return (
     <section className={`${CARD} relative overflow-hidden`}>
-      {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng */}
-      <div className="relative h-28 bg-slate-200 dark:bg-zinc-800">
+      {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng; có nhân vật 3D thì bìa cao hơn và là nền của nhân vật */}
+      <div className={`relative bg-slate-200 dark:bg-zinc-800 ${has3d ? "h-60" : "h-28"}`}>
         {coverUrl && (
           <img
             src={coverUrl}
@@ -131,11 +155,20 @@ export default function ProfileCard({
             className="h-full w-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white dark:to-[#101216]" />
-        {/* lớp mờ thêm ở mép dưới: về đúng màu thẻ để tên đứng cạnh avatar luôn dễ đọc */}
-        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent dark:from-[#101216]" />
 
-        {/* chỉ hồ sơ của mình mới có nút đổi ảnh bìa */}
+        {has3d && (
+          <div className="absolute inset-x-0 top-0 z-[1] h-52">
+            <Suspense fallback={null}>
+              <Avatar3D cfg={avatarCfg} height={208} interactive={false} />
+            </Suspense>
+          </div>
+        )}
+
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white dark:to-[#101216]" />
+        {/* lớp mờ thêm ở mép dưới: về đúng màu thẻ để tên đứng cạnh avatar luôn dễ đọc */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent dark:from-[#101216]" />
+
+        {/* chỉ hồ sơ của mình mới có nút đổi ảnh bìa + nút nhân vật 3D */}
         {onPickCover && (
           <>
             <input
@@ -157,6 +190,14 @@ export default function ProfileCard({
             >
               {coverBusy ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
               {coverBusy ? "Đang tải..." : "Đổi ảnh bìa"}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/avatar")}
+              className="absolute left-2.5 top-2.5 z-10 flex items-center gap-1.5 rounded-lg bg-black/55 px-2.5 py-1.5 text-[12.5px] font-semibold text-white active:scale-95"
+            >
+              <Box size={14} />
+              {has3d ? "Sửa nhân vật" : "Tạo nhân vật 3D"}
             </button>
           </>
         )}
