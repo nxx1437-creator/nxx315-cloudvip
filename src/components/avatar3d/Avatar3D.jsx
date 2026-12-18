@@ -1,6 +1,6 @@
 // src/components/avatar3d/Avatar3D.jsx — nhân vật 3D chibi kiểu Roblox, dựng hoàn toàn bằng code (không cần file model)
 // Đầu to, thân gọn, tay vẫy, giày, má hồng, mắt có điểm sáng, chớp mắt, bóng dưới chân, ánh sáng mềm (flat = giữ đúng màu người dùng chọn).
-// interactive=true: kéo để xoay (trang chỉnh nhân vật). interactive=false: tự xoay nhẹ qua lại, KHÔNG chặn cuộn trang (thẻ hồ sơ).
+// interactive=true: kéo để xoay (trang chỉnh nhân vật). interactive=false: đứng yên nghiêng 3/4 (KHÔNG xoay, KHÔNG nhún), chỉ vẫy tay + chớp mắt; KHÔNG chặn cuộn trang (thẻ hồ sơ).
 // Nền canvas trong suốt → đặt được lên ảnh bìa.
 import React, { useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -18,6 +18,9 @@ export const DEFAULT_AVATAR = {
 };
 
 const DARK = "#1d1d24";
+
+// góc đứng nghiêng 3/4 của thẻ hồ sơ (rad). Muốn nhìn thẳng thì đặt 0.
+const CARD_ANGLE = -0.35;
 
 const Mat = ({ color }) => <meshStandardMaterial color={color} roughness={0.55} metalness={0.05} />;
 
@@ -51,12 +54,16 @@ function Cone({ pos, args, color, rot }) {
 function Eye({ x }) {
   return (
     <group position={[x, 0, 0]}>
-      <mesh scale={[1, 1.45, 0.35]}>
-        <sphereGeometry args={[0.1, 20, 20]} />
+      <mesh scale={[1, 1.4, 0.35]}>
+        <sphereGeometry args={[0.12, 20, 20]} />
         <meshStandardMaterial color={DARK} roughness={0.3} />
       </mesh>
-      <mesh position={[0.03, 0.06, 0.04]}>
-        <sphereGeometry args={[0.032, 12, 12]} />
+      <mesh position={[0.04, 0.08, 0.05]}>
+        <sphereGeometry args={[0.04, 12, 12]} />
+        <meshBasicMaterial color="#ffffff" />
+      </mesh>
+      <mesh position={[-0.035, -0.06, 0.05]}>
+        <sphereGeometry args={[0.018, 10, 10]} />
         <meshBasicMaterial color="#ffffff" />
       </mesh>
     </group>
@@ -125,6 +132,9 @@ function Hair({ style, color }) {
       <Box pos={[0, 3.0, 0]} size={[1.42, 0.5, 1.34]} color={color} r={0.22} />
       <Box pos={[0, 2.65, -0.56]} size={[1.4, 1.1, 0.3]} color={color} r={0.15} />
       <Box pos={[0, 2.84, 0.63]} size={[1.3, 0.2, 0.14]} color={color} r={0.07} />
+      {/* tóc mai hai bên */}
+      <Box pos={[-0.69, 2.72, 0.02]} size={[0.14, 0.5, 0.95]} color={color} r={0.06} />
+      <Box pos={[0.69, 2.72, 0.02]} size={[0.14, 0.5, 0.95]} color={color} r={0.06} />
 
       {style === "long" && (
         <>
@@ -207,23 +217,17 @@ function Hat({ type }) {
   return null;
 }
 
-function Character({ cfg, sway }) {
-  const root = useRef();
-  const head = useRef();
+// angled=true: đứng yên nghiêng 3/4 (thẻ hồ sơ). Không xoay, không nhún — chỉ vẫy tay và chớp mắt.
+function Character({ cfg, angled }) {
   const eyes = useRef();
   const armR = useRef();
   const armL = useRef();
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (root.current) {
-      root.current.position.y = Math.abs(Math.sin(t * 1.6)) * 0.04;
-      if (sway) root.current.rotation.y = Math.sin(t * 0.7) * 0.4;
-    }
-    if (head.current) head.current.rotation.z = Math.sin(t * 1.2) * 0.04;
     if (eyes.current) eyes.current.scale.y = t % 4 > 3.85 ? 0.12 : 1; // chớp mắt
     if (armR.current) armR.current.rotation.z = 2.55 + Math.sin(t * 6) * 0.22; // vẫy tay
-    if (armL.current) armL.current.rotation.z = -0.12 - Math.sin(t * 1.6) * 0.05;
+    if (armL.current) armL.current.rotation.z = -0.12;
   });
 
   const arm = (side, ref) => (
@@ -234,7 +238,7 @@ function Character({ cfg, sway }) {
   );
 
   return (
-    <group ref={root}>
+    <group rotation={[0, angled ? CARD_ANGLE : 0, 0]}>
       {/* bóng dưới chân */}
       <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.3, 0.8, 1]}>
         <circleGeometry args={[1.0, 32]} />
@@ -258,14 +262,15 @@ function Character({ cfg, sway }) {
       {arm(-1, armL)}
       {arm(1, armR)}
 
-      {/* đầu: xoay quanh cổ */}
-      <group ref={head} position={[0, 1.95, 0]}>
-        <group position={[0, -1.95, 0]}>
-          <Box pos={[0, 2.55, 0]} size={[1.3, 1.2, 1.2]} color={cfg.skin} r={0.32} />
-          <Face type={cfg.face} eyesRef={eyes} />
-          <Hair style={cfg.hairStyle} color={cfg.hair} />
-          <Hat type={cfg.hat} />
-        </group>
+      {/* đầu (đứng yên, không lắc) */}
+      <group>
+        <Box pos={[0, 2.55, 0]} size={[1.3, 1.2, 1.2]} color={cfg.skin} r={0.32} />
+        {/* tai */}
+        <Ball pos={[-0.66, 2.4, 0]} r={0.13} color={cfg.skin} scale={[0.6, 1, 0.8]} />
+        <Ball pos={[0.66, 2.4, 0]} r={0.13} color={cfg.skin} scale={[0.6, 1, 0.8]} />
+        <Face type={cfg.face} eyesRef={eyes} />
+        <Hair style={cfg.hairStyle} color={cfg.hair} />
+        <Hat type={cfg.hat} />
       </group>
     </group>
   );
@@ -285,6 +290,8 @@ export default function Avatar3D({ cfg, height = 360, interactive = true }) {
         <hemisphereLight args={["#ffffff", "#8fa3b8", 0.55]} />
         <directionalLight position={[3, 6, 6]} intensity={1.4} />
         <directionalLight position={[-4, 3, -4]} intensity={0.7} color="#9ec5ff" />
+        {/* đèn viền ấm phía sau-phải cho nhân vật nổi khỏi ảnh bìa */}
+        <directionalLight position={[4, 3, -3]} intensity={0.5} color="#ffd9a8" />
         {interactive ? (
           <>
             <Character cfg={merged} />
@@ -298,7 +305,7 @@ export default function Avatar3D({ cfg, height = 360, interactive = true }) {
           </>
         ) : (
           <group position={[0, -1.75, 0]}>
-            <Character cfg={merged} sway />
+            <Character cfg={merged} angled />
           </group>
         )}
       </Canvas>
