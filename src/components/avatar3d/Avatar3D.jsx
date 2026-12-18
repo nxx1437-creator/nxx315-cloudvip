@@ -1,10 +1,8 @@
-// src/components/avatar3d/Avatar3D.jsx — nhân vật 3D chibi kiểu Roblox, dựng hoàn toàn bằng code (không cần file model)
-// Đầu to, thân gọn, tay vẫy, giày, má hồng, mắt có điểm sáng, chớp mắt, bóng dưới chân, ánh sáng mềm (flat = giữ đúng màu người dùng chọn).
-// interactive=true: kéo để xoay (trang chỉnh nhân vật). interactive=false: đứng yên nghiêng 3/4 (KHÔNG xoay, KHÔNG nhún), chỉ vẫy tay + chớp mắt; KHÔNG chặn cuộn trang (thẻ hồ sơ).
-// Nền canvas trong suốt → đặt được lên ảnh bìa.
-import React, { useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { RoundedBox, OrbitControls } from "@react-three/drei";
+// src/components/avatar3d/Avatar3D.jsx — nhân vật chibi 2D (SVG) dễ thương, nhìn thẳng, tay chân tách rời rõ ràng.
+// Giữ nguyên tên file + props (cfg, height, interactive) + export DEFAULT_AVATAR để các trang đang dùng không phải sửa.
+// Chuyển động duy nhất: vẫy tay + chớp mắt. Không xoay, không nhún. Không chặn cuộn trang.
+// Nền trong suốt → đặt được lên ảnh bìa. Không cần three.js.
+import React, { useId } from "react";
 
 export const DEFAULT_AVATAR = {
   skin: "#ffd7b5",
@@ -17,298 +15,214 @@ export const DEFAULT_AVATAR = {
   hat: "none",
 };
 
-const DARK = "#1d1d24";
+const DARK = "#2a2230";
+const BLUSH = "#ff8fa3";
 
-// góc đứng nghiêng 3/4 của thẻ hồ sơ (rad). Muốn nhìn thẳng thì đặt 0.
-const CARD_ANGLE = -0.35;
+// làm tối một màu hex để tạo bóng/viền mềm
+function shade(hex, amt = -0.18) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v + 255 * amt)));
+  const r = f((n >> 16) & 255);
+  const g = f((n >> 8) & 255);
+  const b = f(n & 255);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+}
 
-const Mat = ({ color }) => <meshStandardMaterial color={color} roughness={0.55} metalness={0.05} />;
-
-function Box({ pos = [0, 0, 0], size, color, r = 0.12, rot }) {
-  const radius = Math.max(0.01, Math.min(r, Math.min(...size) / 2 - 0.005));
+function Eye({ cx }) {
   return (
-    <RoundedBox args={size} radius={radius} smoothness={5} position={pos} rotation={rot}>
-      <Mat color={color} />
-    </RoundedBox>
+    <g>
+      <ellipse cx={cx} cy={101} rx={9.5} ry={12.5} fill={DARK} />
+      <circle cx={cx + 3.5} cy={96} r={4} fill="#fff" />
+      <circle cx={cx - 3} cy={106} r={2} fill="#fff" />
+    </g>
   );
 }
 
-function Ball({ pos, r, color, scale = [1, 1, 1] }) {
+function Face({ type }) {
   return (
-    <mesh position={pos} scale={scale}>
-      <sphereGeometry args={[r, 24, 24]} />
-      <Mat color={color} />
-    </mesh>
-  );
-}
-
-function Cone({ pos, args, color, rot }) {
-  return (
-    <mesh position={pos} rotation={rot}>
-      <coneGeometry args={args} />
-      <Mat color={color} />
-    </mesh>
-  );
-}
-
-function Eye({ x }) {
-  return (
-    <group position={[x, 0, 0]}>
-      <mesh scale={[1, 1.4, 0.35]}>
-        <sphereGeometry args={[0.12, 20, 20]} />
-        <meshStandardMaterial color={DARK} roughness={0.3} />
-      </mesh>
-      <mesh position={[0.04, 0.08, 0.05]}>
-        <sphereGeometry args={[0.04, 12, 12]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-      <mesh position={[-0.035, -0.06, 0.05]}>
-        <sphereGeometry args={[0.018, 10, 10]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-    </group>
-  );
-}
-
-function Arc({ pos, r = 0.1, tube = 0.026, flip = false }) {
-  return (
-    <mesh position={pos} rotation={[0, 0, flip ? Math.PI : 0]}>
-      <torusGeometry args={[r, tube, 8, 20, Math.PI]} />
-      <meshStandardMaterial color={DARK} roughness={0.4} />
-    </mesh>
-  );
-}
-
-// khuôn mặt nằm trên mặt trước của đầu (z = 0.6)
-function Face({ type, eyesRef }) {
-  return (
-    <group position={[0, 2.5, 0.6]}>
+    <g>
       {type === "cool" ? (
-        <group position={[0, 0.08, 0.02]}>
-          <Box pos={[-0.3, 0, 0]} size={[0.4, 0.26, 0.08]} color={DARK} r={0.08} />
-          <Box pos={[0.3, 0, 0]} size={[0.4, 0.26, 0.08]} color={DARK} r={0.08} />
-          <Box pos={[0, 0.04, 0]} size={[0.3, 0.05, 0.06]} color={DARK} r={0.02} />
-        </group>
+        <g fill={DARK}>
+          <rect x={60} y={90} width={36} height={24} rx={10} />
+          <rect x={104} y={90} width={36} height={24} rx={10} />
+          <rect x={94} y={96} width={12} height={4} rx={2} />
+          <rect x={66} y={94} width={10} height={4} rx={2} fill="#fff" opacity={0.35} />
+          <rect x={110} y={94} width={10} height={4} rx={2} fill="#fff" opacity={0.35} />
+        </g>
       ) : (
-        <group ref={eyesRef} position={[0, 0.08, 0]}>
-          <Eye x={-0.3} />
-          {type === "wink" ? <Arc pos={[0.3, -0.02, 0.01]} r={0.09} /> : <Eye x={0.3} />}
-        </group>
+        <g className="av2d-eyes">
+          <Eye cx={78} />
+          {type === "wink" ? (
+            <path d="M113 103 Q122 94 131 103" fill="none" stroke={DARK} strokeWidth={3.5} strokeLinecap="round" />
+          ) : (
+            <Eye cx={122} />
+          )}
+        </g>
       )}
 
       {/* má hồng */}
-      <mesh position={[-0.46, -0.1, -0.02]} scale={[1.2, 0.7, 0.25]}>
-        <sphereGeometry args={[0.1, 16, 16]} />
-        <meshBasicMaterial color="#ff8fa3" transparent opacity={0.65} />
-      </mesh>
-      <mesh position={[0.46, -0.1, -0.02]} scale={[1.2, 0.7, 0.25]}>
-        <sphereGeometry args={[0.1, 16, 16]} />
-        <meshBasicMaterial color="#ff8fa3" transparent opacity={0.65} />
-      </mesh>
+      <ellipse cx={61} cy={117} rx={10} ry={6} fill={BLUSH} opacity={0.65} />
+      <ellipse cx={139} cy={117} rx={10} ry={6} fill={BLUSH} opacity={0.65} />
 
       {/* miệng */}
       {type === "happy" ? (
-        <group position={[0, -0.22, 0.0]}>
-          <mesh scale={[1, 0.85, 0.3]}>
-            <sphereGeometry args={[0.14, 20, 20]} />
-            <meshStandardMaterial color="#b8322a" roughness={0.4} />
-          </mesh>
-          <mesh position={[0, -0.05, 0.03]} scale={[1, 0.6, 0.3]}>
-            <sphereGeometry args={[0.08, 16, 16]} />
-            <meshStandardMaterial color="#ff8fa3" roughness={0.4} />
-          </mesh>
-        </group>
+        <g>
+          <path d="M90 115 Q100 136 110 115 Z" fill="#b8322a" stroke="#b8322a" strokeWidth={2} strokeLinejoin="round" />
+          <path d="M94 126 Q100 121 106 126 Q100 132 94 126 Z" fill={BLUSH} />
+        </g>
       ) : (
-        <Arc pos={[0, -0.14, 0.0]} r={type === "cool" ? 0.09 : 0.12} flip />
+        <path d="M92 118 Q100 127 108 118" fill="none" stroke={DARK} strokeWidth={3.2} strokeLinecap="round" />
       )}
-    </group>
+    </g>
   );
 }
 
-function Hair({ style, color }) {
+// tóc nằm sau đầu/thân
+function HairBack({ style, color }) {
+  if (style === "long")
+    return <rect x={36} y={62} width={128} height={118} rx={44} fill={color} />;
+  if (style === "twin")
+    return (
+      <g fill={color}>
+        <ellipse cx={34} cy={112} rx={19} ry={30} />
+        <ellipse cx={166} cy={112} rx={19} ry={30} />
+      </g>
+    );
+  return null;
+}
+
+// tóc phía trước: mũ tóc + mái
+function HairFront({ style, color }) {
+  const dark = shade(color, -0.1);
   return (
-    <group>
-      {/* chung: mũ tóc trên đầu + tóc sau + mái */}
-      <Box pos={[0, 3.0, 0]} size={[1.42, 0.5, 1.34]} color={color} r={0.22} />
-      <Box pos={[0, 2.65, -0.56]} size={[1.4, 1.1, 0.3]} color={color} r={0.15} />
-      <Box pos={[0, 2.84, 0.63]} size={[1.3, 0.2, 0.14]} color={color} r={0.07} />
-      {/* tóc mai hai bên */}
-      <Box pos={[-0.69, 2.72, 0.02]} size={[0.14, 0.5, 0.95]} color={color} r={0.06} />
-      <Box pos={[0.69, 2.72, 0.02]} size={[0.14, 0.5, 0.95]} color={color} r={0.06} />
-
-      {style === "long" && (
-        <>
-          <Box pos={[0, 2.1, -0.54]} size={[1.44, 1.7, 0.34]} color={color} r={0.15} />
-          <Box pos={[-0.7, 2.35, 0.05]} size={[0.16, 0.95, 0.55]} color={color} r={0.07} />
-          <Box pos={[0.7, 2.35, 0.05]} size={[0.16, 0.95, 0.55]} color={color} r={0.07} />
-        </>
-      )}
-
-      {style === "twin" && (
-        <>
-          <Ball pos={[-0.82, 2.95, -0.12]} r={0.34} color={color} />
-          <Ball pos={[0.82, 2.95, -0.12]} r={0.34} color={color} />
-          <Ball pos={[-0.7, 2.82, -0.1]} r={0.1} color="#ff8fa3" />
-          <Ball pos={[0.7, 2.82, -0.1]} r={0.1} color="#ff8fa3" />
-        </>
-      )}
-
+    <g>
       {style === "spiky" && (
-        <>
-          {[-0.5, -0.25, 0, 0.25, 0.5].map((x, i) => (
-            <Cone
-              key={x}
-              pos={[x, 3.4 - Math.abs(x) * 0.3, 0.05 - (i % 2) * 0.1]}
-              args={[0.2, 0.55, 8]}
-              color={color}
-              rot={[0, 0, -x * 0.6]}
-            />
-          ))}
-        </>
+        <path
+          d="M44 72 L48 34 L68 54 L82 22 L100 50 L118 22 L132 54 L152 34 L156 72 Z"
+          fill={color}
+          stroke={dark}
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
       )}
-    </group>
+      <path
+        d="M41 96 C38 52 68 36 100 36 C132 36 162 52 159 96 C153 76 144 68 131 68 C124 82 108 78 100 68 C92 78 76 82 69 68 C56 68 47 76 41 96 Z"
+        fill={color}
+        stroke={dark}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+      {/* bóng bóng tóc */}
+      <path d="M70 48 Q84 40 98 41" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={0.25} />
+      {style === "twin" && (
+        <g fill={BLUSH}>
+          <circle cx={42} cy={86} r={7} />
+          <circle cx={158} cy={86} r={7} />
+        </g>
+      )}
+    </g>
   );
 }
 
 function Hat({ type }) {
   if (type === "cap")
     return (
-      <group>
-        <Box pos={[0, 3.2, 0]} size={[1.48, 0.36, 1.4]} color="#e17055" r={0.18} />
-        <Box pos={[0, 3.06, 0.86]} size={[1.0, 0.07, 0.55]} color="#d35a3d" r={0.03} />
-      </group>
+      <g>
+        <path d="M43 74 C43 38 70 26 100 26 C130 26 157 38 157 74 Z" fill="#e17055" />
+        <path d="M58 72 Q100 90 160 72 L160 80 Q100 98 58 80 Z" fill="#c9553a" />
+        <circle cx={100} cy={28} r={5} fill="#c9553a" />
+      </g>
     );
   if (type === "crown")
     return (
-      <group>
-        <Box pos={[0, 3.32, 0]} size={[1.0, 0.25, 1.0]} color="#fdcb6e" r={0.06} />
-        {[-0.35, 0, 0.35].map((x) => (
-          <Cone key={x} pos={[x, 3.62, 0]} args={[0.15, 0.36, 4]} color="#fdcb6e" />
-        ))}
-        <Ball pos={[0, 3.34, 0.52]} r={0.07} color="#e84393" />
-      </group>
+      <g>
+        <path d="M66 44 L68 14 L84 30 L100 8 L116 30 L132 14 L134 44 Z" fill="#fdcb6e" stroke="#e1a93b" strokeWidth={2} strokeLinejoin="round" />
+        <rect x={66} y={40} width={68} height={10} rx={5} fill="#fdcb6e" stroke="#e1a93b" strokeWidth={2} />
+        <circle cx={100} cy={45} r={4} fill="#e84393" />
+      </g>
     );
   if (type === "cat")
     return (
-      <group>
-        <Cone pos={[-0.45, 3.52, 0]} args={[0.28, 0.5, 4]} color="#2d3436" rot={[0, 0.78, 0.25]} />
-        <Cone pos={[0.45, 3.52, 0]} args={[0.28, 0.5, 4]} color="#2d3436" rot={[0, 0.78, -0.25]} />
-        <Cone pos={[-0.45, 3.5, 0.06]} args={[0.15, 0.3, 4]} color="#ff8fa3" rot={[0, 0.78, 0.25]} />
-        <Cone pos={[0.45, 3.5, 0.06]} args={[0.15, 0.3, 4]} color="#ff8fa3" rot={[0, 0.78, -0.25]} />
-      </group>
+      <g>
+        <path d="M48 62 L54 20 L88 44 Z" fill="#2d3436" strokeLinejoin="round" />
+        <path d="M152 62 L146 20 L112 44 Z" fill="#2d3436" strokeLinejoin="round" />
+        <path d="M58 52 L60 32 L78 44 Z" fill={BLUSH} />
+        <path d="M142 52 L140 32 L122 44 Z" fill={BLUSH} />
+      </g>
     );
   if (type === "headphones")
     return (
-      <group>
-        <mesh position={[0, 2.65, 0]}>
-          <torusGeometry args={[0.74, 0.07, 10, 32, Math.PI]} />
-          <Mat color="#2d3436" />
-        </mesh>
-        <mesh position={[-0.74, 2.65, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.24, 0.24, 0.2, 24]} />
-          <Mat color="#6c5ce7" />
-        </mesh>
-        <mesh position={[0.74, 2.65, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.24, 0.24, 0.2, 24]} />
-          <Mat color="#6c5ce7" />
-        </mesh>
-      </group>
+      <g>
+        <path d="M42 96 C42 28 158 28 158 96" fill="none" stroke="#2d3436" strokeWidth={7} strokeLinecap="round" />
+        <rect x={30} y={80} width={22} height={38} rx={11} fill="#6c5ce7" />
+        <rect x={148} y={80} width={22} height={38} rx={11} fill="#6c5ce7" />
+      </g>
     );
   return null;
 }
 
-// angled=true: đứng yên nghiêng 3/4 (thẻ hồ sơ). Không xoay, không nhún — chỉ vẫy tay và chớp mắt.
-function Character({ cfg, angled }) {
-  const eyes = useRef();
-  const armR = useRef();
-  const armL = useRef();
-
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    if (eyes.current) eyes.current.scale.y = t % 4 > 3.85 ? 0.12 : 1; // chớp mắt
-    if (armR.current) armR.current.rotation.z = 2.55 + Math.sin(t * 6) * 0.22; // vẫy tay
-    if (armL.current) armL.current.rotation.z = -0.12;
-  });
-
-  const arm = (side, ref) => (
-    <group ref={ref} position={[side * 0.72, 1.88, 0]}>
-      <Box pos={[0, -0.18, 0]} size={[0.36, 0.42, 0.4]} color={cfg.shirt} r={0.14} />
-      <Box pos={[0, -0.56, 0]} size={[0.3, 0.52, 0.34]} color={cfg.skin} r={0.14} />
-    </group>
-  );
+export default function Avatar3D({ cfg, height = 360 }) {
+  const c = { ...DEFAULT_AVATAR, ...(cfg || {}) };
+  const uid = useId().replace(/:/g, "");
+  const cls = `av2d-${uid}`;
+  const skinLine = shade(c.skin, -0.12);
+  const shirtLine = shade(c.shirt, -0.15);
+  const pantsLine = shade(c.pants, 0.08);
 
   return (
-    <group rotation={[0, angled ? CARD_ANGLE : 0, 0]}>
-      {/* bóng dưới chân */}
-      <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.3, 0.8, 1]}>
-        <circleGeometry args={[1.0, 32]} />
-        <meshBasicMaterial color="#000000" transparent opacity={0.28} depthWrite={false} />
-      </mesh>
-      <mesh position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.9, 1.2, 1]}>
-        <circleGeometry args={[1.0, 32]} />
-        <meshBasicMaterial color="#000000" transparent opacity={0.1} depthWrite={false} />
-      </mesh>
-
-      {/* chân + giày */}
-      <Box pos={[-0.25, 0.62, 0]} size={[0.42, 0.8, 0.46]} color={cfg.pants} r={0.14} />
-      <Box pos={[0.25, 0.62, 0]} size={[0.42, 0.8, 0.46]} color={cfg.pants} r={0.14} />
-      <Box pos={[-0.25, 0.14, 0.08]} size={[0.46, 0.26, 0.64]} color={cfg.shoes} r={0.12} />
-      <Box pos={[0.25, 0.14, 0.08]} size={[0.46, 0.26, 0.64]} color={cfg.shoes} r={0.12} />
-
-      {/* thân */}
-      <Box pos={[0, 1.5, 0]} size={[1.0, 0.95, 0.62]} color={cfg.shirt} r={0.22} />
-
-      {/* tay */}
-      {arm(-1, armL)}
-      {arm(1, armR)}
-
-      {/* đầu (đứng yên, không lắc) */}
-      <group>
-        <Box pos={[0, 2.55, 0]} size={[1.3, 1.2, 1.2]} color={cfg.skin} r={0.32} />
-        {/* tai */}
-        <Ball pos={[-0.66, 2.4, 0]} r={0.13} color={cfg.skin} scale={[0.6, 1, 0.8]} />
-        <Ball pos={[0.66, 2.4, 0]} r={0.13} color={cfg.skin} scale={[0.6, 1, 0.8]} />
-        <Face type={cfg.face} eyesRef={eyes} />
-        <Hair style={cfg.hairStyle} color={cfg.hair} />
-        <Hat type={cfg.hat} />
-      </group>
-    </group>
-  );
-}
-
-export default function Avatar3D({ cfg, height = 360, interactive = true }) {
-  const merged = { ...DEFAULT_AVATAR, ...(cfg || {}) };
-  return (
-    <div style={{ height, width: "100%", touchAction: "pan-y" }}>
-      <Canvas
-        flat
-        dpr={[1, 1.5]}
-        camera={{ position: [0, interactive ? 2.3 : 0.4, 9], fov: 30 }}
-        style={{ touchAction: interactive ? "none" : "pan-y" }}
+    <div style={{ height, width: "100%", touchAction: "pan-y" }} className={cls}>
+      <style>{`
+        .${cls} .av2d-wave{transform-origin:146px 156px;animation:av2dWave${uid} 1s ease-in-out infinite}
+        .${cls} .av2d-eyes{transform-box:fill-box;transform-origin:center;animation:av2dBlink${uid} 4s infinite}
+        @keyframes av2dWave${uid}{0%,100%{transform:rotate(-132deg)}50%{transform:rotate(-152deg)}}
+        @keyframes av2dBlink${uid}{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+        @media (prefers-reduced-motion:reduce){.${cls} .av2d-wave,.${cls} .av2d-eyes{animation:none}.${cls} .av2d-wave{transform:rotate(-140deg)}}
+      `}</style>
+      <svg
+        viewBox="0 0 200 272"
+        width="100%"
+        height="100%"
+        preserveAspectRatio="xMidYMax meet"
+        style={{ display: "block", overflow: "visible", touchAction: "pan-y" }}
+        role="img"
+        aria-label="Nhân vật"
       >
-        <ambientLight intensity={0.75} />
-        <hemisphereLight args={["#ffffff", "#8fa3b8", 0.55]} />
-        <directionalLight position={[3, 6, 6]} intensity={1.4} />
-        <directionalLight position={[-4, 3, -4]} intensity={0.7} color="#9ec5ff" />
-        {/* đèn viền ấm phía sau-phải cho nhân vật nổi khỏi ảnh bìa */}
-        <directionalLight position={[4, 3, -3]} intensity={0.5} color="#ffd9a8" />
-        {interactive ? (
-          <>
-            <Character cfg={merged} />
-            <OrbitControls
-              enablePan={false}
-              enableZoom={false}
-              target={[0, 1.8, 0]}
-              minPolarAngle={1.2}
-              maxPolarAngle={1.8}
-            />
-          </>
-        ) : (
-          <group position={[0, -1.75, 0]}>
-            <Character cfg={merged} angled />
-          </group>
-        )}
-      </Canvas>
+        {/* bóng dưới chân */}
+        <ellipse cx={100} cy={262} rx={58} ry={8} fill="#000" opacity={0.2} />
+
+        {/* tóc dài / bím sau đầu */}
+        <HairBack style={c.hairStyle} color={c.hair} />
+
+        {/* chân: 2 chân tách nhau hẳn */}
+        <rect x={76} y={196} width={21} height={52} rx={10.5} fill={c.pants} stroke={pantsLine} strokeWidth={1.5} />
+        <rect x={103} y={196} width={21} height={52} rx={10.5} fill={c.pants} stroke={pantsLine} strokeWidth={1.5} />
+        <ellipse cx={84} cy={252} rx={17} ry={9} fill={c.shoes} stroke="#cfd3da" strokeWidth={1.5} />
+        <ellipse cx={116} cy={252} rx={17} ry={9} fill={c.shoes} stroke="#cfd3da" strokeWidth={1.5} />
+
+        {/* tay trái buông, cách thân một khoảng */}
+        <g>
+          <rect x={42} y={150} width={22} height={42} rx={11} fill={c.shirt} stroke={shirtLine} strokeWidth={1.5} />
+          <circle cx={53} cy={196} r={10} fill={c.skin} stroke={skinLine} strokeWidth={1.5} />
+        </g>
+
+        {/* thân */}
+        <rect x={70} y={138} width={60} height={68} rx={26} fill={c.shirt} stroke={shirtLine} strokeWidth={1.5} />
+        <path d="M80 152 Q86 146 94 146" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={0.2} />
+
+        {/* tay phải vẫy */}
+        <g className="av2d-wave" style={{ transform: "rotate(-140deg)" }}>
+          <rect x={135} y={150} width={22} height={42} rx={11} fill={c.shirt} stroke={shirtLine} strokeWidth={1.5} />
+          <circle cx={146} cy={196} r={10} fill={c.skin} stroke={skinLine} strokeWidth={1.5} />
+        </g>
+
+        {/* đầu */}
+        <ellipse cx={100} cy={92} rx={58} ry={52} fill={c.skin} stroke={skinLine} strokeWidth={1.5} />
+        <Face type={c.face} />
+        <HairFront style={c.hairStyle} color={c.hair} />
+        <Hat type={c.hat} />
+      </svg>
     </div>
   );
 }
