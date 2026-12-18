@@ -25,9 +25,11 @@
 // Ảnh và video mỗi cái nằm trên 1 dòng riêng. Video nhận link .mp4 hoặc link YouTube.
 // ==================================================
 
-// Dán link video hướng dẫn tạo Gamepass vào đây (.mp4 trên Supabase Storage hoặc link YouTube).
+// Link video hướng dẫn tạo Gamepass (.mp4 trên Supabase Storage hoặc link YouTube).
 // Để trống = bài hiện "video đang cập nhật".
-const GAMEPASS_VIDEO = "";
+// Video nằm ở Storage dự án Supabase cũ (file nặng ~22 MB, tốn egress nếu nhiều người xem).
+const GAMEPASS_VIDEO =
+  "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos/huong-dan-tao-gamepass.mp4";
 
 export const GUIDE_ARTICLES = [
   {
