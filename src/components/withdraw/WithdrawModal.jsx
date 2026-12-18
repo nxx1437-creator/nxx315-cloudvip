@@ -31,7 +31,8 @@ import {
 
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-const RED = "#ED1F27";
+// Màu khung viền: xanh ngọc cùng tông với menu và nút của web (emerald)
+const BRAND = "#059669";
 const YELLOW = "#FFD62F";
 const QUICK = [10000, 20000, 50000, 100000];
 
@@ -278,10 +279,10 @@ export default function WithdrawModal({ onClose }) {
       aria-modal="true"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
-      {/* Khung đỏ: bo góc trên, chừa một dải phía trên để thấy trang phía sau */}
+      {/* Khung màu thương hiệu: bo góc trên, chừa một dải phía trên để thấy trang phía sau */}
       <div
         className="absolute inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-[28px] font-['Be_Vietnam_Pro',sans-serif]"
-        style={{ background: RED, top: "calc(env(safe-area-inset-top, 0px) + 44px)" }}
+        style={{ background: BRAND, top: "calc(env(safe-area-inset-top, 0px) + 44px)" }}
       >
         <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-4">
           <h1 className="text-[22px] font-extrabold tracking-tight text-white">Rút tiền</h1>
@@ -496,7 +497,7 @@ export default function WithdrawModal({ onClose }) {
                   type="checkbox"
                   checked={saveInfo}
                   onChange={(e) => setSaveInfo(e.target.checked)}
-                  className="h-4 w-4 accent-yellow-400"
+                  className="h-4 w-4 accent-emerald-600"
                 />
                 Lưu thông tin nhận tiền cho lần sau
               </label>
