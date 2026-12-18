@@ -22,7 +22,7 @@ const SECRET_KEY = "NXX315_SECRET_KEY_2026";
 const BANKS = [
   { code: "VCB", name: "Vietcombank" },
   { code: "TCB", name: "Techcombank" },
-  { code: "MB",  name: "MB Bank" },
+  { code: "MB", name: "MB Bank" },
   { code: "BIDV", name: "BIDV" },
   { code: "VTB", name: "VietinBank" },
   { code: "VPB", name: "VPBank" },
@@ -32,6 +32,12 @@ const BANKS = [
   { code: "AGR", name: "Agribank" },
   { code: "SHB", name: "SHB" },
   { code: "VIB", name: "VIB" },
+  { code: "EIB", name: "Eximbank" },
+  { code: "OCB", name: "OCB" },
+  { code: "MSB", name: "MSB" },
+  { code: "HDB", name: "HDBank" },
+  { code: "SEAB", name: "SeABank" },
+  { code: "NAB", name: "Nam A Bank" },
 ];
 
 const WALLETS = {
@@ -159,7 +165,9 @@ export default function WithdrawalsTab() {
     setError("");
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error("Chưa đăng nhập");
 
       const { data, error: rpcErr } = await supabase.rpc("complete_withdrawal", {
@@ -190,7 +198,9 @@ export default function WithdrawalsTab() {
     setError("");
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) throw new Error("Chưa đăng nhập");
 
       const { data, error: rpcErr } = await supabase.rpc("reject_withdrawal", {
@@ -214,7 +224,7 @@ export default function WithdrawalsTab() {
   };
 
   const copyText = (text) => {
-    navigator.clipboard?.writeText(text);
+    if (text) navigator.clipboard?.writeText(String(text));
   };
 
   const toggleReveal = (key) => {
@@ -252,7 +262,8 @@ export default function WithdrawalsTab() {
     }),
     [withdrawals]
   );
-    if (loading) {
+
+  if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
         <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
@@ -267,9 +278,7 @@ export default function WithdrawalsTab() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900">Rút tiền</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Duyệt yêu cầu rút tiền của user
-          </p>
+          <p className="mt-1 text-sm text-slate-500">Duyệt yêu cầu rút tiền của user</p>
         </div>
         <button
           onClick={() => fetchData(true)}
@@ -291,10 +300,7 @@ export default function WithdrawalsTab() {
       {/* SEARCH + FILTER */}
       <div className="flex flex-col gap-3 rounded-2xl border bg-white p-4 md:flex-row">
         <div className="relative flex-1">
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
+          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -323,127 +329,142 @@ export default function WithdrawalsTab() {
         </div>
       )}
 
-      {/* TABLE */}
+      {/* DANH SÁCH THẺ: không còn bảng rộng nên không phải kéo ngang */}
       {filtered.length === 0 ? (
         <div className="rounded-2xl border bg-white py-16 text-center text-slate-500">
           Không có yêu cầu rút nào
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[950px] text-sm">
-              <thead className="border-b bg-slate-50">
-                <tr>
-                  <th className="px-4 py-3 text-left">ID</th>
-                  <th className="px-4 py-3 text-left">User</th>
-                  <th className="px-4 py-3 text-left">Số tiền</th>
-                  <th className="px-4 py-3 text-left">Phương thức</th>
-                  <th className="px-4 py-3 text-left">STK / Ví</th>
-                  <th className="px-4 py-3 text-left">Trạng thái</th>
-                  <th className="px-4 py-3 text-left">Thời gian</th>
-                  <th className="px-4 py-3 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {filtered.map((w) => {
-                  const info = STATUS_INFO[w.status] || STATUS_INFO.pending;
-                  const Icon = info.icon;
-                  const methodLabel =
-                    w.method === "bank"
-                      ? getBankName(w.bank_code)
-                      : WALLETS[w.method]?.name || w.method;
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((w) => {
+            const info = STATUS_INFO[w.status] || STATUS_INFO.pending;
+            const Icon = info.icon;
+            const isBank = w.method === "bank";
+            const methodLabel = isBank ? getBankName(w.bank_code) : WALLETS[w.method]?.name || w.method;
+            const open = ["pending", "processing"].includes(w.status);
 
-                  return (
-                    <tr key={w.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-4 font-mono text-xs text-slate-500">
-                        {String(w.id).slice(0, 8)}
-                      </td>
+            return (
+              <div key={w.id} className="rounded-2xl border bg-white p-4">
+                {/* Hàng đầu: phương thức + trạng thái */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                        isBank ? "bg-sky-50 text-sky-600" : "bg-pink-50 text-pink-600"
+                      }`}
+                    >
+                      {isBank ? <Building2 size={17} /> : <Smartphone size={17} />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-bold text-slate-900">{methodLabel}</p>
+                      <p className="text-[11px] text-slate-400">{formatDate(w.created_at)}</p>
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${info.className}`}
+                  >
+                    <Icon size={10} strokeWidth={2.6} />
+                    {info.label}
+                  </span>
+                </div>
 
-                      <td className="px-4 py-4 font-mono text-xs text-slate-500">
-                        {String(w.user_id).slice(0, 8)}
-                      </td>
+                {/* Số tiền */}
+                <div className="mt-3 flex items-baseline justify-between gap-2">
+                  <p className="text-[22px] font-black text-slate-900">{formatMoney(w.amount)}</p>
+                  <p className="font-mono text-[11px] text-slate-400">
+                    #{String(w.id).slice(0, 8)} · {String(w.user_id).slice(0, 8)}
+                  </p>
+                </div>
 
-                      <td className="px-4 py-4 font-bold text-slate-900">
-                        {formatMoney(w.amount)}
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <div className="flex items-center gap-2">
-                          {w.method === "bank" ? (
-                            <Building2 size={14} className="text-sky-600" />
-                          ) : (
-                            <Smartphone size={14} className="text-pink-600" />
-                          )}
-                          <span className="font-medium text-slate-700">
-                            {methodLabel}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <div className="font-mono text-xs text-slate-700">
-                          {w._account_number
-                            ? maskText(w._account_number, 4)
-                            : "—"}
-                        </div>
-                        <div className="text-xs text-slate-400 mt-0.5">
-                          {w._account_name || "—"}
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${info.className}`}
-                        >
-                          <Icon size={10} strokeWidth={2.6} />
-                          {info.label}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-4 text-xs text-slate-500">
-                        {formatDate(w.created_at)}
-                      </td>
-
-                      <td className="px-4 py-4 text-right">
+                {/* STK + tên: có nút copy ngay trên thẻ */}
+                <div className="mt-3 space-y-1.5 rounded-xl bg-slate-50 p-3 text-[13px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500">{isBank ? "Số TK" : "Tài khoản ví"}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-mono font-bold text-slate-800">
+                        {w._account_number ? maskText(w._account_number, 4) : "—"}
+                      </span>
+                      {w._account_number && (
                         <button
-                          onClick={() => {
-                            setDetail(w);
-                            setRevealed({});
-                          }}
-                          className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                          onClick={() => copyText(w._account_number)}
+                          className="rounded p-1 text-slate-400 hover:bg-slate-200"
+                          title="Copy số tài khoản"
                         >
-                          <Eye size={18} />
+                          <Copy size={13} />
                         </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500">Chủ TK</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-bold uppercase text-slate-800">
+                        {w._account_name || "—"}
+                      </span>
+                      {w._account_name && (
+                        <button
+                          onClick={() => copyText(w._account_name)}
+                          className="rounded p-1 text-slate-400 hover:bg-slate-200"
+                          title="Copy tên"
+                        >
+                          <Copy size={13} />
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                {w.rejected_reason && (
+                  <p className="mt-2 rounded-lg bg-rose-50 p-2.5 text-[12px] text-rose-700">
+                    <b>Lý do từ chối:</b> {w.rejected_reason}
+                  </p>
+                )}
+
+                {/* Thao tác: duyệt/từ chối ngay trên thẻ */}
+                <div className="mt-3 flex gap-2">
+                  <button
+                    onClick={() => {
+                      setDetail(w);
+                      setRevealed({});
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Eye size={15} /> Xem
+                  </button>
+                  {open && (
+                    <>
+                      <button
+                        disabled={processing}
+                        onClick={() => handleComplete(w)}
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-[13px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        <Check size={15} /> Đã chuyển
+                      </button>
+                      <button
+                        disabled={processing}
+                        onClick={() => setRejectItem(w)}
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3 py-2.5 text-[13px] font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                      >
+                        <X size={15} /> Từ chối
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
       {/* MODAL DETAIL */}
       {detail && (
-        <Modal
-          title={`Yêu cầu #${String(detail.id).slice(0, 8)}`}
-          onClose={() => setDetail(null)}
-        >
+        <Modal title={`Yêu cầu #${String(detail.id).slice(0, 8)}`} onClose={() => setDetail(null)}>
           <div className="space-y-3">
-            <InfoBox
-              label="User ID"
-              value={
-                <span className="font-mono text-xs">{detail.user_id}</span>
-              }
-            />
+            <InfoBox label="User ID" value={<span className="font-mono text-xs">{detail.user_id}</span>} />
 
             <InfoBox label="Số tiền rút" value={formatMoney(detail.amount)} />
             <InfoBox label="Phí" value={formatMoney(detail.fee)} />
-            <InfoBox
-              label="Tổng trừ xu"
-              value={formatMoney(detail.total_deducted)}
-            />
+            <InfoBox label="Tổng trừ xu" value={formatMoney(detail.total_deducted)} />
 
             <InfoBox
               label="Phương thức"
@@ -454,7 +475,6 @@ export default function WithdrawalsTab() {
               }
             />
 
-            {/* Số TK - encrypted */}
             <SecretBox
               label="Số tài khoản"
               value={detail._account_number}
@@ -463,7 +483,6 @@ export default function WithdrawalsTab() {
               onCopy={() => copyText(detail._account_number)}
             />
 
-            {/* Tên chủ TK */}
             <SecretBox
               label="Tên chủ tài khoản"
               value={detail._account_name}
@@ -472,7 +491,6 @@ export default function WithdrawalsTab() {
               onCopy={() => copyText(detail._account_name)}
             />
 
-            {/* SĐT */}
             <SecretBox
               label="SĐT liên hệ"
               value={detail._contact_phone}
@@ -494,11 +512,8 @@ export default function WithdrawalsTab() {
               }
             />
 
-            {detail.rejected_reason && (
-              <InfoBox label="Lý do từ chối" value={detail.rejected_reason} />
-            )}
+            {detail.rejected_reason && <InfoBox label="Lý do từ chối" value={detail.rejected_reason} />}
 
-            {/* ACTIONS */}
             {["pending", "processing"].includes(detail.status) && (
               <div className="flex gap-2 pt-3">
                 <button
@@ -535,8 +550,7 @@ export default function WithdrawalsTab() {
         >
           <div className="space-y-3">
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
-              <b>Lưu ý:</b> User sẽ được hoàn lại{" "}
-              <b>{formatMoney(rejectItem.amount)}</b> (giữ phí{" "}
+              <b>Lưu ý:</b> User sẽ được hoàn lại <b>{formatMoney(rejectItem.amount)}</b> (giữ phí{" "}
               {formatMoney(rejectItem.fee)}).
             </div>
 
@@ -560,7 +574,8 @@ export default function WithdrawalsTab() {
       )}
     </div>
   );
-          }
+}
+
 // ========== HELPER COMPONENTS ==========
 function StatCard({ title, value, color = "text-slate-900" }) {
   return (
@@ -593,9 +608,7 @@ function Modal({ title, children, onClose }) {
 function InfoBox({ label, value }) {
   return (
     <div className="rounded-xl border bg-slate-50 p-3">
-      <div className="mb-1 text-xs font-semibold uppercase text-slate-400">
-        {label}
-      </div>
+      <div className="mb-1 text-xs font-semibold uppercase text-slate-400">{label}</div>
       <div className="text-sm font-medium text-slate-800">{value}</div>
     </div>
   );
@@ -605,9 +618,7 @@ function SecretBox({ label, value, revealed, onToggle, onCopy }) {
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3">
       <div className="mb-1 flex items-center justify-between">
-        <div className="text-xs font-semibold uppercase text-amber-700">
-          {label} 🔒
-        </div>
+        <div className="text-xs font-semibold uppercase text-amber-700">{label} 🔒</div>
         <div className="flex gap-1">
           <button
             onClick={onToggle}
@@ -616,18 +627,12 @@ function SecretBox({ label, value, revealed, onToggle, onCopy }) {
           >
             {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
           </button>
-          <button
-            onClick={onCopy}
-            className="rounded-lg p-1.5 text-amber-700 hover:bg-amber-100"
-            title="Copy"
-          >
+          <button onClick={onCopy} className="rounded-lg p-1.5 text-amber-700 hover:bg-amber-100" title="Copy">
             <Copy size={14} />
           </button>
         </div>
       </div>
-      <div className="font-mono text-sm text-slate-800">
-        {revealed ? value || "—" : maskText(value, 4)}
-      </div>
+      <div className="font-mono text-sm text-slate-800">{revealed ? value || "—" : maskText(value, 4)}</div>
     </div>
   );
 }
