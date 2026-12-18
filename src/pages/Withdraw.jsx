@@ -5,7 +5,6 @@ import {
   Banknote,
   History,
   Headphones,
-  Wallet as WalletIcon,
   ChevronRight,
   ArrowRight,
   Receipt,
@@ -41,7 +40,7 @@ function WalletLogo({ w }) {
   if (failed) {
     return (
       <span
-        className="flex h-9 w-9 items-center justify-center rounded-full text-[12px] font-black text-white"
+        className="flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-black text-white"
         style={{ background: w.color }}
       >
         {w.name.slice(0, 2)}
@@ -53,7 +52,7 @@ function WalletLogo({ w }) {
       src={getImageUrl(w.logo)}
       alt=""
       onError={() => setFailed(true)}
-      className="h-9 w-9 rounded-xl object-contain"
+      className="h-8 w-8 rounded-lg object-contain"
     />
   );
 }
@@ -64,19 +63,19 @@ function Row({ label, children, onClick }) {
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className="flex w-full items-center gap-3 border-t border-slate-200 px-5 py-4 text-left"
+      className="flex w-full items-center gap-3 border-t border-slate-200 px-5 py-3 text-left"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] text-slate-400">{label}</span>
+        <span className="block text-[13px] text-slate-400">{label}</span>
         {children}
       </span>
-      {onClick && <ChevronRight size={22} className="shrink-0 text-slate-400" />}
+      {onClick && <ChevronRight size={20} className="shrink-0 text-slate-400" />}
     </Tag>
   );
 }
 
 const FIELD =
-  "mt-0.5 w-full bg-transparent text-[19px] font-medium text-slate-900 outline-none placeholder:text-[19px] placeholder:font-normal placeholder:text-slate-300";
+  "mt-0.5 w-full bg-transparent text-[16px] font-medium text-slate-900 outline-none placeholder:text-[16px] placeholder:font-normal placeholder:text-slate-300";
 
 export default function Withdraw() {
   const navigate = useNavigate();
@@ -202,7 +201,7 @@ export default function Withdraw() {
         className="flex min-h-screen flex-col items-center justify-center px-6 text-center text-white"
         style={{ background: RED }}
       >
-        <h2 className="text-xl font-bold">Vui lòng đăng nhập</h2>
+        <h2 className="text-lg font-bold">Vui lòng đăng nhập</h2>
         <button
           onClick={() => navigate("/login")}
           className="mt-5 rounded-2xl px-8 py-3 font-bold text-slate-900"
@@ -226,20 +225,20 @@ export default function Withdraw() {
       style={{ background: RED, paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
       {/* Tiêu đề + nút đóng */}
-      <div className="flex items-center justify-between px-5 pb-5 pt-6">
-        <h1 className="text-[26px] font-extrabold tracking-tight text-white">Rút tiền</h1>
+      <div className="flex items-center justify-between px-5 pb-3 pt-4">
+        <h1 className="text-[22px] font-extrabold tracking-tight text-white">Rút tiền</h1>
         <button
           type="button"
           onClick={() => navigate(-1)}
           aria-label="Đóng"
-          className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white/20 text-white active:scale-95"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-white active:scale-95"
         >
-          <X size={26} />
+          <X size={22} />
         </button>
       </div>
 
-      {/* Tab */}
-      <div className="flex items-center gap-1 px-4 pb-4">
+      {/* Tab: 3 cột đều nhau, chữ không xuống dòng */}
+      <div className="grid grid-cols-3 px-3 pb-3">
         {TABS.map((t) => {
           const Icon = t.icon;
           return (
@@ -247,11 +246,11 @@ export default function Withdraw() {
               key={t.label}
               type="button"
               onClick={() => t.to && navigate(t.to)}
-              className={`flex items-center gap-2 px-3 pb-2 text-[18px] font-bold text-white ${
-                t.active ? "border-b-[3px] border-white" : "opacity-95"
+              className={`flex items-center justify-center gap-1.5 whitespace-nowrap border-b-[3px] px-1 pb-2 text-[14.5px] font-bold text-white ${
+                t.active ? "border-white" : "border-transparent opacity-90"
               }`}
             >
-              <Icon size={22} />
+              <Icon size={18} className="shrink-0" />
               {t.label}
             </button>
           );
@@ -259,26 +258,26 @@ export default function Withdraw() {
       </div>
 
       {/* Thẻ trắng */}
-      <div className="mx-3 mb-3 flex flex-1 flex-col rounded-[28px] bg-white pb-5 pt-5">
+      <div className="mx-2.5 mb-3 flex flex-1 flex-col rounded-[26px] bg-white pb-4 pt-4">
         {/* Phương thức */}
-        <div className="mx-5 grid grid-cols-2 rounded-full bg-slate-200/70 p-1.5">
+        <div className="mx-4 grid grid-cols-2 rounded-full bg-slate-200/70 p-1">
           <button
             type="button"
-            className="rounded-full bg-white py-3 text-[17px] font-semibold text-slate-900 shadow"
+            className="rounded-full bg-white py-2.5 text-[15px] font-semibold text-slate-900 shadow"
           >
             Ví điện tử
           </button>
           <button
             type="button"
             onClick={() => navigate("/withdraw/bank")}
-            className="rounded-full py-3 text-[17px] font-semibold text-slate-600"
+            className="rounded-full py-2.5 text-[15px] font-semibold text-slate-600"
           >
             Ngân hàng
           </button>
         </div>
 
         {/* Chọn ví */}
-        <div className="mt-4 grid grid-cols-2">
+        <div className="mt-3 grid grid-cols-2">
           {WALLETS.map((w) => {
             const on = wallet === w.id;
             return (
@@ -286,11 +285,11 @@ export default function Withdraw() {
                 key={w.id}
                 type="button"
                 onClick={() => setWallet(w.id)}
-                className="flex flex-col items-center gap-2 py-3 active:scale-[0.98]"
+                className="flex flex-col items-center gap-1.5 py-2 active:scale-[0.98]"
               >
                 <WalletLogo w={w} />
                 <span
-                  className={`border-b-2 px-1 pb-0.5 text-[18px] ${
+                  className={`border-b-2 px-1 pb-0.5 text-[15px] ${
                     on ? "border-amber-400 font-bold text-slate-900" : "border-transparent text-slate-500"
                   }`}
                 >
@@ -302,7 +301,7 @@ export default function Withdraw() {
         </div>
 
         {/* Các dòng nhập */}
-        <div className="mt-2">
+        <div className="mt-1">
           <Row label="Số tiền rút (đ)">
             <input
               inputMode="numeric"
@@ -323,7 +322,7 @@ export default function Withdraw() {
                     setUseMax(false);
                     setAmount(String(q));
                   }}
-                  className={`rounded-full border px-3 py-1 text-[14px] font-semibold ${
+                  className={`rounded-full border px-2.5 py-1 text-[12.5px] font-semibold ${
                     amt === q ? "border-amber-400 bg-amber-50 text-slate-900" : "border-slate-200 text-slate-600"
                   }`}
                 >
@@ -363,37 +362,40 @@ export default function Withdraw() {
           </Row>
 
           <Row label="Số dư khả dụng" onClick={() => navigate("/wallet")}>
-            <span className="mt-0.5 block text-[19px] font-medium text-slate-900">
+            <span className="mt-0.5 block text-[16px] font-medium text-slate-900">
               {loading ? "Đang tải..." : `${fmt(balance)} xu (≈ ${fmt(balance)}đ)`}
             </span>
           </Row>
         </div>
 
         {/* Thẻ viền: phí + rút tối đa */}
-        <div className="mx-5 mt-3 rounded-[24px] border border-slate-200 px-5">
-          <div className="flex items-center gap-4 border-b border-slate-200 py-4">
-            <Receipt size={26} className="shrink-0 text-orange-500" />
-            <span className="flex-1 text-[18px] text-slate-900">
-              Phí rút · còn {remaining}/{MAX_TIMES_PER_DAY} lượt hôm nay
+        <div className="mx-4 mt-3 rounded-[20px] border border-slate-200 px-4">
+          <div className="flex items-center gap-3 border-b border-slate-200 py-3">
+            <Receipt size={22} className="shrink-0 text-orange-500" />
+            <span className="min-w-0 flex-1 text-[14.5px] leading-tight text-slate-900">
+              Phí rút
+              <span className="block text-[12px] text-slate-400">
+                Còn {remaining}/{MAX_TIMES_PER_DAY} lượt hôm nay
+              </span>
             </span>
-            <span className="text-[17px] font-bold text-slate-900">{fmt(FEE)}đ</span>
+            <span className="text-[15px] font-bold text-slate-900">{fmt(FEE)}đ</span>
           </div>
-          <div className="flex items-center gap-4 py-4">
-            <Percent size={26} className="shrink-0 text-orange-500" />
-            <span className="flex-1 text-[18px] text-slate-900">Rút tối đa có thể</span>
+          <div className="flex items-center gap-3 py-3">
+            <Percent size={22} className="shrink-0 text-orange-500" />
+            <span className="flex-1 text-[14.5px] text-slate-900">Rút tối đa có thể</span>
             <button
               type="button"
               role="switch"
               aria-checked={useMax}
               onClick={toggleMax}
               disabled={maxCan < MIN_WALLET}
-              className={`relative h-8 w-[58px] rounded-full transition-colors disabled:opacity-40 ${
+              className={`relative h-7 w-12 rounded-full transition-colors disabled:opacity-40 ${
                 useMax ? "bg-emerald-500" : "bg-slate-300"
               }`}
             >
               <span
-                className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${
-                  useMax ? "left-[30px]" : "left-1"
+                className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                  useMax ? "left-[26px]" : "left-1"
                 }`}
               />
             </button>
@@ -402,32 +404,32 @@ export default function Withdraw() {
 
         {/* Thông báo */}
         {error && (
-          <p className="mx-5 mt-3 rounded-2xl bg-rose-50 px-4 py-3 text-[14.5px] font-semibold text-rose-600">
+          <p className="mx-4 mt-3 rounded-2xl bg-rose-50 px-4 py-2.5 text-[13.5px] font-semibold text-rose-600">
             {error}
           </p>
         )}
         {success && (
-          <p className="mx-5 mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-[14.5px] font-semibold text-emerald-700">
-            <CheckCircle2 size={18} className="mt-0.5 shrink-0" /> {success}
+          <p className="mx-4 mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 px-4 py-2.5 text-[13.5px] font-semibold text-emerald-700">
+            <CheckCircle2 size={17} className="mt-0.5 shrink-0" /> {success}
           </p>
         )}
 
         <div className="flex-1" />
 
         {/* Nút vàng */}
-        <div className="mt-6 px-5">
+        <div className="mt-5 px-4">
           <button
             type="button"
             onClick={handleSubmit}
             disabled={submitting || loading}
-            className="flex w-full items-center justify-center gap-2.5 rounded-2xl py-[18px] text-[20px] font-medium text-slate-900 shadow-sm transition active:scale-[0.99] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-[17px] font-semibold text-slate-900 shadow-sm transition active:scale-[0.99] disabled:opacity-60"
             style={{ background: YELLOW }}
           >
-            {submitting ? <Loader2 size={20} className="animate-spin" /> : null}
+            {submitting ? <Loader2 size={18} className="animate-spin" /> : null}
             Gửi yêu cầu rút
-            <ArrowRight size={22} />
+            <ArrowRight size={19} />
           </button>
-          <p className="mt-3 text-center text-[13px] text-slate-400">
+          <p className="mt-2.5 text-center text-[12px] text-slate-400">
             Duyệt trong 24 giờ · 1 xu = 1đ · tối thiểu {formatMoney(MIN_WALLET)}
           </p>
         </div>
