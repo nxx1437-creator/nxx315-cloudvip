@@ -1,4 +1,4 @@
--- Nhân vật 3D: cột lưu cấu hình + hàm lưu có kiểm tra dữ liệu (chạy ở cả 2 dự án Supabase)
+-- Nhân vật 3D: cột lưu cấu hình + hàm lưu có kiểm tra dữ liệu + hàm đọc nhân vật của người khác (chạy ở cả 2 dự án Supabase)
 alter table public.profiles add column if not exists avatar_config jsonb;
 
 create or replace function public.set_avatar_config(p_config jsonb)
@@ -37,3 +37,20 @@ $$;
 
 revoke all on function public.set_avatar_config(jsonb) from public, anon;
 grant execute on function public.set_avatar_config(jsonb) to authenticated;
+
+create or replace function public.get_avatar_config(p_user_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p.avatar_config
+  from public.profiles p
+  where p.id = p_user_id
+    and coalesce(p.is_banned, false) = false
+    and auth.uid() is not null;
+$$;
+
+revoke all on function public.get_avatar_config(uuid) from public, anon;
+grant execute on function public.get_avatar_config(uuid) to authenticated;
