@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Loader2, RotateCw, Inbox } from "lucide-react";
+import { Loader2, RotateCw, Inbox, ChevronRight } from "lucide-react";
 import { BANKS, WALLETS, formatMoney, getImageUrl } from "../../lib/withdrawData.js";
 
 // Màu trạng thái dùng mã màu cố định để không bị theme của web đổi màu
@@ -68,7 +68,7 @@ const nameOf = (w) =>
     ? BANKS.find((b) => b.code === w.bank_code)?.name || w.bank_code || "Ngân hàng"
     : WALLETS.find((x) => x.id === w.method)?.name || w.method;
 
-export default function WithdrawHistoryPanel({ hist, loading, onReload, onWithdraw }) {
+export default function WithdrawHistoryPanel({ hist, loading, onReload, onWithdraw, onSelect }) {
   const [filter, setFilter] = useState("all");
 
   const summary = useMemo(
@@ -166,7 +166,11 @@ export default function WithdrawHistoryPanel({ hist, loading, onReload, onWithdr
               const st = ST[w.status] || ST.pending;
               return (
                 <div key={w.id} className="border-b border-slate-100 last:border-0">
-                  <div className="flex items-center gap-3 px-5 py-3">
+                  <button
+                    type="button"
+                    onClick={() => onSelect?.(w)}
+                    className="flex w-full items-center gap-3 px-5 py-3 text-left active:bg-slate-50"
+                  >
                     <Avatar w={w} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-semibold text-slate-900">{nameOf(w)}</p>
@@ -187,7 +191,8 @@ export default function WithdrawHistoryPanel({ hist, loading, onReload, onWithdr
                         {st.label}
                       </p>
                     </div>
-                  </div>
+                    <ChevronRight size={16} className="shrink-0 text-slate-300" />
+                  </button>
                   {w.rejected_reason && (
                     <p className="mx-5 mb-3 rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-600">
                       Lý do: {w.rejected_reason}
