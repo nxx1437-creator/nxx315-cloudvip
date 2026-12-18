@@ -186,7 +186,7 @@ export default function Store() {
               onClick={() => setShowWithdraw(true)}
               className="-mb-2 flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition active:scale-[0.99]"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                 <Banknote size={22} />
               </span>
               <span className="min-w-0 flex-1">
