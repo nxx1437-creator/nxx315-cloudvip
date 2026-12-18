@@ -5,12 +5,19 @@
 // Muốn đổi giao diện thẻ hồ sơ thì chỉ sửa file này.
 // Bố cục: ảnh bìa mờ dần về màu thẻ → avatar 80px đè lên bìa, tên + @username cạnh avatar, nhãn vai trò dưới tên
 //         → (children: nút / theo dõi / ...) → hiệu ứng hồ sơ phủ lên thẻ.
+// NHÂN VẬT 3D: nếu hồ sơ có model (profiles.avatar_config.model_url, lấy qua RPC get_avatar_config; file .glb/.vrm) thì phần bìa cao hơn (h-72)
+//   và model đứng giữa, ẢNH BÌA làm nền phía sau. Chưa có model thì giữ bìa thường (h-28).
+//   ModelAvatar tải lười (lazy) nên thư viện three chỉ tải khi thật sự có model; chỉ 1 canvas 3D cho mỗi trang hồ sơ.
 // Chỉ khi xem hồ sơ của mình mới truyền onAvatar (bấm avatar để đổi ảnh) và onPickCover (nút "Đổi ảnh bìa").
 // Hiệu năng: KHÔNG dùng backdrop-blur / bóng đổ lớn (rất nặng trên điện thoại).
-import React, { useRef } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BadgeCheck, Camera, Loader2 } from "lucide-react";
 import { LbAvatar } from "../../pages/Leaderboard.jsx";
 import { CosmeticEffect } from "../cosmetics/Cosmetics.jsx";
+import { supabase } from "../../lib/supabaseClient.js";
+import { safeModelUrl } from "../avatar3d/ModelAvatar.jsx";
+
+const ModelAvatar = lazy(() => import("../avatar3d/ModelAvatar.jsx"));
 
 export const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 export const compact = (n) => {
@@ -102,6 +109,26 @@ export default function ProfileCard({
   const coverUrl = cover === undefined ? d.cover_url : cover;
   const handle = d.username ? `@${d.username}` : "";
 
+  // link model 3D của chủ hồ sơ (null = chưa có / chưa tải được / link không hợp lệ)
+  const [modelUrl, setModelUrl] = useState(null);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let alive = true;
+    setModelUrl(null);
+    supabase
+      .rpc("get_avatar_config", { p_user_id: userId })
+      .then(({ data, error }) => {
+        if (!alive) return;
+        const u = !error && data && typeof data === "object" ? safeModelUrl(data.model_url) : null;
+        setModelUrl(u);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  const has3d = !!modelUrl;
+
   const avatar = (
     <LbAvatar
       src={d.avatar_url}
@@ -116,8 +143,8 @@ export default function ProfileCard({
 
   return (
     <section className={`${CARD} relative overflow-hidden`}>
-      {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng */}
-      <div className="relative h-28 bg-slate-200 dark:bg-zinc-800">
+      {/* ảnh bìa mờ dần xuống đúng màu nền của thẻ nên liền mạch, không có mép cứng; có model 3D thì bìa cao hơn và là nền của nhân vật */}
+      <div className={`relative bg-slate-200 dark:bg-zinc-800 ${has3d ? "h-72" : "h-28"}`}>
         {coverUrl && (
           <img
             src={coverUrl}
@@ -130,6 +157,14 @@ export default function ProfileCard({
             }}
             className="h-full w-full object-cover"
           />
+        )}
+
+        {has3d && (
+          <div className="absolute inset-x-0 top-0 z-[1] h-64">
+            <Suspense fallback={null}>
+              <ModelAvatar url={modelUrl} height={256} />
+            </Suspense>
+          </div>
         )}
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white dark:to-[#101216]" />
