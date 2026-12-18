@@ -207,6 +207,8 @@ function detectHistoryGame(packageId) {
   if (
     pid.startsWith("vng-") ||
     pid.startsWith("card-") ||
+    pid.startsWith("pass-") ||
+    pid.startsWith("plus-") ||
     pid.includes("roblox") ||
     pid.includes("robux")
   )
@@ -271,7 +273,14 @@ export function getHistoryImage(order) {
   if (id.startsWith("ff-") || id.includes("freefire")) return getImageUrl("free-fire.png");
   if (id.startsWith("lq-") || id.includes("lienquan")) return getImageUrl("lien-quan-mobile.png");
   if (id.startsWith("pt-") || id.includes("playtogether")) return getImageUrl("play-together-vng.png");
-  if (id.startsWith("vng-") || id.includes("roblox")) return getImageUrl("roblox.png");
+  if (
+    id.startsWith("vng-") ||
+    id.startsWith("card-") ||
+    id.startsWith("pass-") ||
+    id.startsWith("plus-") ||
+    id.includes("roblox")
+  )
+    return getImageUrl("roblox.png");
   if (id.startsWith("fco-") || id.includes("fcmobile")) return getImageUrl("fc-mobile.png");
   if (id.startsWith("vp-") || id.includes("valorant")) return getImageUrl("valorant.png");
 
