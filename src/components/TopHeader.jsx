@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Globe, Menu } from "lucide-react";
+import { Bell, Globe, Menu, Coins } from "lucide-react";
 
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
@@ -42,8 +42,10 @@ function useIsDesktop() {
 }
 
 // variant: "default" (thanh xanh mint như cũ) | "gh" (kiểu GitHub, dùng cho trang hồ sơ)
+//          | "krea" (kiểu app: nút tròn, viên thuốc số dư ở giữa; dùng cho trang chủ)
 export default function TopHeader({ variant = "default" }) {
   const gh = variant === "gh";
+  const kr = variant === "krea";
   const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
   const { session } = useSession();
@@ -144,88 +146,132 @@ export default function TopHeader({ variant = "default" }) {
     };
   }, [session?.user?.id]);
 
-  const iconBtn = gh
+  const iconBtn = kr
+    ? "flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-700 transition active:scale-95 dark:border-white/15 dark:text-white"
+    : gh
     ? "flex h-9 w-9 items-center justify-center rounded-md border border-[#d0d7de] bg-white text-[#1f2328] transition active:scale-95 dark:border-[#30363d] dark:bg-[#21262d] dark:text-[#e6edf3]"
     : "flex h-10 w-10 items-center justify-center rounded-full text-slate-700 transition hover:bg-white";
-  const ic = gh ? 18 : 22;
+  const ic = gh ? 18 : kr ? 20 : 22;
+
+  const menuBtn = (
+    <button
+      onClick={toggleSidebar}
+      aria-label="Menu"
+      aria-expanded={sidebarOpen}
+      className={`shrink-0 ${iconBtn}`}
+    >
+      <Menu size={ic} />
+    </button>
+  );
+
+  const bellBtn = (
+    <button
+      onClick={() => setNotifOpen(true)}
+      aria-label="Notifications"
+      className={`relative ${iconBtn}`}
+    >
+      <Bell size={ic} />
+      {unreadCount > 0 &&
+        (gh ? (
+          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0969da]" />
+        ) : (
+          <span className="absolute right-0 top-0 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        ))}
+    </button>
+  );
+
+  const langBtn = (
+    <button
+      onClick={() => setLang(lang === "vi" ? "en" : "vi")}
+      aria-label="Language"
+      className={iconBtn}
+    >
+      <Globe size={ic} />
+    </button>
+  );
+
+  const profileMenu = (
+    <ProfileMenu
+      displayName={displayName}
+      avatarUrl={avatarUrl}
+      level={lv?.level ?? profile?.level}
+      coins={profile?.coins}
+      gh={gh}
+    />
+  );
+
+  const coinsText = Number(profile?.coins ?? 0).toLocaleString(lang === "en" ? "en-US" : "vi-VN");
 
   return (
     <>
       <header
         className={
-          gh
+          kr
+            ? "sticky top-0 z-30 bg-white/95 backdrop-blur dark:bg-[#0b0b0b]/95"
+            : gh
             ? "sticky top-0 z-30 border-b border-[#d0d7de] bg-[#f6f8fa]/95 backdrop-blur dark:border-[#30363d] dark:bg-[#161b22]/95"
             : "sticky top-0 z-30 bg-[#eefaf7]/90 backdrop-blur"
         }
       >
-        <div
-          className={`mx-auto flex max-w-md items-center justify-between gap-2 px-4 md:max-w-5xl ${
-            gh ? "py-3.5" : "py-3"
-          }`}
-        >
-          <div className="flex min-w-0 items-center gap-1">
-            {/* Nút 3 gạch: mở/đóng thanh menu bên trái */}
-            <button
-              onClick={toggleSidebar}
-              aria-label="Menu"
-              aria-expanded={sidebarOpen}
-              className={`shrink-0 ${iconBtn}`}
-            >
-              <Menu size={ic} />
-            </button>
-            <button
-              onClick={() => navigate("/dashboard")}
-              className={
-                gh
-                  ? "shrink-0 text-[18px] font-bold leading-none tracking-tight text-[#1f2328] dark:text-[#e6edf3]"
-                  : "shrink-0 text-[20px] font-extrabold leading-none tracking-tight text-slate-900 sm:text-[22px]"
-              }
-            >
-              Nxx315 <span className="text-emerald-600">Studio</span>
-            </button>
-          </div>
+        {kr ? (
+          <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3 md:max-w-5xl">
+            {menuBtn}
 
-          <div className={`flex shrink-0 items-center ${gh ? "gap-1.5" : "gap-0.5"}`}>
-            {/* Cài đặt: nhạc nền, âm lượng (màn hình quá hẹp thì để trong menu avatar) */}
-            <div className="hidden min-[400px]:block">
-              <SettingsMenu iconBtn={iconBtn} ic={ic} />
+            {/* Viên thuốc số dư ở giữa (viền gradient), bấm để mở Ví */}
+            <button
+              onClick={() => navigate("/wallet")}
+              aria-label="Wallet"
+              className="inline-flex h-10 min-w-0 items-center gap-1.5 rounded-full border-2 border-transparent px-3.5 text-[15px] font-semibold text-white transition active:scale-95 [background:linear-gradient(#1a1a1a,#1a1a1a)_padding-box,linear-gradient(135deg,#f08a3c,#3b6fe0)_border-box]"
+            >
+              <Coins size={16} className="shrink-0 text-amber-400" />
+              <span className="truncate tabular-nums">{coinsText}</span>
+              <span className="hidden text-white/60 min-[380px]:inline">{t("dash.coin")}</span>
+            </button>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              {bellBtn}
+              {langBtn}
+              {profileMenu}
+            </div>
+          </div>
+        ) : (
+          <div
+            className={`mx-auto flex max-w-md items-center justify-between gap-2 px-4 md:max-w-5xl ${
+              gh ? "py-3.5" : "py-3"
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-1">
+              {/* Nút 3 gạch: mở/đóng thanh menu bên trái */}
+              {menuBtn}
+              <button
+                onClick={() => navigate("/dashboard")}
+                className={
+                  gh
+                    ? "shrink-0 text-[18px] font-bold leading-none tracking-tight text-[#1f2328] dark:text-[#e6edf3]"
+                    : "shrink-0 text-[20px] font-extrabold leading-none tracking-tight text-slate-900 sm:text-[22px]"
+                }
+              >
+                Nxx315 <span className="text-emerald-600">Studio</span>
+              </button>
             </div>
 
-            {/* Chuông: mở Trung tâm thông tin */}
-            <button
-              onClick={() => setNotifOpen(true)}
-              aria-label="Notifications"
-              className={`relative ${iconBtn}`}
-            >
-              <Bell size={ic} />
-              {unreadCount > 0 &&
-                (gh ? (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0969da]" />
-                ) : (
-                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                ))}
-            </button>
+            <div className={`flex shrink-0 items-center ${gh ? "gap-1.5" : "gap-0.5"}`}>
+              {/* Cài đặt: nhạc nền, âm lượng (màn hình quá hẹp thì để trong menu avatar) */}
+              <div className="hidden min-[400px]:block">
+                <SettingsMenu iconBtn={iconBtn} ic={ic} />
+              </div>
 
-            <button
-              onClick={() => setLang(lang === "vi" ? "en" : "vi")}
-              aria-label="Language"
-              className={iconBtn}
-            >
-              <Globe size={ic} />
-            </button>
+              {/* Chuông: mở Trung tâm thông tin */}
+              {bellBtn}
+              {langBtn}
 
-            {/* Avatar + tên: bấm để mở bảng tài khoản */}
-            <ProfileMenu
-              displayName={displayName}
-              avatarUrl={avatarUrl}
-              level={lv?.level ?? profile?.level}
-              coins={profile?.coins}
-              gh={gh}
-            />
+              {/* Avatar + tên: bấm để mở bảng tài khoản */}
+              {profileMenu}
+            </div>
           </div>
-        </div>
+        )}
       </header>
 
       {/* Trung tâm thông tin (Giới thiệu / Thông báo) */}

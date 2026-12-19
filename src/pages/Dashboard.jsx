@@ -20,6 +20,8 @@ import {
   ChevronRight,
   ImagePlus,
   History,
+  ArrowRight,
+  X,
 } from "lucide-react";
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
@@ -37,38 +39,16 @@ import { CosmeticAvatar } from "../components/cosmetics/Cosmetics.jsx";
 import EnablePushCard from "../components/home/EnablePushCard.jsx";
 import HomeBgSheet from "../components/home/HomeBgSheet.jsx";
 import { DCard, StatCard, LineCard, TopCard } from "../components/home/HomeStatsParts.jsx";
-import { MiniTile } from "../components/home/HomeTiles.jsx";
+import { Shelf, ShelfItem, ShortcutTile } from "../components/home/HomeShelf.jsx";
 import SeasonHero from "../components/SeasonHero.jsx";
 import { useI18n } from "../i18n/index.js";
 import "../styles/homeTheme.css";
 
 function Chip({ children }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[13px] font-semibold text-slate-700 dark:border-white/15 dark:bg-black/20 dark:text-slate-200">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[13px] font-medium text-slate-700 dark:border-white/15 dark:bg-black/20 dark:text-slate-200">
       {children}
     </span>
-  );
-}
-
-/* Thanh chuyển tab nhỏ để gộp 2 thẻ thành 1 (biểu đồ, Top nhiệm vụ). */
-function Seg({ value, onChange, options }) {
-  return (
-    <div className="flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-black/30">
-      {options.map((o) => (
-        <button
-          key={o.v}
-          type="button"
-          onClick={() => onChange(o.v)}
-          className={`flex-1 rounded-lg py-1.5 text-[13px] font-bold transition ${
-            value === o.v
-              ? "bg-accent-500 text-white dark:bg-accent-400 dark:text-slate-950"
-              : "text-slate-600 dark:text-slate-300"
-          }`}
-        >
-          {o.l}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -82,7 +62,7 @@ function InfoRow({ icon: Icon, label, children, onClick }) {
     >
       <Icon size={17} className="mt-0.5 shrink-0 text-accent-600 dark:text-accent-400" />
       <span className="text-slate-600 dark:text-slate-300">{label}</span>
-      <span className="min-w-0 flex-1 font-bold">{children}</span>
+      <span className="min-w-0 flex-1 font-semibold">{children}</span>
       {onClick && <ChevronRight size={16} className="mt-1 shrink-0 text-slate-400" />}
     </Tag>
   );
@@ -101,8 +81,7 @@ export default function Dashboard() {
   const stats = useHomeStats(user?.id);
   const { bg, save: saveBg, remove: removeBg } = useHomeBg(user?.id);
   const [bgOpen, setBgOpen] = useState(false);
-  const [chartTab, setChartTab] = useState("w7");
-  const [topTab, setTopTab] = useState("week");
+  const [showPromo, setShowPromo] = useState(true);
 
   const en = lang === "en";
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "vi-VN");
@@ -129,13 +108,16 @@ export default function Dashboard() {
     : "";
 
   const unitTask = en ? "tasks" : "lượt";
-  // Lớp phủ đen luôn làm tối ảnh nền (không bao giờ làm sáng). Chế độ tối phủ đậm như ảnh mẫu,
+  // Lớp phủ đen luôn làm tối ảnh nền (không bao giờ làm sáng). Chế độ tối phủ đậm,
   // chế độ sáng chỉ phủ nhẹ để ảnh không bị xám đục.
   const veil = dark ? "rgba(0,0,0,.5)" : "rgba(0,0,0,.14)";
 
+  const emptyTop = stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "...";
+  const moreLabel = en ? "View all" : "Xem tất cả";
+
   return (
     <div
-      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#080c12] dark:text-white"
+      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#0b0b0b] dark:text-white"
       style={{ "--card-a": bg ? bg.opacity / 100 : 1 }}
     >
       <style>{`
@@ -158,9 +140,34 @@ export default function Dashboard() {
         />
       )}
 
-      <TopHeader />
+      <TopHeader variant="krea" />
 
-      <main className="relative mx-auto max-w-md space-y-2.5 px-3.5 py-2.5 md:max-w-3xl">
+      {/* ===== BANNER ĐIỂM DANH (chỉ hiện khi hôm nay chưa nhận, bấm X để ẩn) ===== */}
+      {!loading && showPromo && stats && !s.checkin_done && (
+        <div className="flex min-h-[60px] items-stretch border-y border-slate-200 bg-sky-50 dark:border-white/10 dark:bg-[#0e1a4d]">
+          <p className="flex min-w-0 flex-1 items-center px-4 text-[15px] font-semibold leading-tight tracking-tight">
+            {en ? "Today's check-in is waiting" : "Điểm danh hôm nay đang chờ bạn"}
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/checkin")}
+            className="flex shrink-0 items-center gap-1.5 bg-[#c5b6e4] px-5 text-[14px] font-semibold text-[#14142b]"
+          >
+            {en ? "Claim" : "Nhận ngay"}
+            <ArrowRight size={15} />
+          </button>
+          <button
+            type="button"
+            aria-label={en ? "Close" : "Đóng"}
+            onClick={() => setShowPromo(false)}
+            className="flex w-12 shrink-0 items-center justify-center text-slate-500 dark:text-white"
+          >
+            <X size={20} />
+          </button>
+        </div>
+      )}
+
+      <main className="relative mx-auto max-w-md space-y-7 px-3.5 py-3 md:max-w-3xl">
         {loading && <DashboardSkeleton />}
 
         {!loading && (
@@ -168,219 +175,229 @@ export default function Dashboard() {
             {/* ===== BANNER GIÁNG SINH / TẾT (tự ẩn nếu chưa có ảnh trong public/hero) ===== */}
             <SeasonHero />
 
-            {/* ===== HỒ SƠ ===== */}
-            <DCard className="relative p-3.5">
+            {/* ===== THẺ CHÍNH: hồ sơ + số dư + 2 nút lớn ===== */}
+            <DCard className="relative overflow-hidden p-4">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 hidden bg-gradient-to-b from-[#1b2a6b]/60 to-transparent dark:block"
+              />
+
               <button
                 type="button"
                 onClick={() => setBgOpen(true)}
                 aria-label={en ? "Change background" : "Đổi hình nền"}
-                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 dark:border-white/15 dark:bg-black/30 dark:text-slate-200"
+                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 active:scale-95 dark:border-white/15 dark:bg-black/30 dark:text-slate-200"
               >
                 <ImagePlus size={18} />
               </button>
 
-              <div className="flex items-center gap-2 pr-10">
-                {/* Avatar + khung đang dùng (khung lớn hơn avatar nên chừa lề) */}
-                <div className="shrink-0 p-2">
-                  <CosmeticAvatar
-                    userId={user?.id}
-                    src={avatarUrl}
-                    name={displayName}
-                    size={64}
-                    className="bg-slate-200 dark:bg-black"
-                  />
+              <div className="relative">
+                <div className="flex items-center gap-2 pr-11">
+                  {/* Avatar + khung đang dùng (khung lớn hơn avatar nên chừa lề) */}
+                  <div className="shrink-0 p-2">
+                    <CosmeticAvatar
+                      userId={user?.id}
+                      src={avatarUrl}
+                      name={displayName}
+                      size={64}
+                      className="bg-slate-200 dark:bg-black"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-[13.5px] text-slate-600 dark:text-slate-300">
+                      <GreetIcon size={15} className="text-accent-600 dark:text-accent-400" />
+                      {greeting},
+                    </p>
+                    <h1 className="truncate text-[26px] font-semibold leading-tight tracking-tight">
+                      {displayName}
+                    </h1>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-[13.5px] text-slate-600 dark:text-slate-300">
-                    <GreetIcon size={15} className="text-accent-600 dark:text-accent-400" />
-                    {greeting},
-                  </p>
-                  <h1 className="truncate text-[22px] font-extrabold leading-tight">{displayName}</h1>
-                </div>
-              </div>
 
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {stats?.member_no ? <Chip>#{stats.member_no}</Chip> : null}
-                {lv && (
-                  <Chip>
-                    <Crown size={14} className="text-accent-600 dark:text-accent-400" />
-                    {t("dash2.lvNow", { level: lv.level })}
-                  </Chip>
-                )}
-                {joined && (
-                  <Chip>
-                    {en ? "Joined" : "Tham gia"} {joined}
-                  </Chip>
-                )}
-              </div>
-
-              <div className="mt-3">
-                <p className="text-[12px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {en ? "Available balance" : "Số dư khả dụng"}
-                </p>
-                <p className="mt-0.5 flex items-end gap-2">
-                  <span className="text-[36px] font-black leading-none text-accent-600 tabular-nums dark:text-accent-400">
-                    {fmt(profile?.coins)}
-                  </span>
-                  <span className="pb-0.5 text-[15px] font-bold text-slate-600 dark:text-slate-300">{coin}</span>
-                  <span className="ml-auto pb-0.5 text-[14px] text-slate-500 dark:text-slate-400">
-                    ≈ {fmt(profile?.coins)}đ
-                  </span>
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate("/tasks")}
-                  className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-accent-500 py-2.5 text-[15.5px] font-extrabold text-white transition active:scale-[0.98] dark:bg-accent-400 dark:text-slate-950"
-                >
-                  <ListChecks size={18} strokeWidth={2.4} />
-                  {en ? "Do tasks" : "Làm nhiệm vụ"}
-                </button>
-              </div>
-
-              <div className="mt-3 space-y-2 border-t border-slate-200 pt-3 dark:border-white/10">
-                <InfoRow icon={ListChecks} label={en ? "Today:" : "Hôm nay:"}>
-                  {stats
-                    ? `${fmt(s.count_today)} ${en ? "tasks" : "nhiệm vụ"} (+${fmt(s.coins_today)} ${coin} ≈ ${fmt(s.coins_today)}đ)`
-                    : "–"}
-                </InfoRow>
-                <InfoRow
-                  icon={CalendarCheck}
-                  label={en ? "Check-in:" : "Điểm danh:"}
-                  onClick={() => navigate("/checkin")}
-                >
-                  {!stats ? (
-                    "–"
-                  ) : s.checkin_done ? (
-                    <span className="text-emerald-600 dark:text-emerald-400">
-                      {en ? "Claimed" : "Đã nhận"} ({en ? "streak" : "Chuỗi"} {s.checkin_streak}{" "}
-                      {t("dash.days")})
-                    </span>
-                  ) : (
-                    <span className="text-amber-600 dark:text-amber-300">
-                      {en ? "Not claimed – claim now!" : "Chưa nhận – Nhận ngay!"} (
-                      {en ? "streak" : "Chuỗi"} {s.checkin_streak} {t("dash.days")})
-                    </span>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {stats?.member_no ? <Chip>#{stats.member_no}</Chip> : null}
+                  {lv && (
+                    <Chip>
+                      <Crown size={14} className="text-accent-600 dark:text-accent-400" />
+                      {t("dash2.lvNow", { level: lv.level })}
+                    </Chip>
                   )}
-                </InfoRow>
-                <InfoRow
-                  icon={Wallet}
-                  label={en ? "Pending withdrawals:" : "Đơn rút chờ duyệt:"}
-                  onClick={() => navigate("/wallet")}
-                >
-                  {num(s.pending_withdrawals)} {en ? "orders" : "đơn"}
-                </InfoRow>
+                  {joined && (
+                    <Chip>
+                      {en ? "Joined" : "Tham gia"} {joined}
+                    </Chip>
+                  )}
+                </div>
+
+                <div className="mt-4">
+                  <p className="text-[13px] text-slate-500 dark:text-[#9b9b9b]">
+                    {en ? "Available balance" : "Số dư khả dụng"}
+                  </p>
+                  <p className="mt-1 flex items-end gap-2">
+                    <span className="text-[44px] font-semibold leading-none tracking-tight tabular-nums">
+                      {fmt(profile?.coins)}
+                    </span>
+                    <span className="pb-1 text-[15px] font-medium text-slate-600 dark:text-slate-300">
+                      {coin}
+                    </span>
+                    <span className="ml-auto pb-1 text-[14px] text-slate-500 dark:text-[#9b9b9b]">
+                      ≈ {fmt(profile?.coins)}đ
+                    </span>
+                  </p>
+
+                  <div className="mt-4 space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={() => navigate("/tasks")}
+                      className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-slate-900 text-[16px] font-semibold text-white transition active:scale-[0.98] dark:bg-white dark:text-black"
+                    >
+                      <ListChecks size={18} strokeWidth={2.2} />
+                      {en ? "Do tasks" : "Làm nhiệm vụ"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/wallet")}
+                      className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-white text-[16px] font-semibold text-slate-900 transition active:scale-[0.98] dark:border-white/15 dark:bg-[#131313]/80 dark:text-white"
+                    >
+                      <Wallet size={18} strokeWidth={2.2} />
+                      {en ? "Withdraw" : "Rút tiền"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 dark:border-white/10">
+                  <InfoRow icon={ListChecks} label={en ? "Today:" : "Hôm nay:"}>
+                    {stats
+                      ? `${fmt(s.count_today)} ${en ? "tasks" : "nhiệm vụ"} (+${fmt(s.coins_today)} ${coin} ≈ ${fmt(s.coins_today)}đ)`
+                      : "–"}
+                  </InfoRow>
+                  <InfoRow
+                    icon={CalendarCheck}
+                    label={en ? "Check-in:" : "Điểm danh:"}
+                    onClick={() => navigate("/checkin")}
+                  >
+                    {!stats ? (
+                      "–"
+                    ) : s.checkin_done ? (
+                      <span className="text-emerald-600 dark:text-emerald-400">
+                        {en ? "Claimed" : "Đã nhận"} ({en ? "streak" : "Chuỗi"} {s.checkin_streak}{" "}
+                        {t("dash.days")})
+                      </span>
+                    ) : (
+                      <span className="text-amber-600 dark:text-amber-300">
+                        {en ? "Not claimed – claim now!" : "Chưa nhận – Nhận ngay!"} (
+                        {en ? "streak" : "Chuỗi"} {s.checkin_streak} {t("dash.days")})
+                      </span>
+                    )}
+                  </InfoRow>
+                  <InfoRow
+                    icon={Wallet}
+                    label={en ? "Pending withdrawals:" : "Đơn rút chờ duyệt:"}
+                    onClick={() => navigate("/wallet")}
+                  >
+                    {num(s.pending_withdrawals)} {en ? "orders" : "đơn"}
+                  </InfoRow>
+                </div>
               </div>
             </DCard>
 
-            {/* ===== LỐI TẮT (8 ô trong lưới 2 cột cho gọn) ===== */}
-            <div className="grid grid-cols-2 gap-2">
-              <MiniTile tone="accent" icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm coin"} onClick={() => navigate("/tasks")} />
-              <MiniTile tone="violet" icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Day/week/month" : "Ngày, tuần, tháng"} onClick={() => navigate("/milestones")} />
-              <MiniTile tone="amber" icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep your streak" : "Nhận coin, giữ chuỗi"} onClick={() => navigate("/checkin")} />
-              <MiniTile tone="emerald" icon={Wallet} title={en ? "Withdraw" : "Rút Tiền"} sub={en ? "Bank & e-wallet" : "Ví & ngân hàng"} onClick={() => navigate("/wallet")} />
-              <MiniTile tone="sky" icon={History} title={en ? "Task history" : "Lịch Sử"} sub={en ? "Status & token" : "Trạng thái & token"} onClick={() => navigate("/tasks/history")} />
-              <MiniTile tone="emerald" icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
-              <MiniTile tone="rose" icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
-              <MiniTile tone="accent" icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Khi cần giúp"} onClick={() => navigate("/contact")} />
+            {/* ===== TRUY CẬP NHANH: hàng thẻ cuộn ngang ===== */}
+            <Shelf title={en ? "Quick access" : "Truy cập nhanh"}>
+              <ShortcutTile tone="accent" icon={CheckSquare} title={en ? "Tasks" : "Nhiệm Vụ"} sub={en ? "Earn coins" : "Kiếm coin"} onClick={() => navigate("/tasks")} />
+              <ShortcutTile tone="violet" icon={Trophy} title={en ? "Milestones" : "Mốc Thưởng"} sub={en ? "Day/week/month" : "Ngày, tuần, tháng"} onClick={() => navigate("/milestones")} />
+              <ShortcutTile tone="amber" icon={CalendarCheck} title={en ? "Check-in" : "Điểm Danh"} sub={en ? "Keep your streak" : "Nhận coin, giữ chuỗi"} onClick={() => navigate("/checkin")} />
+              <ShortcutTile tone="emerald" icon={Wallet} title={en ? "Withdraw" : "Rút Tiền"} sub={en ? "Bank & e-wallet" : "Ví & ngân hàng"} onClick={() => navigate("/wallet")} />
+              <ShortcutTile tone="sky" icon={History} title={en ? "Task history" : "Lịch Sử"} sub={en ? "Status & token" : "Trạng thái & token"} onClick={() => navigate("/tasks/history")} />
+              <ShortcutTile tone="emerald" icon={ShoppingBag} title={en ? "Store" : "Cửa Hàng"} sub={en ? "Redeem" : "Đổi quà"} onClick={() => navigate("/store")} />
+              <ShortcutTile tone="rose" icon={Users} title={en ? "Invite" : "Mời Bạn"} sub={en ? "Earn bonus" : "Nhận thưởng"} onClick={() => navigate("/invite")} />
+              <ShortcutTile tone="accent" icon={Headphones} title={en ? "Support" : "Hỗ Trợ"} sub={en ? "Need help?" : "Khi cần giúp"} onClick={() => navigate("/contact")} />
+            </Shelf>
+
+            {/* ===== THỐNG KÊ: vuốt ngang qua từng thẻ ===== */}
+            <Shelf title={en ? "Your stats" : "Thống kê của bạn"}>
+              <ShelfItem>
+                <StatCard
+                  icon={CheckCircle2}
+                  title={en ? "Completed" : "Lượt Hoàn Thành"}
+                  badge={`${en ? "This month" : "Tháng này"}: ${num(s.count_month)}`}
+                  items={[
+                    { label: en ? "Today" : "Hôm nay", value: num(s.count_today), unit: unitTask },
+                    { label: en ? "This week" : "Tuần này", value: num(s.count_week), unit: unitTask },
+                    { label: en ? "This month" : "Tháng này", value: num(s.count_month), unit: unitTask },
+                  ]}
+                />
+              </ShelfItem>
+              <ShelfItem>
+                <StatCard
+                  icon={Coins}
+                  title={en ? "Coins earned" : "Coin Tích Lũy"}
+                  badge={`${en ? "Total" : "Tổng"}: ${num(s.coins_total)} ${coin}`}
+                  items={[
+                    { label: en ? "Today" : "Hôm nay", value: plus(s.coins_today), unit: coin, sub: vnd(s.coins_today) },
+                    { label: en ? "This week" : "Tuần này", value: plus(s.coins_week), unit: coin, sub: vnd(s.coins_week) },
+                    { label: en ? "This month" : "Tháng này", value: plus(s.coins_month), unit: coin, sub: vnd(s.coins_month) },
+                  ]}
+                />
+              </ShelfItem>
+              <ShelfItem>
+                <LineCard
+                  id="gw7"
+                  icon={TrendingUp}
+                  title={en ? "Last 7 days" : "Hoàn Thành 7 Ngày Qua"}
+                  badge={en ? "Daily" : "Theo ngày"}
+                  data={s.week7 || []}
+                  tipLabel={en ? "Completed" : "Hoàn thành"}
+                  unit={unitTask}
+                />
+              </ShelfItem>
+              <ShelfItem>
+                <LineCard
+                  id="gm"
+                  icon={BarChart3}
+                  title={`${en ? "Month" : "Diễn Biến Tháng"} ${s.month_label || ""}`}
+                  badge={en ? "Monthly" : "Theo tháng"}
+                  data={s.month_days || []}
+                  labelEvery={4}
+                  tipLabel={en ? "Completed" : "Hoàn thành"}
+                  unit={unitTask}
+                />
+              </ShelfItem>
+              <ShelfItem>
+                <TopCard
+                  icon={Star}
+                  title={en ? "Top tasks this week" : "Top Nhiệm Vụ Tuần Này"}
+                  items={s.top_week || []}
+                  unit={en ? "done" : "lượt làm"}
+                  emptyText={emptyTop}
+                  moreLabel={moreLabel}
+                  onMore={() => navigate("/tasks")}
+                />
+              </ShelfItem>
+              <ShelfItem>
+                <TopCard
+                  icon={TrendingUp}
+                  title={en ? "Top tasks this month" : "Top Nhiệm Vụ Tháng Này"}
+                  items={s.top_month || []}
+                  unit={en ? "done" : "lượt làm"}
+                  emptyText={emptyTop}
+                  moreLabel={moreLabel}
+                  onMore={() => navigate("/tasks")}
+                />
+              </ShelfItem>
+            </Shelf>
+
+            <div className="space-y-2.5">
+              <EnablePushCard userId={user?.id} />
+              <AnnouncementsCard />
+
+              {/* Vinh danh tuần này (Top 2) */}
+              <LeaderboardCard />
             </div>
-
-            {/* ===== LƯỢT HOÀN THÀNH ===== */}
-            <StatCard
-              icon={CheckCircle2}
-              title={en ? "Completed" : "Lượt Hoàn Thành"}
-              badge={`${en ? "This month" : "Tháng này"}: ${num(s.count_month)}`}
-              items={[
-                { label: en ? "Today" : "Hôm nay", value: num(s.count_today), unit: unitTask },
-                { label: en ? "This week" : "Tuần này", value: num(s.count_week), unit: unitTask },
-                { label: en ? "This month" : "Tháng này", value: num(s.count_month), unit: unitTask },
-              ]}
-            />
-
-            {/* ===== COIN TÍCH LŨY ===== */}
-            <StatCard
-              icon={Coins}
-              title={en ? "Coins earned" : "Coin Tích Lũy"}
-              badge={`${en ? "Total" : "Tổng"}: ${num(s.coins_total)} ${coin}`}
-              items={[
-                { label: en ? "Today" : "Hôm nay", value: plus(s.coins_today), unit: coin, sub: vnd(s.coins_today) },
-                { label: en ? "This week" : "Tuần này", value: plus(s.coins_week), unit: coin, sub: vnd(s.coins_week) },
-                { label: en ? "This month" : "Tháng này", value: plus(s.coins_month), unit: coin, sub: vnd(s.coins_month) },
-              ]}
-            />
-
-            {/* ===== BIỂU ĐỒ: 1 thẻ, chuyển tab 7 ngày / tháng ===== */}
-            <Seg
-              value={chartTab}
-              onChange={setChartTab}
-              options={[
-                { v: "w7", l: en ? "Last 7 days" : "7 ngày qua" },
-                { v: "m", l: en ? "This month" : "Diễn biến tháng" },
-              ]}
-            />
-            {chartTab === "w7" ? (
-              <LineCard
-                id="gw7"
-                icon={TrendingUp}
-                title={en ? "Last 7 days" : "Hoàn Thành 7 Ngày Qua"}
-                badge={en ? "Daily" : "Theo ngày"}
-                data={s.week7 || []}
-                tipLabel={en ? "Completed" : "Hoàn thành"}
-                unit={unitTask}
-              />
-            ) : (
-              <LineCard
-                id="gm"
-                icon={BarChart3}
-                title={`${en ? "Month" : "Diễn Biến Tháng"} ${s.month_label || ""}`}
-                badge={en ? "Monthly" : "Theo tháng"}
-                data={s.month_days || []}
-                labelEvery={4}
-                tipLabel={en ? "Completed" : "Hoàn thành"}
-                unit={unitTask}
-              />
-            )}
-
-            {/* ===== TOP NHIỆM VỤ: 1 thẻ, chuyển tab tuần / tháng ===== */}
-            <Seg
-              value={topTab}
-              onChange={setTopTab}
-              options={[
-                { v: "week", l: en ? "Top this week" : "Top tuần này" },
-                { v: "month", l: en ? "Top this month" : "Top tháng này" },
-              ]}
-            />
-            {topTab === "week" ? (
-              <TopCard
-                icon={Star}
-                title={en ? "Top tasks this week" : "Top Nhiệm Vụ Tuần Này"}
-                items={s.top_week || []}
-                unit={en ? "done" : "lượt làm"}
-                emptyText={stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "..."}
-                moreLabel={en ? "View all" : "Xem tất cả"}
-                onMore={() => navigate("/tasks")}
-              />
-            ) : (
-              <TopCard
-                icon={TrendingUp}
-                title={en ? "Top tasks this month" : "Top Nhiệm Vụ Tháng Này"}
-                items={s.top_month || []}
-                unit={en ? "done" : "lượt làm"}
-                emptyText={stats ? (en ? "No data yet" : "Chưa có dữ liệu") : "..."}
-                moreLabel={en ? "View all" : "Xem tất cả"}
-                onMore={() => navigate("/tasks")}
-              />
-            )}
-
-            <EnablePushCard userId={user?.id} />
-            <AnnouncementsCard />
-
-            {/* Vinh danh tuần này (Top 2) */}
-            <LeaderboardCard />
           </>
         )}
       </main>
 
-      <BottomNav />
+      <BottomNav variant="krea" />
 
       <HomeBgSheet
         open={bgOpen}

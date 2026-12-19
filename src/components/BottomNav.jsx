@@ -11,10 +11,42 @@ const tabs = [
   { path: "/profile", labelKey: "nav.profile", icon: User },
 ];
 
-export default function BottomNav() {
+// variant: "default" (như cũ) | "krea" (thanh viên thuốc nổi, mục đang chọn hiện thêm chữ)
+export default function BottomNav({ variant = "default" }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+
+  if (variant === "krea") {
+    return (
+      <nav
+        className="fixed inset-x-0 bottom-3 z-30 px-3"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        <div className="mx-auto flex max-w-md items-center gap-1 rounded-full border border-slate-200 bg-white/90 p-1.5 shadow-[0_2px_12px_rgba(15,23,42,0.10)] backdrop-blur-xl dark:border-white/15 dark:bg-[#121212]/85 dark:shadow-none md:max-w-lg">
+          {tabs.map(({ path, labelKey, icon: Icon }) => {
+            const active = pathname === path || pathname.startsWith(path + "/");
+            return (
+              <button
+                key={path}
+                type="button"
+                aria-label={t(labelKey)}
+                onClick={() => navigate(path)}
+                className={`flex h-[52px] min-w-0 items-center justify-center gap-1.5 rounded-full transition active:scale-95 ${
+                  active
+                    ? "flex-[1.7] bg-slate-100 text-slate-900 dark:bg-[#2a2a2a] dark:text-white"
+                    : "flex-1 text-slate-400 dark:text-[#9b9b9b]"
+                }`}
+              >
+                <Icon size={22} strokeWidth={active ? 2.2 : 1.8} className="shrink-0" />
+                {active && <span className="truncate text-[12.5px] font-semibold">{t(labelKey)}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    );
+  }
 
   return (
     <nav
@@ -48,4 +80,4 @@ export default function BottomNav() {
       </div>
     </nav>
   );
-                }
+}
