@@ -3,17 +3,35 @@ import { Target, Check, Pencil } from "lucide-react";
 
 // Mục tiêu xu của người dùng (lưu theo tài khoản trên trình duyệt, giống nhiệm vụ ghim)
 // goal = { target, days, start, offset, daily: { "YYYY-MM-DD": xu kiếm được trong ngày } }
-// Màu: dùng class sáng của web (darkMode.css tự đổi khi bật chế độ đen) + màu [#hex] cho nút chính.
-const PRESETS = [5000, 10000, 25000, 50000, 100000];
+// Giao diện làm theo phần "Compute top-ups" của Krea: số lớn ở giữa, thanh trượt dày tô gradient, các dòng thông tin căn giữa.
+// Màu: class sáng của web (darkMode.css tự đổi khi bật chế độ đen) + màu [#hex] cho phần cần giữ nguyên.
+const STOPS = [1000, 5000, 10000, 25000, 50000, 100000]; // các mốc in dưới thanh trượt
 const DAY_OPTIONS = [7, 15, 30];
 const keyOf = (id) => `coin_goal:${id}`;
 const dayStr = (d = new Date()) => d.toLocaleDateString("en-CA");
-const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
+const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+const short = (n) => (n >= 1000 ? `${n / 1000}K` : String(n));
 
-const BTN_MAIN =
-  "bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]";
-const CHIP_ON =
-  "border-[#0f172a] bg-[#0f172a] text-white dark:border-white dark:bg-white dark:text-[#0f172a]";
+const BTN_MAIN = "bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]";
+
+// Vị trí trên thanh (0..100) <-> số xu. Các mốc cách đều nhau nên kéo mượt cả mức nhỏ lẫn lớn.
+const posToVal = (p) => {
+  const n = STOPS.length - 1;
+  const x = (Math.min(100, Math.max(0, p)) / 100) * n;
+  const seg = Math.min(n - 1, Math.floor(x));
+  const v = STOPS[seg] + (STOPS[seg + 1] - STOPS[seg]) * (x - seg);
+  const step = v < 10000 ? 500 : 1000;
+  return Math.max(STOPS[0], Math.round(v / step) * step);
+};
+const valToPos = (v) => {
+  const n = STOPS.length - 1;
+  for (let i = 0; i < n; i++) {
+    if (v <= STOPS[i + 1]) {
+      return ((i + (v - STOPS[i]) / (STOPS[i + 1] - STOPS[i])) / n) * 100;
+    }
+  }
+  return 100;
+};
 
 function load(id) {
   try {
@@ -32,24 +50,80 @@ function save(id, g) {
   }
 }
 
-function GradientPill({ children, onClick }) {
+// ---------- Thanh dày tô gradient (giống Krea) ----------
+// pos: 0..100. onChange có thì kéo được (input range trong suốt nằm phủ lên trên).
+function Track({ pos, onChange, labels, activeIdx }) {
+  const fill = Math.max(pos, 0.0001);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-full bg-gradient-to-r from-orange-500 via-neutral-400 to-blue-500 p-[2px]"
-    >
-      <span className="block rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-900">
-        {children}
-      </span>
-    </button>
+    <div>
+      <div className="relative h-14 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+        {/* vạch chia */}
+        <div className="absolute inset-0 flex items-center justify-between px-6">
+          {Array.from({ length: 21 }).map((_, i) => (
+            <span key={i} className="h-3 w-px bg-slate-300" />
+          ))}
+        </div>
+        {/* phần đã tô */}
+        <div
+          className="absolute inset-y-0 left-0 min-w-[46px] rounded-2xl transition-[width] duration-150"
+          style={{
+            width: `${pos}%`,
+            backgroundImage:
+              "linear-gradient(90deg,#1e40af 0%,#3b82f6 45%,#f97316 100%)",
+            backgroundSize: `${10000 / fill}% 100%`,
+            backgroundRepeat: "no-repeat",
+            boxShadow: "0 0 24px rgba(59,130,246,.35)",
+          }}
+        >
+          <span className="absolute right-3.5 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#fff]" />
+        </div>
+        {onChange && (
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={0.1}
+            value={pos}
+            onChange={(e) => onChange(Number(e.target.value))}
+            aria-label="Chọn số xu mục tiêu"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        )}
+      </div>
+      {labels && (
+        <div className="mt-2 flex justify-between px-1 text-xs">
+          {labels.map((l, i) => (
+            <button
+              key={l.key}
+              type="button"
+              onClick={l.onClick}
+              className={`min-w-[32px] ${
+                i === activeIdx ? "font-bold text-slate-900" : "text-slate-400"
+              }`}
+            >
+              {l.text}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Một dòng thông tin căn giữa, có đường kẻ phía trên
+function InfoRow({ label, children }) {
+  return (
+    <div className="border-t border-slate-100 py-4 text-center">
+      <div className="text-xs text-slate-500">{label}</div>
+      <div className="mt-1">{children}</div>
+    </div>
   );
 }
 
 export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonusPct = 0 }) {
   const [goal, setGoal] = useState(null);
   const [editing, setEditing] = useState(false);
-  const [target, setTarget] = useState(25000);
+  const [target, setTarget] = useState(10000);
   const [days, setDays] = useState(30);
 
   useEffect(() => {
@@ -106,96 +180,95 @@ export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonus
 
   const card = "rounded-[28px] border border-slate-100 bg-white p-6 shadow-sm";
 
-  // ----- Màn đặt mục tiêu (thanh trượt giống Krea) -----
+  // ----- Màn đặt mục tiêu -----
   if (editing) {
+    const pos = valToPos(target);
     const perDay = Math.ceil(target / days);
     const plays = avgReward ? Math.ceil(perDay / avgReward) : 0;
     const ratio = capacity ? perDay / capacity : 0;
     const level = !capacity
       ? null
       : ratio <= 0.5
-      ? ["Dễ đạt", "text-emerald-600"]
+      ? ["Dễ đạt", "bg-emerald-100 text-emerald-700"]
       : ratio <= 0.9
-      ? ["Cần chăm chỉ", "text-amber-600"]
-      : ["Rất khó đạt", "text-rose-600"];
+      ? ["Cần chăm chỉ", "bg-amber-100 text-amber-700"]
+      : ["Rất khó đạt", "bg-rose-100 text-rose-700"];
+    const nearest = STOPS.reduce(
+      (best, s, i) => (Math.abs(s - target) < Math.abs(STOPS[best] - target) ? i : best),
+      0
+    );
+
     return (
       <div className={card}>
-        <div className="text-sm tracking-wide text-slate-500">MỤC TIÊU XU</div>
-        <div className="mt-1 text-2xl font-semibold text-slate-900">Bạn muốn kiếm bao nhiêu xu?</div>
-
-        <div className="mt-6 text-center text-5xl font-bold tracking-tight text-slate-900">
-          +{fmt(target)}
-        </div>
-        <div className="text-center text-slate-500">xu trong {days} ngày</div>
-
-        <input
-          type="range"
-          min={1000}
-          max={100000}
-          step={1000}
-          value={target}
-          onChange={(e) => setTarget(Number(e.target.value))}
-          className="mt-6 w-full accent-[#0f172a] dark:accent-white"
-        />
-        <div className="mt-3 flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setTarget(p)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
-                target === p ? CHIP_ON : "border-slate-200 text-slate-600"
-              }`}
-            >
-              {fmt(p)}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-5 flex rounded-full border border-slate-200 bg-slate-50 p-1.5">
-          {DAY_OPTIONS.map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => setDays(d)}
-              className={`flex-1 rounded-full py-2.5 text-sm font-semibold transition ${
-                days === d ? BTN_MAIN : "text-slate-600"
-              }`}
-            >
-              {d} ngày
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm">
-          <div className="flex justify-between text-slate-500">
-            <span>Mỗi ngày cần kiếm</span>
-            <span className="font-semibold text-slate-900">{fmt(perDay)} xu</span>
+        <div className="text-center">
+          <div className="text-xs text-slate-500">Mục tiêu xu</div>
+          <div className="mt-1 text-[52px] font-bold leading-none tracking-tight text-slate-900">
+            <span className="font-medium text-slate-400">+</span>
+            {fmt(target)}
           </div>
+          <div className="mt-2 text-sm text-slate-500">xu trong {days} ngày</div>
+        </div>
+
+        <div className="mt-6">
+          <Track
+            pos={pos}
+            onChange={(p) => setTarget(posToVal(p))}
+            activeIdx={nearest}
+            labels={STOPS.map((s) => ({
+              key: s,
+              text: short(s),
+              onClick: () => setTarget(s),
+            }))}
+          />
+        </div>
+
+        <div className="mt-4">
+          <InfoRow label="Mỗi ngày cần kiếm">
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-2xl font-semibold text-slate-900">{fmt(perDay)} xu</span>
+              {level && (
+                <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${level[1]}`}>
+                  {level[0]}
+                </span>
+              )}
+            </div>
+          </InfoRow>
+
           {avgReward > 0 && (
-            <div className="flex justify-between text-slate-500">
-              <span>Khoảng số lượt làm mỗi ngày</span>
-              <span className="font-semibold text-slate-900">~{plays} lượt</span>
-            </div>
+            <InfoRow label="Khoảng số lượt làm mỗi ngày">
+              <div className="text-sm text-slate-700">
+                <b className="text-slate-900">~{plays}</b> lượt nhiệm vụ
+              </div>
+              {capacity > 0 && (
+                <div className="mt-0.5 text-sm text-slate-700">
+                  Tối đa <b className="text-slate-900">{fmt(capacity)}</b> xu / ngày
+                </div>
+              )}
+            </InfoRow>
           )}
-          {capacity > 0 && (
-            <div className="flex justify-between text-slate-500">
-              <span>Tối đa mỗi ngày</span>
-              <span className="font-semibold text-slate-900">{fmt(capacity)} xu</span>
+
+          <InfoRow label="Thời gian thực hiện">
+            <div className="mx-auto mt-2 flex max-w-xs rounded-full border border-slate-200 bg-slate-50 p-1.5">
+              {DAY_OPTIONS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setDays(d)}
+                  className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+                    days === d ? BTN_MAIN : "text-slate-600"
+                  }`}
+                >
+                  {d} ngày
+                </button>
+              ))}
             </div>
-          )}
-          {level && (
-            <div className="flex justify-between text-slate-500">
-              <span>Mức độ</span>
-              <span className={`font-semibold ${level[1]}`}>{level[0]}</span>
-            </div>
-          )}
+          </InfoRow>
         </div>
 
         <button
           type="button"
           onClick={startGoal}
-          className={`mt-5 w-full rounded-full py-3.5 text-base font-semibold ${BTN_MAIN}`}
+          className={`mt-2 w-full rounded-full py-3.5 text-base font-semibold ${BTN_MAIN}`}
         >
           Đặt mục tiêu →
         </button>
@@ -225,7 +298,15 @@ export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonus
             </div>
           </div>
         </div>
-        <GradientPill onClick={() => setEditing(true)}>Đặt</GradientPill>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="rounded-full bg-gradient-to-r from-orange-500 via-neutral-400 to-blue-500 p-[2px]"
+        >
+          <span className="block rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-900">
+            Đặt
+          </span>
+        </button>
       </div>
     );
   }
@@ -243,63 +324,60 @@ export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonus
 
   return (
     <div className={card}>
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="text-sm tracking-wide text-slate-500">MỤC TIÊU XU</div>
-          <div className="mt-1 text-4xl font-bold text-slate-900">
-            {fmt(earned)}
-            <span className="text-lg font-medium text-slate-400"> / {fmt(goal.target)} xu</span>
-          </div>
-        </div>
+      <div className="relative text-center">
         <button
           type="button"
           onClick={() => setEditing(true)}
           aria-label="Sửa mục tiêu"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-500"
+          className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500"
         >
-          <Pencil size={15} />
+          <Pencil size={14} />
         </button>
+        <div className="text-xs text-slate-500">Mục tiêu xu</div>
+        <div className="mt-1 text-[48px] font-bold leading-none tracking-tight text-slate-900">
+          <span className="font-medium text-slate-400">+</span>
+          {fmt(earned)}
+        </div>
+        <div className="mt-2 text-sm text-slate-500">trên {fmt(goal.target)} xu</div>
       </div>
 
-      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-orange-500 to-blue-500 transition-all"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <div className="mt-2 flex justify-between text-sm text-slate-500">
-        <span>{pct}%</span>
-        <span>{reached ? "Đã đạt" : expired ? "Hết hạn" : `Còn ${daysLeft} ngày`}</span>
+      <div className="mt-5">
+        <Track pos={pct} />
+        <div className="mt-2 flex justify-between px-1 text-xs text-slate-400">
+          <span>{pct}%</span>
+          <span>{reached ? "Đã đạt" : expired ? "Hết hạn" : `Còn ${daysLeft} ngày`}</span>
+        </div>
       </div>
 
       {reached ? (
-        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-700">
+        <div className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-700">
           <Check size={18} /> Chúc mừng, bạn đã đạt mục tiêu!
         </div>
       ) : expired ? (
-        <div className="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        <div className="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-center text-sm text-slate-600">
           Mục tiêu đã hết hạn, còn thiếu {fmt(remaining)} xu. Đặt mục tiêu mới nhé.
         </div>
       ) : (
-        <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
-          <div className="flex justify-between text-slate-500">
-            <span>Hôm nay nên kiếm</span>
-            <span className="font-semibold text-slate-900">
+        <div className="mt-3">
+          <InfoRow label="Hôm nay nên kiếm">
+            <span className="text-2xl font-semibold text-slate-900">
               {fmt(todayDone)} / {fmt(needToday)} xu
             </span>
-          </div>
+          </InfoRow>
           {avgReward > 0 && (
-            <div className="flex justify-between text-slate-500">
-              <span>Khoảng số lượt cần làm</span>
-              <span className="font-semibold text-slate-900">
-                ~{Math.max(0, Math.ceil((needToday - todayDone) / avgReward))} lượt nữa
+            <InfoRow label="Còn khoảng">
+              <span className="text-sm text-slate-700">
+                <b className="text-slate-900">
+                  ~{Math.max(0, Math.ceil((needToday - todayDone) / avgReward))}
+                </b>{" "}
+                lượt nữa hôm nay
               </span>
-            </div>
+            </InfoRow>
           )}
         </div>
       )}
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-3 flex gap-2">
         {(reached || expired) && (
           <button
             type="button"
@@ -312,9 +390,11 @@ export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonus
         <button
           type="button"
           onClick={removeGoal}
-          className="rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-500"
+          className={`rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-500 ${
+            reached || expired ? "" : "flex-1"
+          }`}
         >
-          Xóa
+          Xóa mục tiêu
         </button>
       </div>
     </div>
