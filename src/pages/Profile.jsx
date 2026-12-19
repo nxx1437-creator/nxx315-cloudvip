@@ -238,6 +238,8 @@ export default function ProfilePage() {
           setAccentColor={setAccentColor}
           onEditProfile={() => setShowEditProfile(true)}
           onChangePassword={() => setShowChangePassword(true)}
+          onAvatar={() => setShowAvatar(true)}
+          onLogout={() => setShowLogout(true)}
         />
         {dialogs}
       </>
