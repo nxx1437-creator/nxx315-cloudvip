@@ -17,8 +17,8 @@ const tabs = [
 // pointer-events-none để bấm xuyên qua được vào nội dung.
 const FADE_MASK = "linear-gradient(to top, #000 0%, #000 40%, transparent 100%)";
 
-/* Thanh điều hướng dưới: viên thuốc kính nổi, chỉ có biểu tượng (không chữ), dày và thoáng như Krea.
- * - Viên thuốc: nền kính mờ, viền mảnh, vệt sáng mép trên (inset), bóng đổ mềm.
+/* Thanh điều hướng dưới: viên thuốc kính MỎNG nổi, chỉ có biểu tượng (không chữ), kiểu Krea.
+ * - Viên thuốc: cao ~56px (lề 4px + nút 48px), nền kính mờ, viền mảnh, vệt sáng mép trên, bóng đổ mềm.
  * - Mục đang chọn: viên rộng hơn, có độ sáng riêng; icon tô đặc nhẹ + nét đậm hơn.
  * - Mục còn lại: icon nét mảnh, màu xám dịu.
  * Dùng chung cho mọi trang.
@@ -34,7 +34,7 @@ export default function BottomNav() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#f6f8fa]/85 via-[#f6f8fa]/45 to-transparent backdrop-blur-md dark:from-[#0b1120]/85 dark:via-[#0b1120]/45"
         style={{
-          height: "calc(7.5rem + env(safe-area-inset-bottom))",
+          height: "calc(6.5rem + env(safe-area-inset-bottom))",
           WebkitMaskImage: FADE_MASK,
           maskImage: FADE_MASK,
         }}
@@ -44,7 +44,7 @@ export default function BottomNav() {
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div
-          className="mx-auto flex max-w-md items-center gap-1 rounded-full border border-slate-200/90 bg-white/80 p-2 shadow-[0_10px_32px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl dark:border-white/[0.14] dark:bg-[#141414]/80 dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.015))] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] md:max-w-lg"
+          className="mx-auto flex max-w-md items-center gap-0.5 rounded-full border border-slate-200/90 bg-white/80 p-1 shadow-[0_8px_26px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl dark:border-white/[0.14] dark:bg-[#141414]/80 dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.015))] dark:shadow-[0_8px_26px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] md:max-w-lg"
         >
           {tabs.map(({ path, labelKey, icon: Icon, fill }) => {
             const active = pathname === path || pathname.startsWith(path + "/");
@@ -55,14 +55,14 @@ export default function BottomNav() {
                 aria-label={t(labelKey)}
                 aria-current={active ? "page" : undefined}
                 onClick={() => navigate(path)}
-                className={`flex h-14 min-w-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
+                className={`flex h-12 min-w-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
                   active
-                    ? "flex-[1.7] bg-[#eceff5] text-[#1e2340] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] dark:bg-[#262628] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.15),rgba(255,255,255,0.05))] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+                    ? "flex-[1.6] bg-[#eceff5] text-[#1e2340] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] dark:bg-[#262628] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.15),rgba(255,255,255,0.05))] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
                     : "flex-1 text-slate-400 dark:text-[#8e8e93]"
                 }`}
               >
                 <Icon
-                  size={25}
+                  size={23}
                   strokeWidth={active ? 2.2 : 1.7}
                   fill={active && fill ? "currentColor" : "none"}
                   fillOpacity={active && fill ? 0.2 : undefined}
