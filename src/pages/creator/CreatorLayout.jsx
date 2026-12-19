@@ -75,12 +75,23 @@ export default function CreatorLayout() {
 
   const linked = (ov?.channels || []).length > 0;
   const onSettings = pathname.startsWith("/creator/settings");
+  const onRanking = pathname.startsWith("/creator/ranking");
 
   return (
-    <div className="min-h-screen bg-[#070B14] pb-28 font-['Be_Vietnam_Pro',sans-serif] text-slate-100">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,0.12),transparent_55%)]" />
+    <div
+      className={`min-h-screen ${
+        onRanking ? "bg-black" : "bg-[#070B14]"
+      } pb-28 font-['Be_Vietnam_Pro',sans-serif] text-slate-100`}
+    >
+      {!onRanking && (
+        <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,0.12),transparent_55%)]" />
+      )}
 
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070B14]/90 backdrop-blur">
+      <header
+        className={`sticky top-0 z-30 border-b backdrop-blur ${
+          onRanking ? "border-[#1c1c1e] bg-black/90" : "border-white/10 bg-[#070B14]/90"
+        }`}
+      >
         <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3 md:max-w-3xl">
           <button
             onClick={() => navigate("/dashboard")}
@@ -89,7 +100,7 @@ export default function CreatorLayout() {
             <ArrowLeft size={14} /> Trang chủ
           </button>
           <span className="text-base font-bold text-white">
-            Nxx315 <span className="text-cyan-400">Creator</span>
+            Nxx315 <span className={onRanking ? "text-[#d1fe17]" : "text-cyan-400"}>Creator</span>
           </span>
         </div>
       </header>
@@ -122,7 +133,11 @@ export default function CreatorLayout() {
         )}
       </main>
 
-      <nav className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-3xl border border-white/10 bg-[#0B1322]/95 px-2 py-2 shadow-2xl backdrop-blur md:max-w-xl">
+      <nav
+        className={`fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-3xl border px-2 py-2 shadow-2xl backdrop-blur md:max-w-xl ${
+          onRanking ? "border-[#1c1c1e] bg-[#0a0a0a]/95" : "border-white/10 bg-[#0B1322]/95"
+        }`}
+      >
         <div className="grid grid-cols-5">
           {TABS.map(({ to, end, label, Icon }) => (
             <NavLink
@@ -131,7 +146,11 @@ export default function CreatorLayout() {
               end={end}
               className={({ isActive }) =>
                 `flex flex-col items-center gap-1 rounded-2xl py-2 text-[10px] font-semibold uppercase tracking-wide ${
-                  isActive ? "bg-cyan-400/10 text-cyan-300" : "text-slate-500"
+                  isActive
+                    ? onRanking
+                      ? "bg-[#d1fe17]/10 text-[#d1fe17]"
+                      : "bg-cyan-400/10 text-cyan-300"
+                    : "text-slate-500"
                 }`
               }
             >
@@ -143,4 +162,4 @@ export default function CreatorLayout() {
       </nav>
     </div>
   );
-            }
+}
