@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Globe, Menu } from "lucide-react";
+import { Bell, Globe, Menu, Coins } from "lucide-react";
 
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
@@ -17,7 +17,6 @@ import { useI18n } from "../i18n/index.js";
 // Điện thoại: ẩn sẵn, bấm nút 3 gạch để mở dạng nguồn trượt.
 const SIDEBAR_CLOSED_KEY = "sidebar_closed";
 const SIDEBAR_WIDTH = 288; // px, trùng w-72 của Sidebar khi gắn cố định
-const LOGO_URL = "https://i.postimg.cc/HLL0BmN7/1ef9365fbb1cd959265e9bf9ba8c45fb.png";
 
 function useIsDesktop() {
   const get = () =>
@@ -43,7 +42,7 @@ function useIsDesktop() {
 }
 
 // variant: "default" (thanh xanh mint như cũ) | "gh" (kiểu GitHub, dùng cho trang hồ sơ)
-//          | "krea" (kiểu app: nút tròn, logo ở giữa; dùng cho trang chủ)
+//          | "krea" (kiểu app: nút tròn, viên thuốc số xu ở giữa; dùng cho trang chủ)
 export default function TopHeader({ variant = "default" }) {
   const gh = variant === "gh";
   const kr = variant === "krea";
@@ -218,19 +217,18 @@ export default function TopHeader({ variant = "default" }) {
           <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3 md:max-w-5xl">
             {menuBtn}
 
-            {/* Logo ở giữa, bấm để về trang chủ */}
+            {/* Viên thuốc số xu hiện tại ở giữa, viền chuyển màu; bấm để mở ví */}
             <button
-              onClick={() => navigate("/dashboard")}
-              aria-label="Nxx315 Studio"
-              className="flex h-11 w-11 shrink-0 items-center justify-center transition active:scale-95"
+              onClick={() => navigate("/wallet")}
+              aria-label={lang === "en" ? "Coin balance" : "Số dư xu"}
+              className="min-w-0 shrink rounded-full bg-gradient-to-r from-amber-500 to-blue-500 p-[2px] transition active:scale-95"
             >
-              <img
-                src={LOGO_URL}
-                alt="Nxx315 Studio"
-                width={44}
-                height={44}
-                className="h-11 w-11 object-contain"
-              />
+              <span className="flex h-11 items-center gap-2 rounded-full bg-[#f8fafc] px-4 dark:bg-[#141414]">
+                <Coins size={20} className="shrink-0 text-amber-500" />
+                <span className="truncate text-[19px] font-semibold tabular-nums leading-none text-slate-900 dark:text-white">
+                  {Number(profile?.coins || 0).toLocaleString(lang === "en" ? "en-US" : "vi-VN")}
+                </span>
+              </span>
             </button>
 
             <div className="flex shrink-0 items-center gap-1.5">
