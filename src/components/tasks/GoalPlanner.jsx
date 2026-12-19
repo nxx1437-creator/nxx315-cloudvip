@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Target, Check, Pencil, ChevronDown, X } from "lucide-react";
 
 // Mục tiêu xu của người dùng (lưu theo tài khoản trên trình duyệt, giống nhiệm vụ ghim)
 // goal = { target, days, start, offset, daily: { "YYYY-MM-DD": xu kiếm được trong ngày } }
 // Gọn để không chiếm chỗ: ngoài trang chỉ là 1 dòng (chưa đặt) hoặc 1 thẻ nhỏ có thanh tiến độ (đang theo dõi).
 // Màn đặt/sửa mục tiêu (số lớn, thanh trượt dày tô gradient như Krea) mở dạng bảng trượt từ dưới lên.
+// Bảng được vẽ thẳng vào <body> (createPortal) để phủ kín cả màn hình, không bị khung trang bao bên ngoài làm lệch/hở mép trên.
 // Màu: class sáng của web (darkMode.css tự đổi khi bật chế độ đen) + màu [#hex] cho phần cần giữ nguyên.
 const STOPS = [1000, 5000, 10000, 25000, 50000, 100000]; // các mốc in dưới thanh trượt
 const DAY_OPTIONS = [7, 15, 30];
@@ -153,6 +155,16 @@ export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonus
     }
   }, [userId]);
 
+  // Đang mở bảng đặt mục tiêu thì khóa cuộn trang phía sau
+  useEffect(() => {
+    if (!editing) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [editing]);
+
   // Mỗi ngày tối đa kiếm được bao nhiêu xu và 1 lượt trung bình được bao nhiêu xu
   const { capacity, avgReward } = useMemo(() => {
     let cap = 0;
@@ -224,7 +236,8 @@ export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonus
 
     return (
       <div
-        className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-center"
+        className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-900/50 font-[Be_Vietnam_Pro] backdrop-blur-sm sm:items-center"
+        style={{ top: 0, left: 0, right: 0, bottom: 0 }}
         onClick={() => setEditing(false)}
       >
         <div
@@ -323,6 +336,10 @@ export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonus
     );
   })();
 
+  // Vẽ bảng thẳng vào <body> để phủ kín màn hình
+  const sheetPortal =
+    sheet && typeof document !== "undefined" ? createPortal(sheet, document.body) : null;
+
   // ----- Chưa có mục tiêu: 1 dòng mỏng -----
   if (!goal) {
     return (
@@ -351,7 +368,7 @@ export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonus
             </span>
           </button>
         </div>
-        {sheet}
+        {sheetPortal}
       </>
     );
   }
@@ -463,7 +480,7 @@ export default function GoalPlanner({ userId, earnedToday = 0, tasks = [], bonus
           </div>
         )}
       </div>
-      {sheet}
+      {sheetPortal}
     </>
   );
 }
