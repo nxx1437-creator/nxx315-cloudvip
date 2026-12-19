@@ -223,9 +223,9 @@ export default function TopHeader({ variant = "default" }) {
               aria-label={lang === "en" ? "Coin balance" : "Số dư xu"}
               className="min-w-0 shrink rounded-full bg-gradient-to-r from-amber-500 to-blue-500 p-[1.5px] transition active:scale-95"
             >
-              <span className="flex h-9 items-center gap-1.5 rounded-full bg-[#f8fafc] px-3 dark:bg-[#141414]">
-                <Coins size={16} className="shrink-0 text-amber-500" />
-                <span className="truncate text-[15px] font-semibold tabular-nums leading-none text-slate-900 dark:text-white">
+              <span className="flex h-10 items-center gap-2 rounded-full bg-[#f8fafc] px-3.5 dark:bg-[#141414]">
+                <Coins size={18} className="shrink-0 text-amber-500" />
+                <span className="truncate text-[17px] font-semibold tabular-nums leading-none text-slate-900 dark:text-white">
                   {Number(profile?.coins || 0).toLocaleString(lang === "en" ? "en-US" : "vi-VN")}
                 </span>
               </span>
