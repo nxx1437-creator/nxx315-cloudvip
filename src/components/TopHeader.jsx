@@ -41,6 +41,18 @@ function useIsDesktop() {
   return desktop;
 }
 
+// Cuộn xuống khỏi đầu trang chưa? (để thanh đầu trang trong suốt ở đầu trang, có nền khi cuộn)
+function useScrolled(threshold = 6) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled((window.scrollY || 0) > threshold);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [threshold]);
+  return scrolled;
+}
+
 // variant: "default" (thanh xanh mint như cũ) | "gh" (kiểu GitHub, dùng cho trang hồ sơ)
 //          | "krea" (kiểu app: nút tròn, viên thuốc số xu ở giữa; dùng cho trang chủ)
 export default function TopHeader({ variant = "default" }) {
@@ -54,6 +66,7 @@ export default function TopHeader({ variant = "default" }) {
   const { data: lv } = useLevelProgress(session?.user?.id);
 
   const desktop = useIsDesktop();
+  const scrolled = useScrolled();
   const [drawerOpen, setDrawerOpen] = useState(false); // điện thoại
   const [dockOpen, setDockOpen] = useState(() => {
     try {
@@ -208,7 +221,12 @@ export default function TopHeader({ variant = "default" }) {
       <header
         className={
           kr
-            ? "sticky top-0 z-30 bg-white/95 backdrop-blur dark:bg-[#0b0b0b]/95"
+            ? // Ở đầu trang: không có nền (hòa vào nền trang). Cuộn xuống mới hiện nền mờ để chữ phía dưới không đè lên nút.
+              `sticky top-0 z-30 transition-colors duration-200 ${
+                scrolled
+                  ? "bg-white/95 backdrop-blur dark:bg-[#0b0b0b]/95"
+                  : "bg-transparent"
+              }`
             : gh
             ? "sticky top-0 z-30 border-b border-[#d0d7de] bg-[#f6f8fa]/95 backdrop-blur dark:border-[#30363d] dark:bg-[#161b22]/95"
             : "sticky top-0 z-30 bg-[#eefaf7]/90 backdrop-blur"
