@@ -16,10 +16,21 @@
     <script>
       (function () {
         window.__ldErrs = [];
+        // Lỗi "file JS cũ lệch với file JS mới" (thường do vừa deploy, trình duyệt còn giữ cache cũ):
+        //  - The requested module '...' does not provide an export named 'X'
+        //  - Failed to fetch dynamically imported module / error loading dynamically imported module
+        //  - Importing a module script failed
+        var MODULE_ERR_RE = /does not provide an export named|dynamically imported module|Importing a module script failed|Failed to resolve module specifier/i;
         function push(t) {
           try {
-            window.__ldErrs.push(String(t).slice(0, 160));
+            var s = String(t);
+            window.__ldErrs.push(s.slice(0, 160));
             if (window.__ldShowErr) window.__ldShowErr();
+            if (MODULE_ERR_RE.test(s)) {
+              window.__ldAssetFail = true;
+              window.__ldModuleFail = true;
+              if (window.__ldAutoFix) window.__ldAutoFix();
+            }
           } catch (e) {}
         }
         window.addEventListener(
@@ -562,10 +573,11 @@
           }
         }
 
-        // Tự sửa khi file JS/CSS trong /assets không tải được (thường do vừa deploy bản mới):
-        // dọn cache và tải lại NGAY, chỉ 1 lần mỗi phiên để không bị lặp vô hạn
+        // Tự sửa khi file JS/CSS trong /assets không tải được hoặc bị lệch phiên bản (thường do vừa deploy bản mới):
+        // dọn cache và tải lại NGAY, chỉ 1 lần mỗi phiên để không bị lặp vô hạn.
+        // Lỗi lệch module (__ldModuleFail) thì sửa cả khi màn hình chờ đã tắt (đang dùng web mà bấm sang trang bị lệch).
         window.__ldAutoFix = function () {
-          if (hidden) return;
+          if (hidden && !window.__ldModuleFail) return;
           try {
             if (sessionStorage.getItem("ld_fix_reload")) return;
             sessionStorage.setItem("ld_fix_reload", "1");
