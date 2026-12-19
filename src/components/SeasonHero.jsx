@@ -55,6 +55,12 @@ const css = `
   box-shadow:0 4px 14px rgba(0,0,0,.35);transform:translateX(-50%);animation:shPop .25s ease-out}
 .sh .bubble:after{content:"";position:absolute;left:50%;margin-left:-7px;bottom:-6px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
 .sh .hills{position:absolute;left:0;bottom:-1px;width:100%;height:15%;z-index:2;pointer-events:none}
+/* Đồi tuyết: giao diện trắng = tuyết trắng; giao diện đen = hòa vào nền đen của trang (không còn mảng trắng chói) */
+.sh .snow-a{stop-color:#ffffff}
+.sh .snow-b{stop-color:#eaf0fb}
+html.dark .sh .snow-a{stop-color:#101a30}
+html.dark .sh .snow-b{stop-color:#080c12}
+html.dark .sh .hills .rim{stroke:#f3c65a;opacity:.9}
 @keyframes shBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5%)}}
 @keyframes shBlink{0%,92%,97%,100%{opacity:0}93%,96%{opacity:1}}
 @keyframes shShadow{0%,100%{transform:scaleX(1);opacity:.45}50%{transform:scaleX(.88);opacity:.3}}
@@ -277,16 +283,17 @@ export default function SeasonHero() {
         </div>
       )}
 
-      {/* Đồi tuyết trắng viền vàng phía trước, nối liền xuống nội dung bên dưới */}
+      {/* Đồi tuyết viền vàng phía trước, nối liền xuống nội dung bên dưới (màu đổi theo giao diện trắng/đen) */}
       <svg className="hills" viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="shSnow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffffff" />
-            <stop offset="1" stopColor="#eaf0fb" />
+            <stop className="snow-a" offset="0" />
+            <stop className="snow-b" offset="1" />
           </linearGradient>
         </defs>
         <path d={WAVE} fill="url(#shSnow)" />
         <path
+          className="rim"
           d="M0 38 C35 16 80 14 120 30 C165 48 205 18 255 22 C305 26 345 46 400 20"
           fill="none"
           stroke="#ffd36b"
