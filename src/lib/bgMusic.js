@@ -323,21 +323,26 @@ function ensurePlayer() {
 }
 
 // Nhạc bị hệ thống/trình duyệt tạm dừng (ví dụ giành âm thanh, chuyển tab) trong khi người dùng vẫn đang bật nhạc
-// → tự phát lại (giới hạn 1 lần/4 giây để không bị lặp). Vẫn thử cả khi trang đang ẩn.
+// → tự phát lại. Khi trang đang hiện (người dùng vừa quay lại) thì phát lại NGAY, không chờ;
+// khi trang đang ẩn thì giới hạn 1 lần/4 giây để không bị lặp.
 function maybeResume() {
   if (!state.enabled) return;
+  const visible = typeof document !== "undefined" && !document.hidden;
   const now = Date.now();
-  if (now - lastResume < 4000) return;
+  if (!visible && now - lastResume < 4000) return;
   lastResume = now;
-  setTimeout(() => {
-    try {
-      if (state.enabled && player && player.getPlayerState && player.getPlayerState() === 2) {
-        player.playVideo();
+  setTimeout(
+    () => {
+      try {
+        if (state.enabled && player && player.getPlayerState && player.getPlayerState() === 2) {
+          player.playVideo();
+        }
+      } catch {
+        /* bỏ qua */
       }
-    } catch {
-      /* bỏ qua */
-    }
-  }, 400);
+    },
+    visible ? 0 : 400
+  );
 }
 
 function onStateChange(e) {
@@ -559,20 +564,29 @@ function replaceList(list, opts = {}) {
   }
 }
 
-// Quay lại trang / mở lại app: nếu đang bật nhạc mà trình phát đang dừng thì phát tiếp (giữ nguyên vị trí) và to dần.
-function wake() {
-  savePos();
-  if (!state.enabled || document.hidden) return;
-  startKeep();
-  if (!needFadeIn) fadeTo(1, FADE_IN_MS);
+// Nếu đang bật nhạc mà trình phát không ở trạng thái đang phát/đang tải thì ép phát lại.
+function kick() {
   try {
-    if (player && player.getPlayerState) {
+    if (state.enabled && player && player.getPlayerState) {
       const s = player.getPlayerState();
       if (s !== 1 && s !== 3) player.playVideo();
     }
   } catch {
     /* bỏ qua */
   }
+}
+
+// Quay lại trang / mở lại app: phát tiếp ngay (giữ nguyên vị trí) và to dần.
+// Trạng thái trình phát có thể báo trễ sau khi tab bị ẩn nên thử lại thêm 2 lần.
+function wake() {
+  savePos();
+  if (!state.enabled || document.hidden) return;
+  startKeep();
+  lastResume = 0;
+  if (!needFadeIn) fadeTo(1, FADE_IN_MS);
+  kick();
+  setTimeout(kick, 500);
+  setTimeout(kick, 1500);
 }
 
 function init() {
