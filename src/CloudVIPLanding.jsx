@@ -1,4 +1,4 @@
-// src/CloudVIPLanding.jsx — phong cách "thiên nhiên + giao diện" (Origin)
+// src/CloudVIPLanding.jsx — trang chủ kiểu "app": thanh trên, banner, thẻ cuộn ngang, thanh điều hướng nổi
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient.js";
@@ -10,9 +10,9 @@ import { FX } from "./lib/landingFxCopy.js";
 import { timeAgo, scrollToId } from "./components/LandingBits.jsx";
 
 const STAR_URL = "https://i.postimg.cc/HLL0BmN7/1ef9365fbb1cd959265e9bf9ba8c45fb.png";
-/* Video bầu trời ở hero: hiện nguyên bản, căn giữa, KHÔNG phủ lớp mờ. Nên dùng file 1080p. */
+/* Video nền ở thẻ đầu trang. */
 const HERO_VIDEO_URL = "/hero.mp4";
-/* Ảnh thiên nhiên cho các khung: dán link ảnh (để "" thì dùng nền gradient có ánh sáng dưới đáy). */
+/* Ảnh cho các thẻ: dán link ảnh (để "" thì dùng nền gradient). */
 const NATURE = {
   flowers: "/flowers.jpg",
   meadow: "/meadow.jpg",
@@ -20,7 +20,6 @@ const NATURE = {
   closing: "https://rwglwovohbyqmbbzdvdj.supabase.co/storage/v1/object/public/game_logos/Hoa-cuc.jpg",
 };
 const FALLBACK = {
-  sky: "linear-gradient(#1673d1,#5ab0f2 70%,#9fd2f7)",
   flowers: "radial-gradient(70% 55% at 30% 75%,#e9a31a,transparent 70%),radial-gradient(60% 60% at 80% 25%,#7a4b00,transparent 70%),#3a2a05",
   meadow: "radial-gradient(80% 60% at 50% 110%,#7cc043,transparent 70%),linear-gradient(#0e2a12,#2f6a1c)",
   dunes: "radial-gradient(90% 55% at 50% 115%,#d47a3a,transparent 70%),linear-gradient(#5b2f12,#a7612e)",
@@ -28,7 +27,15 @@ const FALLBACK = {
 };
 const bgOf = (key) => (NATURE[key] ? `url(${NATURE[key]}) center/cover, ${FALLBACK[key]}` : FALLBACK[key]);
 
-const GAMES = ["Free Fire", "Liên Quân", "Play Together", "Valorant", "FC Mobile", "Roblox"];
+const GAMES = [
+  ["Free Fire", "/store/free-fire"],
+  ["Liên Quân", "/store/lien-quan"],
+  ["Play Together", "/store/play-together"],
+  ["Valorant", "/store/valorant"],
+  ["FC Mobile", "/store/fc-mobile"],
+  ["Roblox", "/store/roblox"],
+];
+const GAME_BG = ["flowers", "meadow", "dunes"];
 
 const EXTRA = {
   vi: {
@@ -37,9 +44,11 @@ const EXTRA = {
     tasks: ["Nhiệm vụ mỗi ngày", "Nhận xu miễn phí hằng ngày hoặc tham gia các sự kiện.", ["Nhiệm vụ hằng ngày", "Nhiệm vụ đối tác", "Sự kiện"], "+ xu"],
     games: ["Nạp game *bằng Coin*", "Dùng Coin nạp thẳng vào các game bạn chơi mỗi ngày."],
     gifts: ["Đổi quà *thật*", "Robux, Quân Huy, Kim Cương và nhiều quà khác. Đơn được kiểm tra trước khi giao.", ["Robux", "Quân Huy", "Kim Cương"]],
-    steps: "Các bước", panelRank: "Xếp hạng", panelGames: "Game", ifaceGames: "Game nạp bằng Coin", ifaceGifts: "Quà có thể đổi",
     transparent: "Minh bạch", transparentText: "Biết ai vận hành, xu đến từ đâu, hoàn tiền và khiếu nại thế nào.", aboutLink: "Đọc trang Giới thiệu",
-    demo: "Minh họa", rows: ["Video #1", "Video #2", "Video #3"], ok: "Đã duyệt", live: "Trực tiếp",
+    demo: "Minh họa", rows: ["Video #1", "Video #2", "Video #3"], ok: "Đã duyệt",
+    promo: "Nhận xu miễn phí mỗi ngày", promoCta: "Nhận ngay",
+    quick: "Bắt đầu nhanh", open: "Mở ngay", topup: "Nạp game", gamesT: "Game nạp bằng Coin", ordersT: "Đơn vừa duyệt", redeem: "Đổi quà",
+    menu: "Menu", close: "Đóng", navL: ["Trang chủ", "Nhiệm vụ", "Cửa hàng", "Ví", "Thêm"],
   },
   en: {
     brand: "NXX315 Studio",
@@ -47,181 +56,160 @@ const EXTRA = {
     tasks: ["Daily tasks", "Earn free coins every day or join events.", ["Daily task", "Partner task", "Event"], "+ coins"],
     games: ["Top up games *with Coins*", "Use Coins to top up the games you play every day."],
     gifts: ["Real *rewards*", "Robux, game currency and more. Orders are checked before delivery.", ["Robux", "Game currency", "More rewards"]],
-    steps: "Steps", panelRank: "Leaderboard", panelGames: "Games", ifaceGames: "Games you can top up", ifaceGifts: "Rewards you can redeem",
     transparent: "Transparent", transparentText: "Know who runs it, where coins come from, and how refunds and complaints work.", aboutLink: "Read the About page",
-    demo: "Demo", rows: ["Video #1", "Video #2", "Video #3"], ok: "Approved", live: "Live",
+    demo: "Demo", rows: ["Video #1", "Video #2", "Video #3"], ok: "Approved",
+    promo: "Get free coins every day", promoCta: "Claim now",
+    quick: "Quick start", open: "Open", topup: "Top up", gamesT: "Games you can top up", ordersT: "Just approved", redeem: "Redeem",
+    menu: "Menu", close: "Close", navL: ["Home", "Tasks", "Store", "Wallet", "More"],
   },
 };
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Inter:wght@300;400;500&family=Roboto+Mono:wght@400;500&display=swap');
-.og{--serif:"Lyondisplay App","Cormorant Garamond",Georgia,serif;--sans:"Inter",Arial,sans-serif;--mono:"Roboto Mono",monospace;background:#050505;color:#fff;font-family:var(--sans);font-weight:300;overflow-x:hidden;min-height:100vh;-webkit-font-smoothing:antialiased}
-.og a{color:inherit;text-decoration:none}
-.og em{font-style:italic}
-.og .serif{font-family:var(--serif);font-weight:300}
-.og .wrap{max-width:1280px;margin:0 auto;padding:0 20px}
-.og .hero-t{font:300 clamp(44px,9.2vw,96px)/1.15 var(--serif);margin:0;color:#fff;text-shadow:0 2px 24px rgba(8,30,60,.35),0 1px 3px rgba(8,30,60,.25)}
-.og .chap{font:300 clamp(40px,7vw,80px)/1 var(--serif);letter-spacing:-.01em;color:#fafafa;margin:0}
-.og .small-h{font:300 38px/.9 var(--serif);margin:0;color:#fafafa}
-.og .promise{font:300 clamp(32px,4.4vw,48px)/1.15 var(--serif);margin:0;color:#fafafa}
-.og .body{font:300 16px/1.5 var(--sans);color:#9b9b9b;margin:0}
-.og .cap{font:400 11px/1.4 var(--mono);letter-spacing:.182em;text-transform:uppercase;color:#555}
-.og .sec{padding:100px 0}
-.og .btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px;border:0;border-radius:8px;background:#fff;color:#000;cursor:pointer;font:500 12px/2 var(--mono);letter-spacing:.021em;text-transform:uppercase;transition:background-color .2s}
-.og .btn:hover{background:#e6e6e6}
-.og .btn2{background:#131313;color:#fff;border:1px solid rgba(255,255,255,.08)}
-.og .btn2:hover{background:#222}
-.og .btn.sm{height:36px;padding:0 14px}
-.og .rise{opacity:0;transform:translate3d(0,18px,0);transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}
-.og .rise.in{opacity:1;transform:none}
-.og .fin{animation:fin 1s cubic-bezier(.22,1,.36,1) both}
-@keyframes fin{from{opacity:0;filter:blur(12px);transform:translate3d(0,8px,0)}to{opacity:1;filter:blur(0);transform:none}}
-@keyframes pulse{50%{opacity:.35}}
-@keyframes drift{from{transform:translate3d(-3%,0,0) scale(1)}to{transform:translate3d(3%,-2%,0) scale(1.08)}}
-.og .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#61a133;animation:pulse 2s infinite}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+.kr{--bg:#0b0b0b;--sf:#131313;--ln:rgba(255,255,255,.16);--mut:#9b9b9b;--lilac:#c5b6e4;background:var(--bg);color:#fff;font-family:"Inter",system-ui,Arial,sans-serif;min-height:100vh;overflow-x:hidden;padding-bottom:120px;-webkit-font-smoothing:antialiased}
+.kr a{color:inherit;text-decoration:none}
+.kr em{font-style:normal}
+.kr button{font-family:inherit}
+.kr :focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+.kr .wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+.kr .cap{font:500 13px/1.3 "Inter",sans-serif;color:var(--mut)}
+.kr h1{font:500 clamp(34px,8vw,64px)/1.05 "Inter",sans-serif;letter-spacing:-.03em;margin:0}
+.kr h2{font:500 clamp(28px,5vw,40px)/1.2 "Inter",sans-serif;letter-spacing:-.025em;margin:0}
+.kr h3{font:500 20px/1.2 "Inter",sans-serif;letter-spacing:-.01em;margin:0}
+.kr .body{font:400 16px/1.5 "Inter",sans-serif;color:var(--mut);margin:0}
+.kr .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#61a133}
 
-/* thanh đầu nổi: cảnh vật nhìn xuyên qua */
-.og .nav{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 0;pointer-events:none}
-.og .isle{pointer-events:auto;display:flex;align-items:center;gap:2px;height:48px;padding:0 6px;border-radius:12px;background:rgba(8,10,12,.55);border:1px solid rgba(255,255,255,.1)}
-.og .isle-l{width:48px;padding:0;justify-content:center;border-radius:999px}
-.og .nl{display:none;padding:6px 12px;border:0;background:none;color:#fff;cursor:pointer;white-space:nowrap;font:400 12px/1.5 var(--mono);letter-spacing:.021em;text-transform:uppercase;transition:color .3s}
-.og .nl:hover{color:#9b9b9b}
-.og .nl-on{display:inline-flex}
-.og .brand-t{display:none;font:400 15px/1 var(--sans);padding-right:10px}
+/* thanh trên + banner */
+.kr .top{position:sticky;top:0;z-index:50;background:var(--bg)}
+.kr .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px}
+.kr .rnd{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:transparent;border:1px solid var(--ln);color:#fff;cursor:pointer;font:500 12px/1 "Inter",sans-serif}
+.kr .upg{display:inline-flex;align-items:center;height:40px;padding:0 24px;border-radius:999px;border:2px solid transparent;background:linear-gradient(#1a1a1a,#1a1a1a) padding-box,linear-gradient(135deg,#f08a3c,#3b6fe0) border-box;font:500 15px/1 "Inter",sans-serif;color:#fff}
+.kr .promo{display:flex;align-items:stretch;min-height:64px;background:#0e1a4d;border-block:1px solid rgba(255,255,255,.12)}
+.kr .promo-t{flex:1;display:flex;align-items:center;padding:0 12px 0 16px;font:500 16px/1.1 "Inter",sans-serif;letter-spacing:-.02em}
+.kr .promo-c{display:flex;align-items:center;gap:6px;padding:0 20px;background:var(--lilac);color:#14142b;font:500 14px/1 "Inter",sans-serif}
+.kr .promo-x{width:48px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;cursor:pointer}
 
-/* hero */
-.og .hero-sub{max-width:420px;margin:24px auto 0;font:400 16px/1.5 var(--sans);color:#fff;text-shadow:0 1px 14px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3)}
-.og .hero{position:relative;overflow:hidden;text-align:center;padding:150px 0 0;background:#2b7fd0}
-.og .hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
-.og .hero-in{position:relative;z-index:2}
-.og .pill{display:inline-flex;align-items:center;gap:8px;margin-bottom:24px;padding:6px 14px;border-radius:999px;background:rgba(8,24,44,.35);border:1px solid rgba(255,255,255,.25);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:400 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}
-.og .hero-fade{position:absolute;left:0;right:0;bottom:0;height:90px;z-index:4;background:linear-gradient(rgba(5,5,5,0),#050505);pointer-events:none}
+/* nút */
+.kr .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;padding:0 24px;border-radius:999px;background:#fff;color:#000;border:1px solid transparent;font:500 16px/1 "Inter",sans-serif;cursor:pointer;transition:background-color .2s}
+.kr .btn:hover{background:#e6e6e6}
+.kr .btn2{background:rgba(19,19,19,.8);color:#fff;border-color:var(--ln)}
+.kr .btn2:hover{background:#222}
+.kr .btn.fit{width:auto;height:44px}
+.kr .btnrow{display:flex;flex-direction:column;gap:10px;margin-top:24px}
 
-/* điện thoại trong suốt: chỉ có viền, cảnh vật nhìn xuyên màn hình */
-.og .phone{--p:.3;position:relative;z-index:3;width:min(630px,calc(100% - 40px));height:470px;margin:56px auto 0;border:10px solid #0b0b0b;border-bottom:0;border-radius:64px 64px 0 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 0 0 1px rgba(255,255,255,.1);overflow:hidden;text-align:center;transform:translate3d(0,calc((1 - var(--p)) * 56px),0)}
-.og .ph-in{padding:36px 22px 0}
-.og .ph-ico{display:inline-flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3)}
-.og .ph-t{font:300 clamp(28px,5vw,40px)/1.12 var(--serif);margin:16px auto 0;max-width:420px}
-.og .glass{text-align:left;color:#fff;border-radius:16px;padding:16px 18px;background:linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.3)}
-.og .glass .cap{color:rgba(255,255,255,.75)}
-.og .glass h4{font:300 clamp(22px,4.4vw,28px)/1.1 var(--serif);margin:8px 0 6px}
-.og .glass p{font:300 14px/1.4 var(--sans);margin:0;color:rgba(255,255,255,.92)}
-.og .g1{max-width:420px;margin:28px auto 0;transform:translate3d(0,calc((1 - var(--p)) * 28px),0)}
-.og .g2{max-width:420px;margin:14px auto 0;opacity:calc(.35 + var(--p) * .65);transform:translate3d(calc((1 - var(--p)) * 70px),calc((1 - var(--p)) * 90px),0) rotate(calc((1 - var(--p)) * 9deg - 2deg))}
-.og .g2 .r{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font:300 14px/1.3 var(--sans);border-top:1px solid rgba(255,255,255,.2)}
-.og .g2 .r:first-of-type{border-top:0}
+/* thẻ đầu trang */
+.kr .hero{position:relative;overflow:hidden;min-height:560px;margin-top:20px;display:flex;align-items:flex-end;border-radius:24px;border:1px solid var(--ln);background:#101a2c}
+.kr .hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kr .shade{position:absolute;inset:0;background:linear-gradient(rgba(5,5,5,.1),rgba(5,5,5,.88))}
+.kr .hero-b{position:relative;width:100%;padding:24px}
+.kr .tag{display:inline-flex;align-items:center;gap:8px;margin-bottom:16px;padding:6px 14px;border-radius:999px;background:rgba(8,10,12,.55);border:1px solid var(--ln);font:500 13px/1.4 "Inter",sans-serif}
+.kr .sub{font:400 16px/1.5 "Inter",sans-serif;color:rgba(255,255,255,.85);margin:16px 0 0;max-width:460px}
 
-/* chương tối */
-.og .glowline{position:absolute;left:0;right:0;bottom:0;height:240px;pointer-events:none;background:radial-gradient(60% 100% at 50% 100%,rgba(33,159,248,.4),rgba(132,125,255,.16) 50%,transparent 75%)}
-.og .seam{position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,transparent,#219ff8,#847dff,transparent)}
-.og .words{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;font:400 12px/1.5 var(--mono);letter-spacing:.021em;text-transform:uppercase;color:#555}
-.og .card{border-radius:24px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);overflow:hidden}
-.og .frags{display:grid;gap:24px;grid-template-columns:1fr;margin-top:64px}
-.og .frag{display:flex;flex-direction:column;min-height:380px;padding:32px 32px 0;background:#0a0a0a}
-.og .frag h3{font:300 20px/1.08 var(--sans);letter-spacing:-.01em;margin:12px 0 8px;color:#fff}
-.og .frag p{font:300 16px/1.35 var(--sans);letter-spacing:-.01em;margin:0;color:#9b9b9b;max-width:320px}
-.og .mini{margin-top:auto;padding-top:28px;display:grid;gap:8px;position:relative;max-height:200px;overflow:hidden}
-.og .mini:after{content:"";position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(rgba(10,10,10,0),#0a0a0a);pointer-events:none}
-.og .row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);font:300 14px/1.2 var(--sans);color:#fafafa}
-.og .row .r{margin-left:auto;font:400 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#9b9b9b;white-space:nowrap}
-.og .row .n{width:22px;font:400 12px var(--mono);color:#555}
+/* hàng thẻ cuộn ngang */
+.kr .shelf{margin-top:56px}
+.kr .shelf-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.kr .arrows{display:flex;gap:8px;flex-shrink:0}
+.kr .ar{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:0;background:#1c1c1c;color:#fff;cursor:pointer}
+.kr .ar.off{background:#2a2a2a;color:#777}
+.kr .track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-inline:max(20px,calc((100vw - 1216px)/2));scroll-padding-inline:max(20px,calc((100vw - 1216px)/2));scrollbar-width:none}
+.kr .track::-webkit-scrollbar{display:none}
+.kr .tile{position:relative;flex:0 0 min(84vw,380px);height:460px;scroll-snap-align:start;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:24px;border-radius:24px;border:1px solid var(--ln);background:var(--sf)}
+.kr .tile.sm{height:300px}
+.kr .tile:before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,0) 25%,rgba(0,0,0,.88))}
+.kr .tile>*{position:relative}
+.kr .tile h3{font:500 30px/1.1 "Inter",sans-serif;letter-spacing:-.025em;margin:0 0 8px}
+.kr .tile p{font:400 16px/1.4 "Inter",sans-serif;color:rgba(255,255,255,.72);margin:0 0 20px}
+.kr .badges{display:flex;gap:8px;margin-bottom:auto;padding-bottom:16px}
+.kr .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#fff;color:#000;font:500 13px/1 "Inter",sans-serif}
 
-/* chồng thông báo */
-.og .stack{max-width:760px;margin:56px auto 0;display:grid}
-.og .noti{display:flex;align-items:center;gap:14px;padding:18px 24px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 2px 0 -1px rgba(255,255,255,.15);font:300 18px/1.3 var(--sans);color:rgba(255,255,255,.92);margin-top:-12px;transform-origin:50% 0}
-.og .noti:first-child{margin-top:0}
-.og .noti .t{margin-left:auto;font:300 13px/1 var(--sans);color:#555;white-space:nowrap}
-.og .noti .ic{display:flex;width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.08);align-items:center;justify-content:center;flex-shrink:0}
+/* mục thường */
+.kr .sec{margin-top:72px}
+.kr .grid3{display:grid;gap:16px;grid-template-columns:1fr;margin-top:24px}
+.kr .panel{border-radius:24px;border:1px solid var(--ln);background:var(--sf);padding:24px}
+.kr .num{font:500 44px/1.1 "Inter",sans-serif;letter-spacing:-.03em;margin-top:12px}
+.kr .lrow{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--ln);font:400 16px/1.3 "Inter",sans-serif}
+.kr .row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font:400 14px/1.2 "Inter",sans-serif}
+.kr .row .r{margin-left:auto;font:500 12px/1.2 "Inter",sans-serif;color:var(--mut);white-space:nowrap}
+.kr .invite{position:relative;overflow:hidden;border-radius:24px;border:1px solid var(--ln);padding:24px;min-height:380px;display:flex;flex-direction:column;justify-content:flex-end}
+.kr .invite:before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.85))}
+.kr .invite>*{position:relative}
+.kr .stats{display:grid;gap:20px;grid-template-columns:1fr 1fr;margin-top:24px}
+.kr .stats .big{font:500 32px/1.1 "Inter",sans-serif;letter-spacing:-.03em}
+.kr .stats p{font:400 14px/1.4 "Inter",sans-serif;color:rgba(255,255,255,.75);margin:4px 0 0}
+.kr .perks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
+.kr .perks li{display:flex;gap:10px;font:400 16px/1.4 "Inter",sans-serif;color:var(--mut)}
+.kr .perks li:before{content:"";flex-shrink:0;width:4px;height:4px;margin-top:10px;border-radius:50%;background:#fff}
+.kr .cols{display:grid;gap:32px;grid-template-columns:1fr;margin-top:32px}
+.kr .cols p{font:400 16px/1.5 "Inter",sans-serif;color:var(--mut);margin:8px 0 0}
+.kr details{border-top:1px solid var(--ln)}
+.kr details:last-child{border-bottom:1px solid var(--ln)}
+.kr summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:20px 0;font:500 16px/1.5 "Inter",sans-serif}
+.kr summary::-webkit-details-marker{display:none}
+.kr summary:after{content:"+";font:400 20px/1 "Inter",sans-serif;color:var(--mut)}
+.kr details[open] summary:after{content:"−"}
+.kr details p{margin:0;padding:0 0 20px;font:400 16px/1.5 "Inter",sans-serif;color:var(--mut);max-width:620px}
+.kr .close{position:relative;overflow:hidden;display:flex;align-items:flex-end;min-height:440px;border-radius:24px;border:1px solid var(--ln)}
 
-/* cặp thiên nhiên / giao diện */
-.og .pair{display:grid;gap:24px;grid-template-columns:1fr;margin-bottom:24px}
-.og .nat{position:relative;overflow:hidden;border-radius:24px;min-height:520px;padding:64px 24px 40px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center}
-.og .nat:before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.2)}
-.og .nat-glow{position:absolute;left:50%;bottom:-300px;width:541px;height:541px;margin-left:-270px;opacity:.6;pointer-events:none}
-.og .nat-t{position:relative;font:300 clamp(36px,5vw,48px)/1.1 var(--serif);margin:0}
-.og .nat-p{position:relative;font:300 20px/1.35 var(--sans);letter-spacing:-.01em;margin:0;max-width:380px;color:rgba(255,255,255,.95)}
-.og .iface{min-height:520px;padding:32px;display:flex;flex-direction:column;justify-content:center;gap:10px}
-.og .num{font:400 50px/1.1 var(--sans);color:#fff}
-.og .num-l{font:300 20px/1.5 var(--sans);color:#9b9b9b}
+/* chân trang */
+.kr footer{margin-top:96px;padding-top:40px;border-top:1px solid var(--ln)}
+.kr .fgrid{display:grid;gap:40px 24px;grid-template-columns:1fr 1fr}
+.kr .fbrand{grid-column:1/-1}
+.kr .fh{font:500 14px/1.4 "Inter",sans-serif;margin:0 0 12px}
+.kr .fl{list-style:none;margin:0;padding:0}
+.kr .fl li{font:400 15px/2 "Inter",sans-serif}
+.kr .fl a,.kr .fl button{color:var(--mut);background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left}
+.kr .fl a:hover,.kr .fl button:hover{color:#fff}
+.kr .mark{margin-top:40px;height:clamp(70px,18vw,230px);overflow:hidden;text-align:center;font:600 clamp(120px,32vw,420px)/.9 "Inter",sans-serif;letter-spacing:-.05em;color:rgba(255,255,255,.05);user-select:none}
 
-/* xếp hạng: số liệu phẳng trên nền đen */
-.og .stats{display:grid;gap:48px;grid-template-columns:1fr;margin-top:64px;padding-top:32px;border-top:1px solid rgba(255,255,255,.14)}
-.og .lrow{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.14);font:300 16px/1.3 var(--sans)}
-
-/* tường chứng minh phẳng, không đóng khung */
-.og .wall{display:grid;gap:56px 48px;grid-template-columns:1fr;margin-top:72px}
-.og .wall .it{font:300 22px/1.3 var(--sans);color:#fafafa;margin:12px 0 8px}
-
-.og .panel{padding:32px}
-.og .perks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
-.og .perks li{display:flex;gap:10px;font:300 16px/1.4 var(--sans);color:#9b9b9b}
-.og .perks li:before{content:"";flex-shrink:0;width:4px;height:4px;margin-top:9px;border-radius:50%;background:#fff}
-
-.og .cols{display:grid;gap:48px;grid-template-columns:1fr;margin-top:64px}
-.og .cols h3{font:300 20px/1.08 var(--sans);letter-spacing:-.01em;margin:0 0 12px}
-.og .cols p{font:300 16px/1.5 var(--sans);color:#9b9b9b;margin:0}
-.og details{border-top:1px solid rgba(255,255,255,.14)}
-.og details:last-child{border-bottom:1px solid rgba(255,255,255,.14)}
-.og summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:20px 0;font:400 16px/1.5 var(--sans)}
-.og summary::-webkit-details-marker{display:none}
-.og summary:after{content:"+";font:400 18px/1 var(--mono);color:#9b9b9b}
-.og details[open] summary:after{content:"−"}
-.og details p{margin:0;padding:0 0 20px;font:300 16px/1.5 var(--sans);color:#9b9b9b;max-width:620px}
-
-.og .close{position:relative;overflow:hidden;text-align:center;padding:153px 0 120px}
-.og .close-t{font:300 clamp(48px,9vw,96px)/.9 var(--serif);margin:0 auto;max-width:900px}
-.og footer{background:#050505;padding:80px 0 40px}
-.og .fgrid{display:grid;gap:48px 24px;grid-template-columns:1fr 1fr}
-.og .fbrand{grid-column:1/-1}
-.og .fh{font:400 14px/1.41 var(--sans);color:#fff;margin:0 0 12px}
-.og .fl{list-style:none;margin:0;padding:0}
-.og .fl li{font:300 15px/2 var(--sans)}
-.og .fl a,.og .fl button{color:#9b9b9b;background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left;transition:color .2s}
-.og .fl a:hover,.og .fl button:hover{color:#fff}
+/* thanh điều hướng nổi + menu */
+.kr .dock{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:60;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;background:rgba(18,18,18,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--ln)}
+.kr .dk{flex:1;height:52px;display:flex;align-items:center;justify-content:center;border-radius:999px;color:var(--mut);background:none;border:0;cursor:pointer}
+.kr .dk.on{flex:1.4;background:#2a2a2a;color:#fff}
+.kr .scrim{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6)}
+.kr .drawer{position:fixed;top:0;bottom:0;left:0;z-index:71;width:min(86vw,340px);display:flex;flex-direction:column;gap:4px;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 24px;background:#101010;border-right:1px solid var(--ln)}
+.kr .dl{display:flex;align-items:center;width:100%;padding:14px 12px;border-radius:12px;background:none;border:0;color:#fff;text-align:left;cursor:pointer;font:500 18px/1.2 "Inter",sans-serif}
+.kr .dl:hover{background:#1b1b1b}
 
 @media(min-width:768px){
-  .og .wrap{padding:0 32px}
-  .og .sec{padding:100px 0}
-  .og .nav{padding:calc(env(safe-area-inset-top,0px) + 24px) 24px 0}
-  .og .isle{height:56px;background:rgba(15,16,17,.06);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
-  .og .isle-l{width:auto;padding:0 12px;justify-content:flex-start;border-radius:12px}
-  .og .nl{display:inline-flex}
-  .og .brand-t{display:block}
-  .og .hero{padding-top:200px}
-  .og .hero-sub{margin-top:24px}
-  .og .phone{height:560px;margin-top:64px}
-  .og .glass{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-  .og .frags{grid-template-columns:repeat(3,1fr)}
-  .og .pair{grid-template-columns:1fr 1fr}
-  .og .pair.rev .nat{order:2}
-  .og .nat{padding:96px 32px 48px}
-  .og .stats{grid-template-columns:repeat(3,1fr)}
-  .og .wall{grid-template-columns:repeat(4,1fr)}
-  .og .cols{grid-template-columns:repeat(4,1fr)}
-  .og .fgrid{grid-template-columns:1.4fr 1fr 1fr 1fr 1fr}
-  .og .fbrand{grid-column:auto}
-  .og .split{display:grid;gap:48px;grid-template-columns:1fr 1.2fr;align-items:start}
+  .kr .wrap{padding:0 32px}
+  .kr .hero{min-height:620px}
+  .kr .hero-b{padding:48px;max-width:680px}
+  .kr .btnrow{flex-direction:row}
+  .kr .btn{width:auto}
+  .kr .grid3{grid-template-columns:repeat(3,1fr)}
+  .kr .tile{flex-basis:380px}
+  .kr .cols{grid-template-columns:repeat(4,1fr)}
+  .kr .two{display:grid;gap:24px;grid-template-columns:1fr 1fr;align-items:stretch}
+  .kr .fgrid{grid-template-columns:1.4fr 1fr 1fr 1fr 1fr}
+  .kr .fbrand{grid-column:auto}
+  .kr .close{padding:16px}
 }
-@media(prefers-reduced-motion:reduce){.og .fin{animation:none}.og .rise{transform:none;transition:opacity .3s}.og .dot{animation:none}}
 `;
+
 const nf = (n, lang) => Number(n).toLocaleString(lang === "en" ? "en-US" : "vi-VN");
 const plain = (s) => String(s ?? "").replace(/\*/g, "");
-/* *cụm* nghiêng thật */
-const rt = (s) =>
-  String(s ?? "")
-    .split(/(\*[^*]+\*)/g)
-    .map((x, i) =>
-      x.length > 2 && x.startsWith("*") && x.endsWith("*") ? (
-        <em key={i}>{x.slice(1, -1)}</em>
-      ) : (
-        x
-      )
-    );
-/* chữ có dấu * ở đầu từ sẽ nghiêng (định dạng của landingFxCopy) */
+/* chữ có dấu * ở đầu từ sẽ được bỏ dấu (định dạng của landingFxCopy) */
 const story = (s) =>
   String(s ?? "")
     .split(" ")
-    .map((w, i) => (w.startsWith("*") ? <em key={i}>{w.slice(1)} </em> : <span key={i}>{w} </span>));
+    .map((w, i) => <span key={i}>{w.replace(/^\*/, "")} </span>);
+
+const ICON = {
+  menu: "M4 7h16M4 12h16M4 17h16",
+  left: "M19 12H5M11 6l-6 6 6 6",
+  right: "M5 12h14M13 6l6 6-6 6",
+  x: "M6 6l12 12M18 6L6 18",
+  home: "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",
+  tasks: "M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11",
+  store: "M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0",
+  wallet: "M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 9h18M16 14h2",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+};
+const Ico = ({ d, size = 22, sw = 1.8 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
 
 const Logo = ({ size = 28 }) => (
   <img
@@ -233,92 +221,33 @@ const Logo = ({ size = 28 }) => (
   />
 );
 
-function Rise({ children, className = "", delay = 0 }) {
+/* Hàng thẻ cuộn ngang có nút trái/phải */
+function Shelf({ id, title, children }) {
   const ref = useRef(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
+  const go = (d) => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setOn(true);
-      return undefined;
-    }
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setOn(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.1 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    if (el) el.scrollBy({ left: d * Math.max(280, el.clientWidth * 0.8), behavior: "smooth" });
+  };
   return (
-    <div
-      ref={ref}
-      className={`rise ${on ? "in" : ""} ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
+    <section id={id} className="shelf" style={{ scrollMarginTop: 120 }}>
+      <div className="wrap shelf-h">
+        <h2>{title}</h2>
+        <div className="arrows">
+          <button type="button" className="ar off" aria-label="←" onClick={() => go(-1)}>
+            <Ico d={ICON.left} size={20} />
+          </button>
+          <button type="button" className="ar" aria-label="→" onClick={() => go(1)}>
+            <Ico d={ICON.right} size={20} />
+          </button>
+        </div>
+      </div>
+      <div ref={ref} className="track">
+        {children}
+      </div>
+    </section>
   );
 }
 
-/* Tiến độ cuộn của điện thoại → biến --p (0..1). Chỉ chạy khi điện thoại đang trong màn hình. */
-function usePhoneScroll(ref) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.style.setProperty("--p", "1");
-      return undefined;
-    }
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      const p = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.95)));
-      el.style.setProperty("--p", p.toFixed(3));
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    if (typeof IntersectionObserver === "undefined") {
-      update();
-      return undefined;
-    }
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          window.addEventListener("scroll", onScroll, { passive: true });
-          onScroll();
-        } else window.removeEventListener("scroll", onScroll);
-      },
-      { rootMargin: "120px" }
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, [ref]);
-}
-
-function Nature({ img, glow, title, text, id }) {
-  return (
-    <div id={id} className="nat" style={{ background: bgOf(img), scrollMarginTop: 90 }}>
-      <div
-        className="nat-glow"
-        style={{ background: `radial-gradient(closest-side,${glow},transparent)` }}
-      />
-      <h3 className="nat-t">{rt(title)}</h3>
-      <p className="nat-p">{text}</p>
-    </div>
-  );
-                            }
 export default function CloudVIPLanding() {
   useTheme();
   const i18n = useI18n();
@@ -332,9 +261,9 @@ export default function CloudVIPLanding() {
 
   const [board, setBoard] = useState(undefined);
   const [orders, setOrders] = useState(undefined);
+  const [promo, setPromo] = useState(true);
+  const [menu, setMenu] = useState(false);
   const vid = useRef(null);
-  const phone = useRef(null);
-  usePhoneScroll(phone);
 
   useEffect(() => {
     const v = vid.current;
@@ -368,579 +297,329 @@ export default function CloudVIPLanding() {
   }, []);
 
   const st = (v) => (v === undefined ? "load" : v === null ? "err" : v.length ? "ok" : "empty");
-  const labels = fx.marquee ?? [];
   const rankTitle = `${c.rTitleA ?? ""} ${c.rTitleB ?? ""}`.trim();
   const top3 = Array.isArray(board) ? board.slice(0, 3) : [];
   const rest = Array.isArray(board) ? board.slice(3) : [];
+  const recent = Array.isArray(orders) ? orders.slice(0, 8) : [];
 
-  const rankRows = (n) =>
-    st(board) === "ok"
-      ? board.slice(0, n).map((r) => (
-          <div key={r.rank} className="row">
-            <span className="n">{String(r.rank).padStart(2, "0")}</span>
-            <span>{r.name}</span>
-            <span className="r">
-              {nf(r.coins, lang)} {c.unit}
-            </span>
-          </div>
-        ))
-      : [0, 1, 2].slice(0, n).map((k) => (
-          <div key={k} className="row">
-            <span className="n">{String(k + 1).padStart(2, "0")}</span>
-            <span className="dot" style={{ background: "#555" }} />
-          </div>
-        ));
+  const goto = (id) => {
+    setMenu(false);
+    setTimeout(() => scrollToId(id), 60);
+  };
 
-  const stackOrders = st(orders) === "ok" ? orders.slice(0, 4) : [];
+  const quick = [
+    { img: "meadow", title: x.tasks[0], text: x.tasks[1], to: "/tasks" },
+    { img: "flowers", title: plain(x.games[0]), text: x.games[1], to: "/store" },
+    { img: "dunes", title: plain(x.gifts[0]), text: x.gifts[1], to: "/shop" },
+  ];
+
+  const dock = [
+    ["/", ICON.home],
+    ["/tasks", ICON.tasks],
+    ["/store", ICON.store],
+    ["/wallet", ICON.wallet],
+  ];
 
   return (
-    <div className="og">
+    <div className="kr">
       <style>{CSS}</style>
 
-      {/* THANH ĐẦU NỔI */}
-      <header className="nav">
-        <div className="isle isle-l">
-          <Link
-            to="/"
-            aria-label="NXX315 Studio"
-            style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 4px" }}
-          >
-            <Logo size={28} />
-            <span className="brand-t">{x.brand}</span>
-          </Link>
-          {(c.nav ?? []).map(([id, l]) => (
-            <button key={id} type="button" className="nl" onClick={() => scrollToId(id)}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <div className="isle">
-          {typeof setLang === "function" && (
-            <button
-              type="button"
-              className="nl nl-on"
-              style={{ color: "#9b9b9b" }}
-              onClick={() => setLang(lang === "vi" ? "en" : "vi")}
-            >
-              {c.langBtn}
-            </button>
-          )}
-          <Link to="/login" className="nl nl-on">
-            {c.login}
-          </Link>
-          <Link to="/register" className="btn sm">
+      {/* THANH TRÊN + BANNER */}
+      <div className="top">
+        <header className="bar">
+          <button type="button" className="rnd" aria-label={x.menu} onClick={() => setMenu(true)}>
+            <Ico d={ICON.menu} />
+          </button>
+          <Link to="/register" className="upg">
             {c.start}
           </Link>
-        </div>
-      </header>
+          {typeof setLang === "function" ? (
+            <button
+              type="button"
+              className="rnd"
+              aria-label={c.langBtn}
+              onClick={() => setLang(lang === "vi" ? "en" : "vi")}
+            >
+              {lang === "vi" ? "EN" : "VI"}
+            </button>
+          ) : (
+            <Link to="/login" className="rnd" aria-label={c.login}>
+              <Logo size={22} />
+            </Link>
+          )}
+        </header>
+        {promo && (
+          <div className="promo">
+            <span className="promo-t">{x.promo}</span>
+            <Link to="/register" className="promo-c">
+              {x.promoCta}
+              <Ico d={ICON.right} size={16} />
+            </Link>
+            <button type="button" className="promo-x" aria-label={x.close} onClick={() => setPromo(false)}>
+              <Ico d={ICON.x} size={20} />
+            </button>
+          </div>
+        )}
+      </div>
 
       <main>
-        {/* 1. MỞ ĐẦU: bầu trời + điện thoại trong suốt */}
-        <section className="hero">
-          <video
-            ref={vid}
-            src={HERO_VIDEO_URL}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            aria-hidden="true"
-          />
-          <div className="wrap hero-in">
-            <span className="pill fin">
-              <i className="dot" />
-              {c.ticketMeta}
-            </span>
-            <h1
-              className="hero-t fin"
-              style={{ animationDelay: ".1s", maxWidth: 830, margin: "0 auto" }}
-            >
-              {c.h1a} <em>{c.h1b}</em>,<br />
-              {String(c.h1c ?? "").toLowerCase()}, {c.h1d}
-            </h1>
-            <p className="hero-sub fin" style={{ animationDelay: ".25s" }}>
-              {c.heroSub}
-            </p>
-            <div className="fin" style={{ animationDelay: ".4s", marginTop: 32 }}>
-              <Link to="/register" className="btn">
-                {c.ctaAccount}
-                <span aria-hidden>→</span>
-              </Link>
-            </div>
-          </div>
-
-          <div ref={phone} className="phone">
-            <div className="ph-in">
-              <span className="ph-ico">
-                <Logo size={24} />
+        {/* 1. THẺ ĐẦU TRANG */}
+        <div className="wrap">
+          <section className="hero">
+            <video
+              ref={vid}
+              src={HERO_VIDEO_URL}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+            />
+            <div className="shade" />
+            <div className="hero-b">
+              <span className="tag">
+                <i className="dot" />
+                {c.ticketMeta}
               </span>
-              <p className="ph-t">{plain(c.ticketTitle)}</p>
-              <div className="glass g1">
-                <span className="cap">{labels[3]}</span>
-                <h4>{x.tasks[0]}</h4>
-                <p>{x.tasks[1]}</p>
-              </div>
-              <div className="glass g2">
-                <span className="cap">
-                  {labels[1]} · {c.week}
-                </span>
-                <h4>{rankTitle}</h4>
-                {st(board) === "ok" ? (
-                  board.slice(0, 2).map((r) => (
-                    <div key={r.rank} className="r">
-                      <span>
-                        {String(r.rank).padStart(2, "0")} · {r.name}
-                      </span>
-                      <span>
-                        {nf(r.coins, lang)} {c.unit}
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <p>{c.ticketNote}</p>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="hero-fade" />
-        </section>
-
-        {/* 2. LỜI HỨA: nền tối + ánh xanh dưới đáy */}
-        <section
-          style={{
-            position: "relative",
-            overflow: "hidden",
-            padding: "140px 0 200px",
-            textAlign: "center",
-          }}
-        >
-          <div className="wrap">
-            <Rise>
-              <p className="promise" style={{ maxWidth: 760, margin: "0 auto" }}>
-                {story(fx.story)}
-              </p>
-              <p className="body" style={{ maxWidth: 420, margin: "24px auto 0" }}>
-                {x.mSub}
-              </p>
-            </Rise>
-          </div>
-          <div className="glowline" />
-        </section>
-
-        {/* 3. TỪ KHÓA (thay dải logo) */}
-        <div className="wrap" style={{ paddingBottom: 24 }}>
-          <div className="words">
-            {labels.map((l) => (
-              <span key={l}>{l}</span>
-            ))}
-          </div>
-        </div>
-
-        {/* 4. BẮT ĐẦU: tiêu đề + ba mảnh giao diện */}
-        <section id="onboarding" className="sec">
-          <div className="wrap">
-            <Rise style={{ textAlign: "center" }}>
-              <h2
-                className="chap"
-                style={{ textAlign: "center", maxWidth: 900, margin: "0 auto" }}
-              >
-                {c.obTitleA} <em>{c.obTitleB}</em>
-              </h2>
-              <p
-                className="body"
-                style={{ textAlign: "center", maxWidth: 480, margin: "24px auto 0" }}
-              >
-                {c.obBody}
-              </p>
-              <div style={{ textAlign: "center", marginTop: 32 }}>
-                <Link to="/register" className="btn btn2">
-                  {c.obCta}
-                  <span aria-hidden>→</span>
+              <h1>
+                {c.h1a} <em>{c.h1b}</em>, {String(c.h1c ?? "").toLowerCase()}, {c.h1d}
+              </h1>
+              <p className="sub">{c.heroSub}</p>
+              <div className="btnrow">
+                <Link to="/register" className="btn">
+                  {c.ctaAccount}
+                </Link>
+                <Link to="/login" className="btn btn2">
+                  {c.login}
                 </Link>
               </div>
-            </Rise>
-            <div className="frags">
-              <Rise>
-                <div className="card frag" style={{ height: "100%" }}>
-                  <span className="cap">{x.tasks[0]}</span>
-                  <h3>{x.tasks[0]}</h3>
-                  <p>{x.tasks[1]}</p>
-                  <div className="mini">
-                    {x.tasks[2].map((t) => (
-                      <div key={t} className="row">
-                        <span>{t}</span>
-                        <span className="r">{x.tasks[3]}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </Rise>
-              <Rise delay={80}>
-                <div className="card frag" style={{ height: "100%" }}>
-                  <span className="cap">{x.panelRank}</span>
-                  <h3>{rankTitle}</h3>
-                  <p>{c.rSub}</p>
-                  <div className="mini">{rankRows(4)}</div>
-                </div>
-              </Rise>
-              <Rise delay={160}>
-                <div className="card frag" style={{ height: "100%" }}>
-                  <span className="cap">{x.steps}</span>
-                  <h3>
-                    {c.obTitleA} {c.obTitleB}
-                  </h3>
-                  <p>{c.obBody}</p>
-                  <div className="mini">
-                    {(c.obSteps ?? []).map(([n, t]) => (
-                      <div key={n} className="row">
-                        <span className="n">{String(n).replace(/\D/g, "") || n}</span>
-                        <span>{t}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </Rise>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
-        {/* 5. CHỒNG THÔNG BÁO: đơn đã duyệt */}
-        <section id="orders" className="sec" style={{ textAlign: "center" }}>
-          <div className="wrap">
-            <Rise>
-              <span className="dot" style={{ marginBottom: 32 }} />
-              <h2 className="chap" style={{ maxWidth: 900, margin: "0 auto" }}>
-                {c.oTitleA} <em>{c.oTitleB}</em>
-              </h2>
-              <p className="body" style={{ maxWidth: 440, margin: "24px auto 0" }}>
-                {c.oSub}
-              </p>
-            </Rise>
-            {stackOrders.length > 0 && (
-              <Rise>
-                <div className="stack">
-                  {stackOrders.map((o, k) => (
-                    <div
-                      key={`${o.approved_at}-${k}`}
-                      className="noti"
-                      style={{
-                        transform: `scale(${1 - k * 0.04})`,
-                        opacity: 1 - k * 0.22,
-                        zIndex: 10 - k,
-                      }}
-                    >
-                      <span className="ic">
-                        <Logo size={20} />
-                      </span>
-                      <span style={{ textAlign: "left" }}>
-                        <strong style={{ fontWeight: 400 }}>{o.item}</strong> · {o.name} ·{" "}
-                        {c.approved}
-                      </span>
-                      <span className="t">{timeAgo(o.approved_at, c.ago)}</span>
-                    </div>
-                  ))}
-                </div>
-              </Rise>
-            )}
-            {st(orders) === "load" && (
-              <p className="body" style={{ marginTop: 48 }}>
-                …
-              </p>
-            )}
-            {(st(orders) === "empty" || st(orders) === "err") && (
-              <p className="body" style={{ marginTop: 48 }}>
-                {st(orders) === "err" ? c.failed : c.empty}
-              </p>
-            )}
-          </div>
-        </section>
-
-        {/* 6. CẶP THIÊN NHIÊN / GIAO DIỆN */}
-        <section className="sec" style={{ paddingTop: 40 }}>
-          <div className="wrap">
-            <Rise>
-              <div className="pair">
-                <Nature img="flowers" glow="#cc7c01" title={x.games[0]} text={x.games[1]} />
-                <div className="card iface">
-                  <span className="cap" style={{ marginBottom: 6 }}>
-                    {x.ifaceGames}
-                  </span>
-                  {GAMES.map((g) => (
-                    <div key={g} className="row">
-                      <span>{g}</span>
-                      <span className="r">Coin</span>
-                    </div>
-                  ))}
-                </div>
+        {/* 2. BẮT ĐẦU NHANH */}
+        <Shelf id="onboarding" title={x.quick}>
+          {quick.map((q) => (
+            <div key={q.to} className="tile" style={{ background: bgOf(q.img) }}>
+              <h3>{q.title}</h3>
+              <p>{q.text}</p>
+              <div>
+                <Link to={q.to} className="btn fit">
+                  {x.open}
+                </Link>
               </div>
-            </Rise>
-
-            <Rise>
-              <div className="pair rev">
-                <Nature
-                  id="invite"
-                  img="meadow"
-                  glow="#61a133"
-                  title={`${c.iTitleA} *${c.iTitleB}*`}
-                  text={c.iBody}
-                />
-                <div className="card iface" style={{ gap: 36 }}>
-                  {(c.iCols ?? []).map(([big, d]) => (
-                    <div key={big}>
-                      <div className="num">{big}</div>
-                      <p className="num-l" style={{ margin: "4px 0 0" }}>
-                        {d}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Rise>
-
-            <Rise>
-              <div className="pair">
-                <Nature img="dunes" glow="#a7612e" title={x.gifts[0]} text={x.gifts[1]} />
-                <div className="card iface">
-                  <span className="cap" style={{ marginBottom: 6 }}>
-                    {x.ifaceGifts}
-                  </span>
-                  {x.gifts[2].map((g) => (
-                    <div key={g} className="row">
-                      <span>{g}</span>
-                      <span className="r">→</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Rise>
-          </div>
-        </section>
-
-        {/* 7. XẾP HẠNG: số liệu phẳng */}
-        <section id="rank" className="sec">
-          <div className="wrap">
-            <Rise>
-              <p className="cap" style={{ marginBottom: 20 }}>
-                {c.rLabel}
-              </p>
-              <h2 className="chap" style={{ maxWidth: 900 }}>
-                {c.rTitleA} <em>{c.rTitleB}</em>
-              </h2>
-              <p className="body" style={{ maxWidth: 440, marginTop: 24 }}>
-                {c.rSub}
-              </p>
-            </Rise>
-            {st(board) === "ok" && (
-              <div className="stats">
-                {top3.map((r, k) => (
-                  <Rise key={r.rank} delay={k * 80}>
-                    <p className="cap">
-                      TOP {r.rank} · {c.week}
-                    </p>
-                    <div className="num" style={{ marginTop: 16 }}>
-                      {nf(r.coins, lang)}
-                    </div>
-                    <p className="num-l">{c.unit}</p>
-                    <p style={{ font: "300 20px/1.3 var(--sans)", margin: "16px 0 0" }}>
-                      {r.name}
-                    </p>
-                  </Rise>
-                ))}
-              </div>
-            )}
-            {rest.length > 0 && (
-              <div style={{ marginTop: 40 }}>
-                {rest.map((r) => (
-                  <div key={r.rank} className="lrow">
-                    <span className="cap" style={{ width: 32 }}>
-                      {String(r.rank).padStart(2, "0")}
-                    </span>
-                    <span style={{ flex: 1 }}>{r.name}</span>
-                    <span style={{ color: "#9b9b9b" }}>
-                      {nf(r.coins, lang)} {c.unit}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-            {st(board) === "load" && (
-              <p className="body" style={{ marginTop: 48 }}>
-                …
-              </p>
-            )}
-            {(st(board) === "empty" || st(board) === "err") && (
-              <p className="body" style={{ marginTop: 48 }}>
-                {st(board) === "err" ? c.failed : c.empty}
-              </p>
-            )}
-          </div>
-        </section>
-
-        {/* 8. CREATOR */}
-        <section id="creator" className="sec" style={{ paddingTop: 20 }}>
-          <div className="wrap">
-            <Rise>
-              <div className="card panel split" style={{ padding: 32 }}>
-                <div>
-                  <p className="cap">{c.cLabel}</p>
-                  <h2 className="small-h" style={{ marginTop: 16 }}>
-                    {c.cTitleA} <em>{c.cTitleB}</em>
-                  </h2>
-                  <p className="body" style={{ marginTop: 20, color: "#fafafa" }}>
-                    {c.cH3}
-                  </p>
-                  <p className="body" style={{ marginTop: 12 }}>
-                    {c.cBody}
-                  </p>
-                  <ul className="perks">
-                    {(c.cPerks ?? []).map((t) => (
-                      <li key={t}>{t}</li>
-                    ))}
-                  </ul>
-                  <div style={{ marginTop: 32 }}>
-                    <a href={CREATOR_URL} className="btn">
-                      {c.cCta}
-                      <span aria-hidden>→</span>
-                    </a>
-                  </div>
-                </div>
-                <div style={{ marginTop: 32 }}>
-                  <div className="card" style={{ background: "#0a0a0a" }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        padding: "14px 16px",
-                        borderBottom: "1px solid rgba(255,255,255,.08)",
-                      }}
-                    >
-                      <span className="cap">creator.nxx315.com</span>
-                      <span className="cap">{x.demo}</span>
-                    </div>
-                    <div style={{ padding: 16, display: "grid", gap: 8 }}>
-                      {x.rows.map((r) => (
-                        <div key={r} className="row">
-                          <span>{r}</span>
-                          <span className="r" style={{ color: "#61a133" }}>
-                            {x.ok}
-                          </span>
-                        </div>
-                      ))}
-                      <div className="row">
-                        <span>+ {c.mockGift}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Rise>
-          </div>
-        </section>
-
-        {/* 9. CHI TIẾT + HỎI ĐÁP */}
-        <section id="details" className="sec">
-          <div className="wrap">
-            <Rise>
-              <h2 className="chap" style={{ textAlign: "center", maxWidth: 900, margin: "0 auto" }}>
-                {c.dTitleA} <em>{c.dTitleB}</em>
-              </h2>
-            </Rise>
-            <div className="cols">
-              {(c.dItems ?? []).map(([t, d], k) => (
-                <Rise key={t} delay={k * 80}>
-                  <h3>{t}</h3>
-                  <p>{d}</p>
-                </Rise>
-              ))}
             </div>
-            <Rise>
-              <div className="cols" style={{ marginTop: 56 }}>
+          ))}
+        </Shelf>
+
+        {/* 3. ĐƠN VỪA DUYỆT */}
+        <Shelf id="orders" title={x.ordersT}>
+          {recent.length > 0 ? (
+            recent.map((o, k) => (
+              <div
+                key={`${o.approved_at}-${k}`}
+                className="tile sm"
+                style={{ background: "linear-gradient(160deg,#1a2a5a,#0b0b0b 70%)" }}
+              >
+                <div className="badges">
+                  <span className="badge">
+                    <i className="dot" />
+                    {c.approved}
+                  </span>
+                </div>
+                <h3>{o.item}</h3>
+                <p>
+                  {o.name} · {timeAgo(o.approved_at, c.ago)}
+                </p>
                 <div>
-                  <h3>{x.transparent}</h3>
-                  <p>{x.transparentText}</p>
-                  <Link
-                    to="/about"
-                    style={{
-                      display: "inline-block",
-                      marginTop: 12,
-                      textDecoration: "underline",
-                      textUnderlineOffset: 4,
-                    }}
-                  >
-                    {x.aboutLink} →
+                  <Link to="/shop" className="btn fit">
+                    {x.redeem}
                   </Link>
                 </div>
               </div>
-            </Rise>
-            <div className="split" style={{ marginTop: 100 }}>
-              <h3 className="small-h" style={{ marginBottom: 32 }}>
-                {c.faqTitle}
-              </h3>
+            ))
+          ) : (
+            <div className="tile sm" style={{ justifyContent: "center" }}>
+              <p style={{ margin: 0 }}>
+                {st(orders) === "load" ? "…" : st(orders) === "err" ? c.failed : c.oSub ?? c.empty}
+              </p>
+            </div>
+          )}
+        </Shelf>
+
+        {/* 4. GAME NẠP BẰNG COIN */}
+        <Shelf id="games" title={x.gamesT}>
+          {GAMES.map(([g, to], i) => (
+            <div
+              key={g}
+              className="tile sm"
+              style={{ background: FALLBACK[GAME_BG[i % GAME_BG.length]] }}
+            >
+              <h3>{g}</h3>
+              <p>Coin</p>
               <div>
-                {(c.faq ?? []).map(([q, a]) => (
-                  <details key={q}>
-                    <summary>{q}</summary>
-                    <p>{a}</p>
-                  </details>
-                ))}
+                <Link to={to} className="btn fit">
+                  {x.topup}
+                </Link>
               </div>
+            </div>
+          ))}
+        </Shelf>
+
+        {/* 5. XẾP HẠNG */}
+        <section id="rank" className="wrap sec" style={{ scrollMarginTop: 120 }}>
+          <p className="cap">{c.rLabel}</p>
+          <h2 style={{ marginTop: 8 }}>{rankTitle}</h2>
+          <p className="body" style={{ marginTop: 12, maxWidth: 480 }}>
+            {c.rSub}
+          </p>
+          {st(board) === "ok" && (
+            <div className="grid3">
+              {top3.map((r) => (
+                <div key={r.rank} className="panel">
+                  <span className="cap">
+                    TOP {r.rank} · {c.week}
+                  </span>
+                  <div className="num">{nf(r.coins, lang)}</div>
+                  <p className="body">{c.unit}</p>
+                  <p style={{ font: '500 20px/1.3 "Inter",sans-serif', margin: "16px 0 0" }}>{r.name}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          {rest.length > 0 && (
+            <div style={{ marginTop: 24 }}>
+              {rest.map((r) => (
+                <div key={r.rank} className="lrow">
+                  <span className="cap" style={{ width: 32 }}>
+                    {String(r.rank).padStart(2, "0")}
+                  </span>
+                  <span style={{ flex: 1 }}>{r.name}</span>
+                  <span style={{ color: "#9b9b9b" }}>
+                    {nf(r.coins, lang)} {c.unit}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {st(board) === "load" && (
+            <p className="body" style={{ marginTop: 32 }}>
+              …
+            </p>
+          )}
+          {(st(board) === "empty" || st(board) === "err") && (
+            <p className="body" style={{ marginTop: 32 }}>
+              {st(board) === "err" ? c.failed : c.empty}
+            </p>
+          )}
+        </section>
+
+        {/* 6. MỜI BẠN + CREATOR */}
+        <section className="wrap sec two">
+          <div id="invite" className="invite" style={{ background: bgOf("meadow"), scrollMarginTop: 120 }}>
+            <h2>{`${c.iTitleA ?? ""} ${c.iTitleB ?? ""}`.trim()}</h2>
+            <p className="body" style={{ color: "rgba(255,255,255,.75)", marginTop: 12 }}>
+              {c.iBody}
+            </p>
+            <div className="stats">
+              {(c.iCols ?? []).map(([big, d]) => (
+                <div key={big}>
+                  <div className="big">{big}</div>
+                  <p>{d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div id="creator" className="panel" style={{ marginTop: 24, scrollMarginTop: 120 }}>
+            <p className="cap">{c.cLabel}</p>
+            <h2 style={{ marginTop: 8, fontSize: 32 }}>
+              {c.cTitleA} {c.cTitleB}
+            </h2>
+            <p style={{ font: '500 16px/1.4 "Inter",sans-serif', margin: "16px 0 0" }}>{c.cH3}</p>
+            <p className="body" style={{ marginTop: 8 }}>
+              {c.cBody}
+            </p>
+            <ul className="perks">
+              {(c.cPerks ?? []).map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+            <div style={{ display: "grid", gap: 8, marginTop: 24 }}>
+              {x.rows.map((r) => (
+                <div key={r} className="row">
+                  <span>{r}</span>
+                  <span className="r" style={{ color: "#61a133" }}>
+                    {x.ok}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 24 }}>
+              <a href={CREATOR_URL} className="btn fit">
+                {c.cCta}
+                <Ico d={ICON.right} size={16} />
+              </a>
             </div>
           </div>
         </section>
 
-                     {/* 10. KẾT: ảnh thiên nhiên + vệt sáng xanh tím */}
-        <section className="close" style={{ background: bgOf("closing") }}>
-          <div className="seam" />
-          <div
-            style={{
-              position: "absolute",
-              left: "8%",
-              right: "8%",
-              top: 0,
-              height: 90,
-              background: "linear-gradient(90deg,transparent,#219ff8,#847dff,transparent)",
-              opacity: 0.35,
-              filter: "blur(30px)",
-              pointerEvents: "none",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "linear-gradient(#050505,rgba(5,5,5,.15) 28%,rgba(5,5,5,.1) 60%,#050505)",
-              pointerEvents: "none",
-            }}
-          />
-          <div className="wrap" style={{ position: "relative" }}>
-            <Rise>
-              <h2 className="close-t">
-                {c.closeA} <em>{c.closeB}</em>
-              </h2>
-              <p className="hero-sub" style={{ marginTop: 28 }}>
-                {c.closeSub}
-              </p>
-              <div
-                style={{
-                  marginTop: 32,
-                  display: "flex",
-                  gap: 12,
-                  justifyContent: "center",
-                  flexWrap: "wrap",
-                }}
+        {/* 7. CHI TIẾT + HỎI ĐÁP */}
+        <section id="details" className="wrap sec" style={{ scrollMarginTop: 120 }}>
+          <p className="body" style={{ font: '500 clamp(22px,4vw,32px)/1.3 "Inter",sans-serif', color: "#fff", maxWidth: 760 }}>
+            {story(fx.story)}
+          </p>
+          <h2 style={{ marginTop: 56 }}>
+            {c.dTitleA} {c.dTitleB}
+          </h2>
+          <div className="cols">
+            {(c.dItems ?? []).map(([t, d]) => (
+              <div key={t}>
+                <h3>{t}</h3>
+                <p>{d}</p>
+              </div>
+            ))}
+            <div>
+              <h3>{x.transparent}</h3>
+              <p>{x.transparentText}</p>
+              <Link
+                to="/about"
+                style={{ display: "inline-block", marginTop: 12, textDecoration: "underline", textUnderlineOffset: 4 }}
               >
+                {x.aboutLink}
+              </Link>
+            </div>
+          </div>
+          <h2 style={{ marginTop: 72, marginBottom: 24 }}>{c.faqTitle}</h2>
+          <div>
+            {(c.faq ?? []).map(([q, a]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* 8. KẾT */}
+        <section className="wrap sec">
+          <div className="close" style={{ background: bgOf("closing") }}>
+            <div className="shade" />
+            <div className="hero-b">
+              <h2 style={{ fontSize: "clamp(34px,7vw,56px)" }}>
+                {c.closeA} {c.closeB}
+              </h2>
+              <p className="sub">{c.closeSub}</p>
+              <div className="btnrow">
                 <Link to="/register" className="btn">
                   {c.ctaAccount}
-                  <span aria-hidden>→</span>
                 </Link>
                 <a href={CREATOR_URL} className="btn btn2">
                   {c.ctaCreator}
-                  <span aria-hidden>→</span>
                 </a>
               </div>
-            </Rise>
+            </div>
           </div>
         </section>
       </main>
@@ -951,16 +630,9 @@ export default function CloudVIPLanding() {
             <div className="fbrand">
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <Logo size={36} />
-                <span style={{ font: "400 17px/1 var(--sans)" }}>{x.brand}</span>
+                <span style={{ font: '500 17px/1 "Inter",sans-serif' }}>{x.brand}</span>
               </div>
-              <p
-                style={{
-                  font: "300 15px/1.5 var(--sans)",
-                  color: "#9b9b9b",
-                  margin: "20px 0 0",
-                  maxWidth: 300,
-                }}
-              >
+              <p className="body" style={{ marginTop: 20, maxWidth: 300, fontSize: 15 }}>
                 {c.manifesto}
               </p>
             </div>
@@ -1026,24 +698,58 @@ export default function CloudVIPLanding() {
               </ul>
             </div>
           </div>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "space-between",
-              gap: 12,
-              marginTop: 64,
-              paddingTop: 24,
-              borderTop: "1px solid rgba(255,255,255,.14)",
-              font: "300 13px/1.4 var(--sans)",
-              color: "#9b9b9b",
-            }}
-          >
-            <span>© {new Date().getFullYear()} Nxx315 Studio</span>
-            <span>Roblox · Creator</span>
+          <p className="body" style={{ marginTop: 48, fontSize: 13 }}>
+            © {new Date().getFullYear()} Nxx315 Studio
+          </p>
+          <div className="mark" aria-hidden="true">
+            NXX315
           </div>
         </div>
       </footer>
+
+      {/* THANH ĐIỀU HƯỚNG NỔI */}
+      <nav className="dock" aria-label={x.menu}>
+        {dock.map(([to, d], i) => (
+          <Link
+            key={to}
+            to={to}
+            className={`dk ${i === 0 ? "on" : ""}`}
+            aria-label={x.navL[i]}
+            onClick={i === 0 ? () => window.scrollTo({ top: 0, behavior: "smooth" }) : undefined}
+          >
+            <Ico d={d} />
+          </Link>
+        ))}
+        <button type="button" className="dk" aria-label={x.navL[4]} onClick={() => setMenu(true)}>
+          <Ico d={ICON.more} sw={3} />
+        </button>
+      </nav>
+
+      {/* MENU TRƯỢT TỪ TRÁI */}
+      {menu && (
+        <>
+          <div className="scrim" onClick={() => setMenu(false)} />
+          <aside className="drawer" aria-label={x.menu}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <Logo size={32} />
+              <button type="button" className="rnd" aria-label={x.close} onClick={() => setMenu(false)}>
+                <Ico d={ICON.x} size={20} />
+              </button>
+            </div>
+            {(c.nav ?? []).map(([id, l]) => (
+              <button key={id} type="button" className="dl" onClick={() => goto(id)}>
+                {l}
+              </button>
+            ))}
+            <Link to="/login" className="dl">
+              {c.login}
+            </Link>
+            <Link to="/register" className="btn" style={{ marginTop: 12 }}>
+              {c.start}
+            </Link>
+          </aside>
+        </>
+      )}
     </div>
   );
 }
