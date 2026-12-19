@@ -4,7 +4,7 @@ import { Home, ListChecks, Gift, Wallet, User } from "lucide-react";
 import { useI18n } from "../i18n/index.js";
 
 // Icon nhà tô đặc có khoét cửa (giống Krea): vẽ riêng vì lucide chỉ có bản nét, tô đặc sẽ mất cửa.
-function HomeSolid({ size = 23 }) {
+function HomeSolid({ size = 24 }) {
   return (
     <svg
       width={size}
@@ -34,9 +34,9 @@ const tabs = [
 // pointer-events-none để bấm xuyên qua được vào nội dung.
 const FADE_MASK = "linear-gradient(to top, #000 0%, #000 40%, transparent 100%)";
 
-/* Thanh điều hướng dưới: viên thuốc kính MỎNG nổi, chỉ có biểu tượng (không chữ), kiểu Krea.
- * - Viên thuốc: cao ~56px (lề 4px + nút 48px), nền kính mờ, viền mảnh, vệt sáng mép trên, bóng đổ mềm.
- *   Chế độ trắng nền gần đặc (95%) để chữ phía sau không lộ qua.
+/* Thanh điều hướng dưới: viên thuốc kính nổi, chỉ có biểu tượng (không chữ), kiểu Krea.
+ * - Viên thuốc: cao ~64px (lề 6px + nút 52px) — vừa phải, không quá mỏng cũng không quá dày.
+ *   Nền kính mờ, viền mảnh, vệt sáng mép trên, bóng đổ mềm. Chế độ trắng nền gần đặc (95%).
  * - Mục đang chọn: viên rộng hơn, có chiều sâu (chuyển màu + vệt sáng + bóng nhẹ); icon tô đặc.
  * - Mục còn lại: icon nét mảnh, màu xám dịu.
  * Dùng chung cho mọi trang.
@@ -52,7 +52,7 @@ export default function BottomNav() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#f6f8fa]/85 via-[#f6f8fa]/45 to-transparent backdrop-blur-md dark:from-[#0b1120]/85 dark:via-[#0b1120]/45"
         style={{
-          height: "calc(6.5rem + env(safe-area-inset-bottom))",
+          height: "calc(7rem + env(safe-area-inset-bottom))",
           WebkitMaskImage: FADE_MASK,
           maskImage: FADE_MASK,
         }}
@@ -62,7 +62,7 @@ export default function BottomNav() {
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div
-          className="mx-auto flex max-w-md items-center gap-0.5 rounded-full border border-slate-200/90 bg-white/95 p-1 shadow-[0_8px_26px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl dark:border-white/[0.14] dark:bg-[#141414]/80 dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.015))] dark:shadow-[0_8px_26px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] md:max-w-lg"
+          className="mx-auto flex max-w-md items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl dark:border-white/[0.14] dark:bg-[#141414]/80 dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.015))] dark:shadow-[0_8px_28px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] md:max-w-lg"
         >
           {tabs.map(({ path, labelKey, icon: Icon, fill, solid: Solid }) => {
             const active = pathname === path || pathname.startsWith(path + "/");
@@ -73,17 +73,17 @@ export default function BottomNav() {
                 aria-label={t(labelKey)}
                 aria-current={active ? "page" : undefined}
                 onClick={() => navigate(path)}
-                className={`flex h-12 min-w-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
+                className={`flex h-[52px] min-w-0 items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
                   active
                     ? "flex-[1.6] bg-[linear-gradient(180deg,#f4f6fc,#e1e6f3)] text-[#1b2140] shadow-[0_1px_3px_rgba(30,35,64,0.16),inset_0_1px_0_#ffffff] ring-1 ring-slate-300/50 dark:bg-[#262628] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.15),rgba(255,255,255,0.05))] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] dark:ring-0"
                     : "flex-1 text-slate-400 dark:text-[#8e8e93]"
                 }`}
               >
                 {active && Solid ? (
-                  <Solid size={23} />
+                  <Solid size={24} />
                 ) : (
                   <Icon
-                    size={23}
+                    size={24}
                     strokeWidth={active ? 2.2 : 1.7}
                     fill={active && fill ? "currentColor" : "none"}
                     fillOpacity={active && fill ? 0.25 : undefined}
