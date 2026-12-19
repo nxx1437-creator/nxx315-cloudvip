@@ -31,8 +31,8 @@ const tabs = [
 
 /* Thanh điều hướng dưới: viên thuốc nổi, chỉ có biểu tượng (không chữ), kiểu Krea.
  * - Viên thuốc: cao ~64px (lề 6px + nút 52px). Viền mảnh, vệt sáng mép trên, bóng đổ mềm.
- *   Nền gần đặc (trắng 95% / đen 92%), KHÔNG làm mờ gì phía sau và KHÔNG có lớp phủ mờ dần
- *   dưới thanh: nội dung trang luôn rõ nét, không bị "sương" như cận.
+ *   Nền ĐẶC HOÀN TOÀN (trắng / đen #141414), không trong suốt, không làm mờ gì phía sau và không có
+ *   lớp phủ mờ dần dưới thanh: nội dung trang luôn rõ nét, không lộ gì xuyên qua viên thuốc.
  * - Mục đang chọn: viên rộng hơn, có chiều sâu (chuyển màu + vệt sáng + bóng nhẹ); icon tô đặc.
  * - Mục còn lại: icon nét mảnh, màu xám dịu.
  * Dùng chung cho mọi trang.
@@ -48,7 +48,7 @@ export default function BottomNav() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div
-        className="mx-auto flex max-w-md items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] dark:border-white/[0.14] dark:bg-[#141414]/92 dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.015))] dark:shadow-[0_8px_28px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] md:max-w-lg"
+        className="mx-auto flex max-w-md items-center gap-1 rounded-full border border-slate-200 bg-white p-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] dark:border-white/[0.14] dark:bg-[#141414] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.015))] dark:shadow-[0_8px_28px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)] md:max-w-lg"
       >
         {tabs.map(({ path, labelKey, icon: Icon, fill, solid: Solid }) => {
           const active = pathname === path || pathname.startsWith(path + "/");
