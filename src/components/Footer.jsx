@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 
 const COLUMNS = [
@@ -54,19 +54,6 @@ const socialCls =
   "nf-link flex h-10 w-10 items-center justify-center rounded-lg";
 
 export default function Footer() {
-  useEffect(() => {
-    const existingScript = document.querySelector(
-      'script[src="https://images.dmca.com/Badges/DMCABadgeHelper.min.js"]'
-    );
-    if (!existingScript) {
-      const script = document.createElement("script");
-      script.src =
-        "https://images.dmca.com/Badges/DMCABadgeHelper.min.js";
-      script.async = true;
-      document.body.appendChild(script);
-    }
-  }, []);
-
   return (
     <footer className="nf relative mt-10 overflow-hidden px-6 pb-40 pt-12">
       <style>{CSS}</style>
@@ -130,20 +117,6 @@ export default function Footer() {
               </ul>
             </div>
           ))}
-        </div>
-
-        {/* DMCA */}
-        <div className="mt-12 flex justify-start">
-          <a
-            href="//www.dmca.com/Protection/Status.aspx?ID=589ed88f-5735-4ea1-8a59-fb1a4ad96159"
-            title="DMCA.com Protection Status"
-            className="dmca-badge"
-          >
-            <img
-              src="https://images.dmca.com/Badges/dmca_protected_sml_120n.png?ID=589ed88f-5735-4ea1-8a59-fb1a4ad96159"
-              alt="DMCA.com Protection Status"
-            />
-          </a>
         </div>
       </div>
 
