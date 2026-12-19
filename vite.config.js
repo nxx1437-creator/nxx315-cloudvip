@@ -151,6 +151,11 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // Đổi hậu tố tên file JS (-r2) để mọi máy lỡ giữ bản cũ/hỏng của file cùng tên
+        // (vd. file JS bị cache nhầm nội dung "recover.js" 1 năm) bắt buộc tải lại file mới.
+        // Nếu sau này cần "ép tải lại" toàn bộ lần nữa thì đổi -r2 thành -r3...
+        entryFileNames: "assets/[name]-[hash]-r2.js",
+        chunkFileNames: "assets/[name]-[hash]-r2.js",
         manualChunks(id) {
           if (id.includes("/pages/")) {
             const parts = id.split("/pages/");
