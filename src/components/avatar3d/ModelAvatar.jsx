@@ -1,24 +1,17 @@
 // src/components/avatar3d/ModelAvatar.jsx — hiển thị MODEL 3D THẬT (.glb hoặc .vrm) đứng trên ảnh bìa hồ sơ.
-// Model làm ở ngoài (VRoid Studio → .vrm, Meshy/Tripo/Blender → .glb), đặt ở public/models/ (link "/models/ten.glb") hoặc link https.
+// Model làm ở ngoài (VRoid Studio → .vrm, Blender / công cụ ảnh-sang-3D → .glb), đặt ở public/models/ (link "/models/ten.glb") hoặc link https.
 // Tự canh: model được thu về cao ~1.8, chân chạm sàn, đứng giữa, nhìn thẳng. Đứng yên, không xoay. Không chặn cuộn trang.
 // Nền trong suốt → đặt được lên ảnh bìa. Nếu tải model lỗi thì không hiện gì (không làm hỏng trang).
-// KIỂU TOON (giống nhân vật game Messenger): đổi mọi vật liệu sang MeshToonMaterial (màu chia 3 bậc, giữ nguyên texture)
-//   + viền đen mảnh quanh nhân vật (kỹ thuật "inverted hull": vẽ lại mesh phình ra theo pháp tuyến, chỉ hiện mặt sau).
-// NHẸ: chỉ 1 canvas, frameloop="demand" (nhân vật đứng yên nên chỉ vẽ lại khi cần, không ngốn pin), dpr tối đa 1.5.
+// KIỂU TOON: đổi mọi vật liệu sang MeshToonMaterial (màu chia 3 bậc, giữ nguyên texture) + viền đen mảnh (inverted hull).
+// NHẸ: chỉ 1 canvas, frameloop="demand" (nhân vật đứng yên nên chỉ vẽ lại khi cần), dpr tối đa 1.5.
 import React, { Suspense, useMemo } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { safeModelUrl } from "./avatarUtils.js";
 
-// chỉ cho phép file cùng site (/models/...) hoặc https
-export function safeModelUrl(u) {
-  if (typeof u !== "string") return null;
-  const s = u.trim();
-  if (s.startsWith("/models/") && !s.includes("..")) return s;
-  if (/^https:\/\/[^\s]+$/i.test(s)) return s;
-  return null;
-}
+export { safeModelUrl };
 
 const TARGET_H = 1.8;
 const OUTLINE_WORLD = 0.014; // độ dày viền (đơn vị thế giới, nhân vật cao 1.8)
@@ -38,10 +31,11 @@ function makeGradient() {
 function makeOutlineMaterial(localThickness) {
   const m = new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide });
   m.onBeforeCompile = (shader) => {
+    // dùng thuộc tính `normal` (luôn có) chứ không dùng objectNormal (MeshBasicMaterial không khai báo khi mesh không có skin)
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
-       transformed += normalize(objectNormal) * ${localThickness.toFixed(6)};`
+       transformed += normalize(normal) * ${localThickness.toFixed(6)};`
     );
   };
   return m;
