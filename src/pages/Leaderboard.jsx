@@ -1,7 +1,8 @@
 // src/pages/Leaderboard.jsx — bảng xếp hạng (bấm avatar/tên để xem trang cá nhân)
 // - Giao diện kiểu trang Contests của Higgsfield: hàng tab gạch chân (Làm nhiệm vụ / Tổng Coin), hàng chip khung thời gian
-//   cuộn ngang, 3 thẻ top lớn trượt ngang (ảnh bìa phủ kín, viên trạng thái trên, giá trị có vòng nguyệt quế dưới),
+//   cuộn ngang, 3 thẻ top nhỏ trượt ngang (ảnh bìa phủ kín, viên trạng thái trên, giá trị có vòng nguyệt quế dưới),
 //   rồi danh sách Top 10 dạng dòng có đường kẻ mỏng. Màu nhấn: xanh chanh (#d9ff3f).
+//   KÍCH CỠ THẺ TOP 3: sửa ở PodiumCard (w-[58%], max-w-[240px], aspect-[3/4]) và 2 ô skeleton ở phần loading.
 //   Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
 // - Mỗi lần vào trang, mặc định mở tab "Tổng Coin" (đổi ở useState của mode trong component Leaderboard).
 // - CHỈ TIÊU: sửa số ở hằng số TARGETS bên dưới (theo chế độ + khung thời gian). "Tất cả thời gian" không có chỉ tiêu.
@@ -51,8 +52,7 @@ const TOP_N = 10;
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 const nameOf = (u) => u?.display_name || u?.username || "Người dùng";
 
-// Màu nhấn + nhãn mục (giống kiểu Higgsfield)
-const LIME = "#d9ff3f";
+// Nhãn mục (giống kiểu Higgsfield); màu nhấn xanh chanh là #d9ff3f
 const LABEL = "text-[12.5px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400";
 
 /* Số mili-giây còn lại đến 0h thứ Hai tới (giờ Việt Nam, UTC+7, không có giờ mùa hè) */
@@ -171,8 +171,8 @@ function PrizeBanner({ target }) {
 function Laurel({ flip = false }) {
   return (
     <svg
-      width="22"
-      height="34"
+      width="15"
+      height="23"
       viewBox="0 0 22 34"
       fill="currentColor"
       aria-hidden="true"
@@ -192,8 +192,9 @@ function Laurel({ flip = false }) {
   );
 }
 
-/* ---------- Thẻ top 1-2-3 (lớn, trượt ngang, luôn nền đen) ----------
- * Có ảnh bìa: ảnh phủ kín thẻ, tối dần xuống dưới. Chưa có ảnh bìa: nền xám đen pha nhẹ màu nhấn (accent) của web. */
+/* ---------- Thẻ top 1-2-3 (nhỏ gọn, trượt ngang, luôn nền đen) ----------
+ * Có ảnh bìa: ảnh phủ kín thẻ, tối dần xuống dưới. Chưa có ảnh bìa: nền xám đen pha nhẹ màu nhấn (accent) của web.
+ * Muốn to/nhỏ hơn: đổi w-[58%] / max-w-[240px] / aspect-[3/4] ở dòng đầu của return bên dưới. */
 function PodiumCard({ user, rank, mode, target, prizeOn, onOpen }) {
   const [coverOk, setCoverOk] = useState(true);
   if (!user) return null;
@@ -204,7 +205,7 @@ function PodiumCard({ user, rank, mode, target, prizeOn, onOpen }) {
 
   return (
     <div
-      className={`relative aspect-[3/4.4] w-[84%] max-w-[340px] shrink-0 snap-center overflow-hidden rounded-[26px] border bg-black ${
+      className={`relative aspect-[3/4] w-[58%] max-w-[240px] shrink-0 snap-start overflow-hidden rounded-[22px] border bg-black ${
         first ? "border-[#d9ff3f]/60" : "border-white/10"
       }`}
     >
@@ -223,20 +224,20 @@ function PodiumCard({ user, rank, mode, target, prizeOn, onOpen }) {
       <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/90" />
 
       {/* Viên trạng thái trên cùng */}
-      <div className="absolute inset-x-0 top-4 flex flex-wrap justify-center gap-2 px-3">
+      <div className="absolute inset-x-0 top-3 flex flex-wrap justify-center gap-1.5 px-2">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold backdrop-blur ${
+          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold backdrop-blur ${
             first
               ? "border-[#d9ff3f]/70 bg-[#d9ff3f]/15 text-[#d9ff3f]"
               : "border-white/15 bg-black/50 text-slate-300"
           }`}
         >
-          {first ? <span className="h-1.5 w-1.5 rounded-full bg-[#d9ff3f]" /> : <Flag size={13} />}
+          {first ? <span className="h-1.5 w-1.5 rounded-full bg-[#d9ff3f]" /> : <Flag size={11} />}
           Hạng {rank}
         </span>
         {reached && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-black/50 px-3 py-1 text-[13px] font-semibold text-emerald-300 backdrop-blur">
-            <Check size={13} strokeWidth={3} /> Đạt chỉ tiêu
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-black/50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-300 backdrop-blur">
+            <Check size={11} strokeWidth={3} /> Đạt chỉ tiêu
           </span>
         )}
       </div>
@@ -245,46 +246,44 @@ function PodiumCard({ user, rank, mode, target, prizeOn, onOpen }) {
       <button
         onClick={() => onOpen(user)}
         aria-label={`Xem trang cá nhân ${name}`}
-        className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 transition active:scale-95"
+        className="absolute left-1/2 top-[40%] -translate-x-1/2 -translate-y-1/2 transition active:scale-95"
       >
         <LbAvatar
           src={user.avatar_url}
           name={name}
-          size="h-24 w-24"
-          text="text-3xl"
+          size="h-16 w-16"
+          text="text-2xl"
           ring="ring-2 ring-white/30"
           userId={user.id}
-          frameW={4}
+          frameW={3}
         />
       </button>
 
       {/* Giá trị + tên dưới cùng */}
-      <button onClick={() => onOpen(user)} className="absolute inset-x-0 bottom-0 px-4 pb-6 text-center">
-        <span className="flex items-center justify-center gap-2 text-white/70">
+      <button onClick={() => onOpen(user)} className="absolute inset-x-0 bottom-0 px-2 pb-3.5 text-center">
+        <span className="flex items-center justify-center gap-1.5 text-white/70">
           <Laurel />
-          <span className="text-[26px] font-bold leading-none text-white">
+          <span className="text-[19px] font-bold leading-none text-white">
             {fmt(user.value)}
             {mode === "tasks" ? " lượt" : " Coin"}
           </span>
           <Laurel flip />
         </span>
-        <span className="mt-2 flex items-center justify-center gap-1.5 text-[16px] font-semibold text-white">
+        <span className="mt-1.5 flex items-center justify-center gap-1 text-[14px] font-semibold text-white">
           <span className="truncate">{name}</span>
-          {user.is_verified === true && <VerifiedBadge size={14} />}
+          {user.is_verified === true && <VerifiedBadge size={13} />}
         </span>
         {mode === "coins" && (
-          <span className="mt-0.5 block text-[12.5px] text-slate-400">(≈ {fmt(user.value)}đ)</span>
+          <span className="block text-[11.5px] text-slate-400">(≈ {fmt(user.value)}đ)</span>
         )}
         {/* Thưởng đua top tuần: đạt chỉ tiêu mới nhận, chưa đạt thì không */}
         {prizeOn &&
           (reached ? (
-            <span className="mt-1 block text-[12.5px] font-extrabold text-emerald-400">
+            <span className="mt-1 block text-[12px] font-extrabold text-emerald-400">
               Nhận thưởng +{fmt(PRIZES[rank])} xu
             </span>
           ) : (
-            <span className="mt-1 block text-[12.5px] font-bold text-rose-400">
-              Chưa đạt chỉ tiêu — không nhận thưởng
-            </span>
+            <span className="mt-1 block text-[11.5px] font-bold text-rose-400">Chưa đạt chỉ tiêu — không nhận thưởng</span>
           ))}
       </button>
     </div>
@@ -458,7 +457,7 @@ export default function Leaderboard() {
               role="tab"
               aria-selected={mode === m.key}
               onClick={() => setMode(m.key)}
-              className={`relative shrink-0 py-3.5 text-[16px] font-semibold transition ${
+              className={`relative shrink-0 py-3 text-[15px] font-semibold transition ${
                 mode === m.key ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-slate-500"
               }`}
             >
@@ -477,7 +476,7 @@ export default function Leaderboard() {
               key={x.key}
               onClick={() => setPeriod(x.key)}
               aria-pressed={period === x.key}
-              className={`shrink-0 rounded-full border px-4 py-1.5 text-[14px] font-semibold transition ${
+              className={`shrink-0 rounded-full border px-3.5 py-1 text-[13.5px] font-semibold transition ${
                 period === x.key
                   ? "border-transparent bg-[#d9ff3f] text-black"
                   : "border-black/15 text-slate-600 dark:border-white/15 dark:text-slate-300"
@@ -488,7 +487,7 @@ export default function Leaderboard() {
           ))}
         </div>
 
-        <p className="mt-3 text-[14px] leading-snug text-slate-500 dark:text-slate-400">{subtitle}</p>
+        <p className="mt-3 text-[13.5px] leading-snug text-slate-500 dark:text-slate-400">{subtitle}</p>
 
         {/* Phần thưởng đua top tuần (chỉ bảng Tổng Coin, khung "Tuần này"; đang tắt bằng PRIZE_RACE_ON) */}
         {prizeOn && (
@@ -498,9 +497,9 @@ export default function Leaderboard() {
         )}
 
         {loading ? (
-          <div className={`-mx-4 mt-4 flex gap-3 overflow-hidden px-4 ${hideBar}`}>
-            <div className="aspect-[3/4.4] w-[84%] max-w-[340px] shrink-0 animate-pulse rounded-[26px] bg-black/80 dark:bg-white/10" />
-            <div className="aspect-[3/4.4] w-[84%] max-w-[340px] shrink-0 animate-pulse rounded-[26px] bg-black/80 dark:bg-white/10" />
+          <div className={`-mx-4 mt-3 flex gap-3 overflow-hidden px-4 ${hideBar}`}>
+            <div className="aspect-[3/4] w-[58%] max-w-[240px] shrink-0 animate-pulse rounded-[22px] bg-black/80 dark:bg-white/10" />
+            <div className="aspect-[3/4] w-[58%] max-w-[240px] shrink-0 animate-pulse rounded-[22px] bg-black/80 dark:bg-white/10" />
           </div>
         ) : items.length === 0 ? (
           <Card className="mt-4 p-8 text-center text-[15px] text-slate-500 dark:text-slate-400">
@@ -508,10 +507,8 @@ export default function Leaderboard() {
           </Card>
         ) : (
           <>
-            {/* Top 3: thẻ lớn trượt ngang */}
-            <div
-              className={`-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 ${hideBar}`}
-            >
+            {/* Top 3: thẻ nhỏ trượt ngang */}
+            <div className={`-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 ${hideBar}`}>
               {[0, 1, 2].map((i) => (
                 <PodiumCard
                   key={items[i]?.id || i}
@@ -527,7 +524,7 @@ export default function Leaderboard() {
 
             {/* Top hiện tại của bạn */}
             {myId && (
-              <section className="mt-7">
+              <section className="mt-6">
                 <h2 className={LABEL}>Top hiện tại của bạn · {p.text}</h2>
 
                 <Card className="mt-3 p-4">
@@ -616,7 +613,7 @@ export default function Leaderboard() {
             )}
 
             {/* Danh sách Top 10 */}
-            <section className="mt-7">
+            <section className="mt-6">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className={LABEL}>
                   Top {TOP_N} {mode === "tasks" ? "làm nhiệm vụ" : "Coin kiếm được"} · {p.text}
@@ -635,7 +632,7 @@ export default function Leaderboard() {
         )}
 
         {/* Hướng dẫn (thu gọn) */}
-        <Card className="mt-7">
+        <Card className="mt-6">
           <button
             onClick={() => setGuideOpen((v) => !v)}
             aria-expanded={guideOpen}
