@@ -74,6 +74,14 @@ const MENU = [
   },
 ];
 
+// Điện thoại (kiểu Krea): phần dưới đường kẻ là các dòng chữ trơn, không icon
+const MOBILE_TEXT_ROWS = [
+  { label: "Hướng dẫn", path: "/guide" },
+  { label: "Trung tâm trợ giúp", path: "/help" },
+  { label: "Liên hệ hỗ trợ", path: "/support" },
+  { label: "Điều khoản", path: "/terms" },
+];
+
 const BADGE_STYLES = {
   hot: "bg-rose-500 text-white",
   new: "bg-emerald-500 text-white",
@@ -100,8 +108,9 @@ function groupOfPath(path) {
 }
 
 // docked = true (máy tính): khung menu bo góc gắn cố định bên trái, màu sáng, không có lớp phủ, không tự đóng khi chuyển trang.
-// docked = false (điện thoại): khung menu TỐI trượt ra full chiều cao như Krea — ô icon màu, mục đang xem nổi nền,
-// thẻ tài khoản dưới đáy, nút X tròn nằm trong khung (góc phải trên), phần trang bên phải lộ ra mờ.
+// docked = false (điện thoại): khung menu TỐI phẳng, full chiều cao, đúng kiểu Krea — chữ nhỏ gọn, ô icon nhỏ,
+// mục đang xem nổi nền, đường kẻ chia nhóm, dòng chữ trơn bên dưới, thẻ tài khoản tròn dưới đáy.
+// Phần trang bên phải lộ ra với 2 góc bo (do hai miếng chêm ở mép khung).
 export default function Sidebar({ open, onClose, docked = false }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -192,164 +201,216 @@ export default function Sidebar({ open, onClose, docked = false }) {
       </span>
     ) : null;
 
-  /* ========================= ĐIỆN THOẠI: khung tối kiểu Krea ========================= */
+  /* ========================= ĐIỆN THOẠI: khung tối phẳng kiểu Krea ========================= */
   if (!docked) {
     const initial = (email || "N").trim().charAt(0).toUpperCase();
+    const iconItems = MENU.filter((m) => m.label !== "Hướng dẫn" && m.label !== "Hỗ trợ");
+
+    // Nhãn viên thuốc: nền tối, viền chuyển màu cam → xanh (như "New", "70% off" của Krea)
+    const renderPill = (item) =>
+      item.badge ? (
+        <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-500 to-blue-500 p-[1.5px]">
+          <span className="block rounded-full bg-[#141b3a] px-2 py-[3px] text-[12px] font-semibold leading-none text-white">
+            {item.badge}
+          </span>
+        </span>
+      ) : null;
+
+    const BG = "#141414";
 
     return (
       <>
-        {/* Lớp phủ tối, phần trang bên phải khung lộ ra mờ (phủ cả thanh đầu trang) */}
+        {/* Lớp phủ nhẹ, phần trang bên phải khung lộ ra (phủ cả thanh đầu trang) */}
         <div
-          className={`fixed inset-0 z-[60] bg-black/65 transition-opacity duration-200 ${
+          className={`fixed inset-0 z-[60] bg-black/40 transition-opacity duration-200 ${
             open ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
           onClick={onClose}
         />
 
-        {/* Khung trượt */}
+        {/* Khung phẳng, rộng ~82% màn hình */}
         <aside
-          className={`fixed inset-y-0 left-0 z-[70] flex transform-gpu flex-col rounded-r-[28px] bg-[#141414] text-white shadow-2xl transition-transform duration-200 ease-out will-change-transform ${
+          className={`fixed inset-y-0 left-0 z-[70] flex transform-gpu flex-col bg-[#141414] text-white transition-transform duration-200 ease-out will-change-transform ${
             open ? "translate-x-0" : "-translate-x-full"
           }`}
-          style={{ width: "min(84vw, 340px)", paddingTop: "env(safe-area-inset-top)" }}
+          style={{ width: "min(82vw, 360px)", paddingTop: "env(safe-area-inset-top)" }}
         >
-          {/* Logo + nút X tròn (nằm trong khung, không đè lên trang) */}
-          <div className="flex items-center justify-between gap-2 px-5 pb-3 pt-5">
+          {/* Hai miếng chêm ở mép phải: làm 2 góc trái của phần trang bên phải bo tròn */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-5 top-0 h-5 w-5"
+            style={{
+              background: `radial-gradient(circle at 100% 100%, transparent 19.5px, ${BG} 20px)`,
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-5 bottom-0 h-5 w-5"
+            style={{
+              background: `radial-gradient(circle at 100% 0%, transparent 19.5px, ${BG} 20px)`,
+            }}
+          />
+
+          {/* Logo + nút tròn (chỗ nút tìm kiếm của Krea) */}
+          <div className="flex items-center justify-between gap-2 px-5 pb-3 pt-4">
             <button
               onClick={() => handleNavigate("/dashboard")}
-              className="min-w-0 truncate text-left text-[26px] font-bold leading-none tracking-tight"
+              className="min-w-0 truncate text-left text-[22px] font-semibold leading-none tracking-tight"
             >
               Nxx315 <span className="text-emerald-400">Studio</span>
             </button>
             <button
               onClick={onClose}
               aria-label="Close"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 text-white transition active:scale-95"
             >
-              <X size={19} />
+              <X size={18} />
             </button>
           </div>
 
-          {/* Menu */}
-          <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {MENU.map((item) => {
-              const Icon = item.icon;
+          {/* Danh sách chính */}
+          <nav className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="space-y-0.5">
+              {iconItems.map((item) => {
+                const Icon = item.icon;
 
-              // Mục có con → bấm để sổ ra / thu vào
-              if (item.children) {
-                const isOpen = openGroups.has(item.label);
-                const hasActiveChild = item.children.some((c) => c.path === activePath);
-                return (
-                  <div key={item.label}>
-                    <button
-                      onClick={() => toggleGroup(item.label)}
-                      aria-expanded={isOpen}
-                      className={`flex w-full items-center gap-4 rounded-2xl px-3 py-2.5 text-left transition-colors active:bg-[#222] ${
-                        isOpen || hasActiveChild ? "bg-[#1c1c1c]" : ""
-                      }`}
-                    >
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${item.tone}`}
-                      >
-                        <Icon size={19} />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-[18px] font-medium">
-                        {item.label}
-                      </span>
-                      <ChevronDown
-                        size={16}
-                        className={`shrink-0 text-white/40 transition-transform ${
-                          isOpen ? "rotate-180" : ""
+                // Mục có con → bấm để sổ ra / thu vào
+                if (item.children) {
+                  const isOpen = openGroups.has(item.label);
+                  const hasActiveChild = item.children.some((c) => c.path === activePath);
+                  return (
+                    <div key={item.label}>
+                      <button
+                        onClick={() => toggleGroup(item.label)}
+                        aria-expanded={isOpen}
+                        className={`flex w-full items-center gap-3 rounded-[18px] px-2.5 py-2 text-left transition-colors active:bg-[#222] ${
+                          hasActiveChild ? "bg-[#262626]" : ""
                         }`}
-                      />
-                    </button>
+                      >
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] ${item.tone}`}
+                        >
+                          <Icon size={14} />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+                          {item.label}
+                        </span>
+                        <ChevronDown
+                          size={15}
+                          className={`shrink-0 text-white/40 transition-transform ${
+                            isOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
 
-                    {isOpen && (
-                      <div className="ml-[29px] mt-0.5 space-y-0.5 border-l border-white/10 pl-3">
-                        {item.children.map((child) => {
-                          const ChildIcon = child.icon;
-                          const isActive = child.path === activePath;
-                          return (
-                            <button
-                              key={child.path}
-                              onClick={() => handleNavigate(child.path)}
-                              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                                isActive
-                                  ? "bg-[#262626] text-white"
-                                  : "text-white/60 active:bg-[#222]"
-                              }`}
-                            >
-                              <ChildIcon
-                                size={17}
-                                className={`shrink-0 ${isActive ? "text-emerald-400" : "text-white/40"}`}
-                              />
-                              <span
-                                className={`min-w-0 flex-1 truncate text-[16px] ${
-                                  isActive ? "font-semibold" : "font-normal"
+                      {isOpen && (
+                        <div className="ml-[22px] mt-0.5 space-y-0.5 border-l border-white/10 pl-3">
+                          {item.children.map((child) => {
+                            const ChildIcon = child.icon;
+                            const isActive = child.path === activePath;
+                            return (
+                              <button
+                                key={child.path}
+                                onClick={() => handleNavigate(child.path)}
+                                className={`flex w-full items-center gap-3 rounded-[14px] px-3 py-2 text-left transition-colors ${
+                                  isActive
+                                    ? "bg-[#262626] text-white"
+                                    : "text-white/60 active:bg-[#222]"
                                 }`}
                               >
-                                {child.label}
-                              </span>
-                              {renderBadge(child)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
+                                <ChildIcon
+                                  size={15}
+                                  className={`shrink-0 ${isActive ? "text-emerald-400" : "text-white/40"}`}
+                                />
+                                <span
+                                  className={`min-w-0 flex-1 truncate text-[14px] ${
+                                    isActive ? "font-semibold" : "font-normal"
+                                  }`}
+                                >
+                                  {child.label}
+                                </span>
+                                {renderPill(child)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
 
-              // Mục đơn
-              const isActive = item.path === activePath;
-              return (
-                <button
-                  key={item.label}
-                  onClick={() => handleNavigate(item.path)}
-                  className={`flex w-full items-center gap-4 rounded-2xl px-3 py-2.5 text-left transition-colors ${
-                    isActive ? "bg-[#262626]" : "active:bg-[#222]"
-                  }`}
-                >
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${item.tone}`}
+                // Mục đơn
+                const isActive = item.path === activePath;
+                return (
+                  <button
+                    key={item.label}
+                    onClick={() => handleNavigate(item.path)}
+                    className={`flex w-full items-center gap-3 rounded-[18px] px-2.5 py-2 text-left transition-colors ${
+                      isActive ? "bg-[#262626]" : "active:bg-[#222]"
+                    }`}
                   >
-                    <Icon size={19} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[18px] font-medium">
-                    {item.label}
-                  </span>
-                  {renderBadge(item)}
-                </button>
-              );
-            })}
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] ${item.tone}`}
+                    >
+                      <Icon size={14} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+                      {item.label}
+                    </span>
+                    {renderPill(item)}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Đường kẻ + các dòng chữ trơn (như Pricing / Enterprise / Offers) */}
+            <div className="mx-2 mt-2 border-t border-white/10" />
+            <div className="pb-2">
+              {MOBILE_TEXT_ROWS.map((row) => {
+                const isActive = row.path === activePath;
+                return (
+                  <button
+                    key={row.path}
+                    onClick={() => handleNavigate(row.path)}
+                    className={`flex w-full items-center justify-between rounded-[18px] px-3.5 py-3 text-left text-[16px] font-medium transition-colors active:bg-[#222] ${
+                      isActive ? "bg-[#262626]" : ""
+                    }`}
+                  >
+                    {row.label}
+                  </button>
+                );
+              })}
+              <button
+                onClick={handleLogout}
+                className="flex w-full items-center justify-between rounded-[18px] px-3.5 py-3 text-left text-[16px] font-medium text-rose-400 transition-colors active:bg-[#222]"
+              >
+                Đăng xuất
+                <LogOut size={16} />
+              </button>
+            </div>
           </nav>
 
-          {/* Đáy: thẻ tài khoản + đăng xuất */}
+          {/* Đáy: thẻ tài khoản tròn, vòng đôi quanh avatar */}
           <div
-            className="shrink-0 border-t border-white/10 px-3 pt-3"
-            style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 14px)" }}
+            className="shrink-0 px-4 pt-2"
+            style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
           >
             <button
               onClick={() => handleNavigate("/profile")}
-              className="flex w-full items-center gap-3 rounded-full border border-white/15 px-3 py-2.5 text-left transition active:scale-[0.98]"
+              className="flex w-full items-center gap-3 rounded-full border-2 border-white/15 py-2 pl-2.5 pr-4 text-left transition active:scale-[0.98]"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#262626] text-[17px] font-semibold ring-2 ring-white/30">
-                {initial}
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white/40 bg-[#141414] p-[3px]">
+                <span className="flex h-full w-full items-center justify-center rounded-full bg-[#262626] text-[16px] font-semibold">
+                  {initial}
+                </span>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold">
+                <span className="block truncate text-[16px] font-semibold leading-tight">
                   {email || "Tài khoản"}
                 </span>
-                <span className="block text-[13px] text-white/50">Xem hồ sơ</span>
+                <span className="block text-[14px] leading-tight text-white/50">Xem hồ sơ</span>
               </span>
               <ChevronRight size={16} className="shrink-0 text-white/40" />
-            </button>
-            <button
-              onClick={handleLogout}
-              className="mt-1.5 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-[14px] font-medium text-rose-400 transition active:scale-[0.98]"
-            >
-              <LogOut size={16} />
-              Đăng xuất
             </button>
           </div>
         </aside>
