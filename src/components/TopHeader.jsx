@@ -41,16 +41,19 @@ function useIsDesktop() {
   return desktop;
 }
 
-// Cuộn xuống khỏi đầu trang chưa? (để thanh đầu trang trong suốt ở đầu trang, có nền khi cuộn)
-function useScrolled(threshold = 6) {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled((window.scrollY || 0) > threshold);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [threshold]);
-  return scrolled;
+// Lớp mờ dần phía sau thanh đầu trang (kiểu Krea): KHÔNG có nền đặc.
+// Nội dung cuộn lên dưới các nút sẽ bị làm mờ và nhạt dần theo chiều từ trên xuống,
+// hết hẳn ở mép dưới nên không còn đường/dải trắng nào.
+// pointer-events-none để bấm xuyên qua được vào nội dung.
+const FADE_MASK = "linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%)";
+function HeaderFade() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+22px)] bg-gradient-to-b from-[#f6f8fa]/80 via-[#f6f8fa]/40 to-transparent backdrop-blur-md dark:from-[#0b1120]/80 dark:via-[#0b1120]/40"
+      style={{ WebkitMaskImage: FADE_MASK, maskImage: FADE_MASK }}
+    />
+  );
 }
 
 // variant: "default" (thanh xanh mint như cũ) | "gh" (kiểu GitHub, dùng cho trang hồ sơ)
@@ -66,7 +69,6 @@ export default function TopHeader({ variant = "default" }) {
   const { data: lv } = useLevelProgress(session?.user?.id);
 
   const desktop = useIsDesktop();
-  const scrolled = useScrolled();
   const [drawerOpen, setDrawerOpen] = useState(false); // điện thoại
   const [dockOpen, setDockOpen] = useState(() => {
     try {
@@ -160,8 +162,9 @@ export default function TopHeader({ variant = "default" }) {
     };
   }, [session?.user?.id]);
 
+  // Nút tròn kiểu kính mờ (nền trong suốt + làm mờ phía sau) để đọc rõ khi nội dung cuộn qua phía dưới
   const iconBtn = kr
-    ? "flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-700 transition active:scale-95 dark:border-white/15 dark:text-white"
+    ? "flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/90 bg-white/55 text-slate-700 backdrop-blur-md transition active:scale-95 dark:border-white/15 dark:bg-white/5 dark:text-white"
     : gh
     ? "flex h-9 w-9 items-center justify-center rounded-md border border-[#d0d7de] bg-white text-[#1f2328] transition active:scale-95 dark:border-[#30363d] dark:bg-[#21262d] dark:text-[#e6edf3]"
     : "flex h-10 w-10 items-center justify-center rounded-full text-slate-700 transition hover:bg-white";
@@ -221,19 +224,16 @@ export default function TopHeader({ variant = "default" }) {
       <header
         className={
           kr
-            ? // Ở đầu trang: không có nền (hòa vào nền trang). Cuộn xuống mới hiện nền mờ để chữ phía dưới không đè lên nút.
-              `sticky top-0 z-30 transition-colors duration-200 ${
-                scrolled
-                  ? "bg-white/95 backdrop-blur dark:bg-[#0b0b0b]/95"
-                  : "bg-transparent"
-              }`
+            ? // Kiểu Krea: không có nền, chỉ có lớp mờ dần phía sau (HeaderFade)
+              "sticky top-0 z-30"
             : gh
             ? "sticky top-0 z-30 border-b border-[#d0d7de] bg-[#f6f8fa]/95 backdrop-blur dark:border-[#30363d] dark:bg-[#161b22]/95"
             : "sticky top-0 z-30 bg-[#eefaf7]/90 backdrop-blur"
         }
       >
+        {kr && <HeaderFade />}
         {kr ? (
-          <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3 md:max-w-5xl">
+          <div className="relative mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3 md:max-w-5xl">
             {menuBtn}
 
             {/* Viên thuốc số xu hiện tại ở giữa, viền chuyển màu; bấm để mở ví */}
