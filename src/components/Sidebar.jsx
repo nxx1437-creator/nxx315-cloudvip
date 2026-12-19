@@ -107,10 +107,13 @@ function groupOfPath(path) {
   return g ? g.label : null;
 }
 
+// Độ bo của 2 góc trái phần trang lộ ra bên phải khung (px). Càng lớn đường cong càng rõ.
+const EDGE_R = 44;
+
 // docked = true (máy tính): khung menu bo góc gắn cố định bên trái, màu sáng, không có lớp phủ, không tự đóng khi chuyển trang.
 // docked = false (điện thoại): khung menu TỐI phẳng, full chiều cao, đúng kiểu Krea — chữ nhỏ gọn, ô icon nhỏ,
 // mục đang xem nổi nền, đường kẻ chia nhóm, dòng chữ trơn bên dưới, thẻ tài khoản tròn dưới đáy.
-// Phần trang bên phải lộ ra với 2 góc bo (do hai miếng chêm ở mép khung).
+// Mép phải của khung là một đường cong: giữa thẳng, hai đầu trên/dưới cong vào như thẻ trang bo góc của Krea.
 export default function Sidebar({ open, onClose, docked = false }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -235,19 +238,25 @@ export default function Sidebar({ open, onClose, docked = false }) {
           }`}
           style={{ width: "min(82vw, 360px)", paddingTop: "env(safe-area-inset-top)" }}
         >
-          {/* Hai miếng chêm ở mép phải: làm 2 góc trái của phần trang bên phải bo tròn */}
+          {/* Hai miếng chêm ở mép phải: bo cong 2 góc trái của phần trang bên phải (đường cong như Krea) */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-5 top-0 h-5 w-5"
+            className="pointer-events-none absolute top-0"
             style={{
-              background: `radial-gradient(circle at 100% 100%, transparent 19.5px, ${BG} 20px)`,
+              right: -EDGE_R,
+              width: EDGE_R,
+              height: EDGE_R,
+              background: `radial-gradient(circle at 100% 100%, transparent ${EDGE_R - 0.5}px, ${BG} ${EDGE_R}px)`,
             }}
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-5 bottom-0 h-5 w-5"
+            className="pointer-events-none absolute bottom-0"
             style={{
-              background: `radial-gradient(circle at 100% 0%, transparent 19.5px, ${BG} 20px)`,
+              right: -EDGE_R,
+              width: EDGE_R,
+              height: EDGE_R,
+              background: `radial-gradient(circle at 100% 0%, transparent ${EDGE_R - 0.5}px, ${BG} ${EDGE_R}px)`,
             }}
           />
 
