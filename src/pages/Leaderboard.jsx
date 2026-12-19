@@ -1,6 +1,7 @@
 // src/pages/Leaderboard.jsx — bảng xếp hạng (bấm avatar/tên để xem trang cá nhân)
-// - Giao diện mới: 2 chế độ (Làm nhiệm vụ / Tổng Coin) + bộ lọc thời gian, 3 thẻ top (có ảnh bìa người dùng),
-//   thẻ "Top hiện tại của bạn" (3 ô: Thứ hạng / đã kiếm / Chỉ tiêu có thanh tiến độ), bảng Top 10 và phần hướng dẫn thu gọn.
+// - Giao diện kiểu trang Contests của Higgsfield: hàng tab gạch chân (Làm nhiệm vụ / Tổng Coin), hàng chip khung thời gian
+//   cuộn ngang, 3 thẻ top lớn trượt ngang (ảnh bìa phủ kín, viên trạng thái trên, giá trị có vòng nguyệt quế dưới),
+//   rồi danh sách Top 10 dạng dòng có đường kẻ mỏng. Màu nhấn: xanh chanh (#d9ff3f).
 //   Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
 // - Mỗi lần vào trang, mặc định mở tab "Tổng Coin" (đổi ở useState của mode trong component Leaderboard).
 // - CHỈ TIÊU: sửa số ở hằng số TARGETS bên dưới (theo chế độ + khung thời gian). "Tất cả thời gian" không có chỉ tiêu.
@@ -10,7 +11,7 @@
 // - LbAvatar vẫn được export cho PublicProfile.jsx / ProfileCard.jsx dùng (thêm userId => hiện khung avatar đã mua)
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronDown, Crown, Info, Trophy } from "lucide-react";
+import { Check, ChevronDown, Flag, Info, Trophy } from "lucide-react";
 
 import TopHeader from "../components/TopHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -49,6 +50,10 @@ const POLL_MS = 10000;
 const TOP_N = 10;
 const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
 const nameOf = (u) => u?.display_name || u?.username || "Người dùng";
+
+// Màu nhấn + nhãn mục (giống kiểu Higgsfield)
+const LIME = "#d9ff3f";
+const LABEL = "text-[12.5px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400";
 
 /* Số mili-giây còn lại đến 0h thứ Hai tới (giờ Việt Nam, UTC+7, không có giờ mùa hè) */
 const VN_OFFSET_MS = 7 * 3600 * 1000;
@@ -92,14 +97,14 @@ export function LbAvatar({ src, name, size = "h-12 w-12", text = "text-base", ri
 function Card({ className = "", children }) {
   return (
     <section
-      className={`rounded-[28px] border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#0d1117]/95 dark:shadow-none ${className}`}
+      className={`rounded-2xl border border-black/10 bg-slate-50 dark:border-white/10 dark:bg-[#0b0b0c] ${className}`}
     >
       {children}
     </section>
   );
 }
 
-/* Nhãn xanh "Đạt chỉ tiêu" (hiện ở thẻ top 3 và bảng Top 10) */
+/* Nhãn xanh "Đạt chỉ tiêu" (hiện ở bảng Top 10) */
 function TargetPill({ className = "" }) {
   return (
     <span
@@ -132,7 +137,7 @@ function WeekCountdown() {
 /* Khung "Phần thưởng đua top tuần" (gọn): tiêu đề + đếm ngược, Top 1/2/3, chỉ tiêu */
 function PrizeBanner({ target }) {
   return (
-    <Card className="px-3.5 py-3 !rounded-2xl">
+    <Card className="px-3.5 py-3">
       <h2 className="flex items-center gap-1.5 text-[14.5px] font-extrabold leading-tight">
         <Trophy size={15} className="shrink-0 text-amber-500" />
         Phần thưởng đua top tuần
@@ -144,7 +149,7 @@ function PrizeBanner({ target }) {
         {[1, 2, 3].map((r) => (
           <div
             key={r}
-            className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[13px] dark:border-white/10 dark:bg-black"
+            className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[13px] dark:border-white/10 dark:bg-black"
           >
             <span className="font-bold">Top {r}</span>
             <span className="font-extrabold text-yellow-600 dark:text-yellow-300">
@@ -162,100 +167,114 @@ function PrizeBanner({ target }) {
   );
 }
 
-/* Giá trị hiển thị theo chế độ */
-function Value({ mode, v, className = "" }) {
-  return mode === "tasks" ? (
-    <span className={className}>{fmt(v)}</span>
-  ) : (
-    <span className={className}>
-      {fmt(v)} Coin <span className="text-[0.78em] font-semibold opacity-70">(≈ {fmt(v)}đ)</span>
-    </span>
+/* Vòng nguyệt quế hai bên giá trị (giống phần thưởng $200,000 ở trang mẫu) */
+function Laurel({ flip = false }) {
+  return (
+    <svg
+      width="22"
+      height="34"
+      viewBox="0 0 22 34"
+      fill="currentColor"
+      aria-hidden="true"
+      className={`shrink-0 ${flip ? "-scale-x-100" : ""}`}
+    >
+      <path d="M15 2 Q3 13 9 32" stroke="currentColor" strokeWidth="1.1" fill="none" />
+      {[
+        [16, 6, -55],
+        [12, 12, -45],
+        [9, 18, -30],
+        [8, 24, -15],
+        [9, 29, 0],
+      ].map(([x, y, r], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="2.2" ry="4.4" transform={`rotate(${r} ${x} ${y})`} />
+      ))}
+    </svg>
   );
 }
 
-/* ---------- Thẻ top 1-2-3 (gọn, vuông vức, nền đen) ----------
- * Luôn nền đen (cả chế độ sáng). Có ảnh bìa: ảnh phủ đầu thẻ rồi mờ dần xuống đen.
- * Chưa có ảnh bìa: nền xám đen pha nhẹ màu nhấn (accent) của web. */
-const PODIUM = {
-  1: { border: "border-amber-400", badge: "from-amber-300 to-orange-500", ring: "ring-amber-300" },
-  2: { border: "border-slate-400/80", badge: "from-slate-200 to-slate-400", ring: "ring-slate-300" },
-  3: { border: "border-orange-500/80", badge: "from-orange-300 to-orange-600", ring: "ring-orange-400" },
-};
-
+/* ---------- Thẻ top 1-2-3 (lớn, trượt ngang, luôn nền đen) ----------
+ * Có ảnh bìa: ảnh phủ kín thẻ, tối dần xuống dưới. Chưa có ảnh bìa: nền xám đen pha nhẹ màu nhấn (accent) của web. */
 function PodiumCard({ user, rank, mode, target, prizeOn, onOpen }) {
   const [coverOk, setCoverOk] = useState(true);
   if (!user) return null;
-  const s = PODIUM[rank];
   const name = nameOf(user);
   const showCover = Boolean(user.cover_url) && coverOk;
   const reached = target > 0 && Number(user.value || 0) >= target;
+  const first = rank === 1;
 
   return (
-    <div className={`overflow-hidden rounded-xl border ${s.border} bg-black`}>
-      <div
-        className={`relative h-[84px] ${
-          showCover ? "bg-black" : "bg-gradient-to-br from-accent-600/50 via-zinc-900 to-black"
-        }`}
-      >
-        {showCover && (
-          <img
-            src={user.cover_url}
-            alt=""
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setCoverOk(false)}
-            className="h-full w-full object-cover"
-          />
-        )}
-        {/* Mờ dần xuống đen cho liền mạch */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black" />
+    <div
+      className={`relative aspect-[3/4.4] w-[84%] max-w-[340px] shrink-0 snap-center overflow-hidden rounded-[26px] border bg-black ${
+        first ? "border-[#d9ff3f]/60" : "border-white/10"
+      }`}
+    >
+      {showCover ? (
+        <img
+          src={user.cover_url}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setCoverOk(false)}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : (
+        <div className="absolute inset-0 bg-gradient-to-br from-accent-600/40 via-zinc-900 to-black" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/90" />
 
-        {/* Avatar nhỏ nằm giữa ảnh bìa */}
-        <div className="absolute inset-x-0 top-6 flex justify-center">
-          <button
-            onClick={() => onOpen(user)}
-            aria-label={`Xem trang cá nhân ${name}`}
-            className="relative block transition active:scale-95"
-          >
-            {rank === 1 && (
-              <Crown
-                size={24}
-                className="absolute -top-6 left-1/2 -translate-x-1/2 fill-amber-400 text-amber-500 drop-shadow"
-              />
-            )}
-            <LbAvatar
-              src={user.avatar_url}
-              name={name}
-              size="h-[48px] w-[48px]"
-              text="text-lg"
-              ring={`ring-2 ${s.ring}`}
-              userId={user.id}
-              frameW={3}
-            />
-            <span
-              className={`absolute -bottom-2 left-1/2 flex h-[18px] min-w-[24px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-b px-1.5 text-[10.5px] font-black text-slate-900 shadow ring-2 ring-black ${s.badge}`}
-            >
-              #{rank}
-            </span>
-          </button>
-        </div>
+      {/* Viên trạng thái trên cùng */}
+      <div className="absolute inset-x-0 top-4 flex flex-wrap justify-center gap-2 px-3">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold backdrop-blur ${
+            first
+              ? "border-[#d9ff3f]/70 bg-[#d9ff3f]/15 text-[#d9ff3f]"
+              : "border-white/15 bg-black/50 text-slate-300"
+          }`}
+        >
+          {first ? <span className="h-1.5 w-1.5 rounded-full bg-[#d9ff3f]" /> : <Flag size={13} />}
+          Hạng {rank}
+        </span>
+        {reached && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-black/50 px-3 py-1 text-[13px] font-semibold text-emerald-300 backdrop-blur">
+            <Check size={13} strokeWidth={3} /> Đạt chỉ tiêu
+          </span>
+        )}
       </div>
 
+      {/* Avatar giữa thẻ */}
       <button
         onClick={() => onOpen(user)}
-        className="mx-2 mb-2 mt-1 block w-[calc(100%-1rem)] rounded-lg border border-white/10 bg-zinc-950 px-3 py-1.5 text-center transition active:scale-[0.99]"
+        aria-label={`Xem trang cá nhân ${name}`}
+        className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 transition active:scale-95"
       >
-        <span className="flex items-center justify-center gap-1.5 text-[15px] font-extrabold text-white">
+        <LbAvatar
+          src={user.avatar_url}
+          name={name}
+          size="h-24 w-24"
+          text="text-3xl"
+          ring="ring-2 ring-white/30"
+          userId={user.id}
+          frameW={4}
+        />
+      </button>
+
+      {/* Giá trị + tên dưới cùng */}
+      <button onClick={() => onOpen(user)} className="absolute inset-x-0 bottom-0 px-4 pb-6 text-center">
+        <span className="flex items-center justify-center gap-2 text-white/70">
+          <Laurel />
+          <span className="text-[26px] font-bold leading-none text-white">
+            {fmt(user.value)}
+            {mode === "tasks" ? " lượt" : " Coin"}
+          </span>
+          <Laurel flip />
+        </span>
+        <span className="mt-2 flex items-center justify-center gap-1.5 text-[16px] font-semibold text-white">
           <span className="truncate">{name}</span>
           {user.is_verified === true && <VerifiedBadge size={14} />}
         </span>
-        <Value mode={mode} v={user.value} className="block text-[18px] font-black leading-tight text-yellow-300" />
-        <span className="mt-0.5 flex items-center justify-center gap-2">
-          <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
-            {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
-          </span>
-          {reached && <TargetPill />}
-        </span>
+        {mode === "coins" && (
+          <span className="mt-0.5 block text-[12.5px] text-slate-400">(≈ {fmt(user.value)}đ)</span>
+        )}
         {/* Thưởng đua top tuần: đạt chỉ tiêu mới nhận, chưa đạt thì không */}
         {prizeOn &&
           (reached ? (
@@ -272,7 +291,7 @@ function PodiumCard({ user, rank, mode, target, prizeOn, onOpen }) {
   );
 }
 
-/* ---------- Dòng trong bảng Top 10 ---------- */
+/* ---------- Dòng trong danh sách Top 10 ---------- */
 function Row({ user, mode, target, mine, onOpen }) {
   const name = nameOf(user);
   const reached = target > 0 && Number(user.value || 0) >= target;
@@ -280,36 +299,34 @@ function Row({ user, mode, target, mine, onOpen }) {
     user.rank === 1
       ? "text-amber-400"
       : user.rank === 2
-      ? "text-slate-300"
+      ? "text-slate-400"
       : user.rank === 3
       ? "text-orange-500"
-      : "text-slate-500 dark:text-slate-300";
+      : "text-slate-500 dark:text-slate-400";
   return (
     <button
       onClick={() => onOpen(user)}
-      className={`grid w-full grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-2 border-t border-slate-100 px-4 py-3 text-left transition active:bg-slate-50 dark:border-white/10 dark:active:bg-white/5 ${
-        user.rank === 1 ? "bg-amber-50 dark:bg-amber-400/5" : ""
-      } ${mine ? "bg-emerald-50 dark:bg-emerald-400/10" : ""}`}
+      className={`flex w-full items-center gap-3 border-t border-black/10 px-1 py-3 text-left transition active:bg-black/5 dark:border-white/10 dark:active:bg-white/5 ${
+        mine ? "bg-[#d9ff3f]/10" : ""
+      }`}
     >
-      <span className={`text-[17px] font-black ${rankColor}`}>#{user.rank}</span>
-      <span className="flex min-w-0 items-center gap-3">
-        <LbAvatar src={user.avatar_url} name={name} size="h-11 w-11" userId={user.id} />
-        <span className="min-w-0">
-          <span className="flex items-center gap-1.5">
-            <span className="truncate text-[16px] font-bold text-slate-900 dark:text-white">{name}</span>
-            {user.is_verified === true && <VerifiedBadge size={15} />}
-          </span>
-          {user.username && (
-            <span className="block truncate text-[13.5px] text-slate-500 dark:text-slate-400">@{user.username}</span>
-          )}
+      <span className={`w-9 shrink-0 text-center text-[17px] font-black ${rankColor}`}>#{user.rank}</span>
+      <LbAvatar src={user.avatar_url} name={name} size="h-14 w-14" text="text-lg" userId={user.id} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span className="truncate text-[16px] font-bold text-slate-900 dark:text-white">{name}</span>
+          {user.is_verified === true && <VerifiedBadge size={15} />}
         </span>
+        {user.username && (
+          <span className="block truncate text-[13.5px] text-slate-500 dark:text-slate-400">@{user.username}</span>
+        )}
       </span>
-      <span className="flex flex-col items-end text-right">
+      <span className="flex shrink-0 flex-col items-end text-right">
         {mode === "tasks" ? (
           <span className="text-[17px] font-extrabold text-slate-900 dark:text-white">{fmt(user.value)}</span>
         ) : (
           <>
-            <span className="block text-[16px] font-extrabold text-yellow-600 dark:text-yellow-300">
+            <span className="block text-[16px] font-extrabold text-slate-900 dark:text-white">
               {fmt(user.value)} Coin
             </span>
             <span className="block text-[12.5px] text-slate-500 dark:text-slate-400">(≈ {fmt(user.value)}đ)</span>
@@ -421,209 +438,211 @@ export default function Leaderboard() {
         : ` Cần ${verb} ${fmt(gap)} ${unit} nữa để đạt chỉ tiêu ${p.text} (tối thiểu ${fmt(target)} ${unit}).`
       : "";
 
+  const hideBar = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
   return (
-    <div className="min-h-screen bg-[#f6f8fa] pb-32 text-slate-900 dark:bg-[#080c12] dark:text-white">
+    <div className="min-h-screen bg-white pb-32 text-slate-900 dark:bg-black dark:text-white">
       <TopHeader />
 
-      <main className="mx-auto max-w-md space-y-3 px-4 py-4 md:max-w-3xl">
-        {/* Tiêu đề + bộ lọc (gọn, không icon) */}
-        <Card className="p-5">
-          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">Bảng xếp hạng</h1>
-          <p className="mt-1.5 text-[14.5px] leading-snug text-slate-500 dark:text-slate-400">{subtitle}</p>
+      <main className="mx-auto max-w-md px-4 pb-4 md:max-w-3xl">
+        <h1 className="sr-only">Bảng xếp hạng</h1>
 
-          <div
-            role="tablist"
-            className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/5"
-          >
-            {MODES.map((m) => (
-              <button
-                key={m.key}
-                role="tab"
-                aria-selected={mode === m.key}
-                onClick={() => setMode(m.key)}
-                className={`rounded-xl py-2.5 text-[15px] font-bold transition ${
-                  mode === m.key
-                    ? "bg-yellow-300 text-slate-900 shadow-sm"
-                    : "text-slate-500 dark:text-slate-300"
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative mt-2.5">
-            <select
-              value={period}
-              onChange={(e) => setPeriod(e.target.value)}
-              aria-label="Khung thời gian"
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-3 pr-11 text-[15px] font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 dark:border-white/10 dark:bg-black dark:text-white"
+        {/* Hàng tab gạch chân: chế độ xem */}
+        <div
+          role="tablist"
+          className={`-mx-4 flex gap-7 overflow-x-auto border-b border-black/10 px-4 dark:border-white/10 ${hideBar}`}
+        >
+          {MODES.map((m) => (
+            <button
+              key={m.key}
+              role="tab"
+              aria-selected={mode === m.key}
+              onClick={() => setMode(m.key)}
+              className={`relative shrink-0 py-3.5 text-[16px] font-semibold transition ${
+                mode === m.key ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-slate-500"
+              }`}
             >
-              {PERIODS.map((x) => (
-                <option key={x.key} value={x.key}>
-                  {x.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={18}
-              className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-300"
-            />
-          </div>
-        </Card>
+              {m.label}
+              {mode === m.key && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-slate-900 dark:bg-white" />
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Hàng chip khung thời gian (cuộn ngang) */}
+        <div className={`-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 ${hideBar}`}>
+          {PERIODS.map((x) => (
+            <button
+              key={x.key}
+              onClick={() => setPeriod(x.key)}
+              aria-pressed={period === x.key}
+              className={`shrink-0 rounded-full border px-4 py-1.5 text-[14px] font-semibold transition ${
+                period === x.key
+                  ? "border-transparent bg-[#d9ff3f] text-black"
+                  : "border-black/15 text-slate-600 dark:border-white/15 dark:text-slate-300"
+              }`}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
+
+        <p className="mt-3 text-[14px] leading-snug text-slate-500 dark:text-slate-400">{subtitle}</p>
 
         {/* Phần thưởng đua top tuần (chỉ bảng Tổng Coin, khung "Tuần này"; đang tắt bằng PRIZE_RACE_ON) */}
-        {prizeOn && <PrizeBanner target={target} />}
+        {prizeOn && (
+          <div className="mt-4">
+            <PrizeBanner target={target} />
+          </div>
+        )}
 
         {loading ? (
-          <div className="space-y-2.5">
-            <div className="h-32 animate-pulse rounded-xl bg-black/80" />
-            <div className="h-32 animate-pulse rounded-xl bg-black/80" />
-            <div className="h-32 animate-pulse rounded-xl bg-black/80" />
+          <div className={`-mx-4 mt-4 flex gap-3 overflow-hidden px-4 ${hideBar}`}>
+            <div className="aspect-[3/4.4] w-[84%] max-w-[340px] shrink-0 animate-pulse rounded-[26px] bg-black/80 dark:bg-white/10" />
+            <div className="aspect-[3/4.4] w-[84%] max-w-[340px] shrink-0 animate-pulse rounded-[26px] bg-black/80 dark:bg-white/10" />
           </div>
         ) : items.length === 0 ? (
-          <Card className="p-8 text-center text-[15px] text-slate-500 dark:text-slate-400">
+          <Card className="mt-4 p-8 text-center text-[15px] text-slate-500 dark:text-slate-400">
             Chưa có ai trên bảng xếp hạng trong khoảng thời gian này.
           </Card>
         ) : (
           <>
-            {/* Top 3 */}
-            <div className="space-y-2.5">
-              <PodiumCard key={items[0]?.id} user={items[0]} rank={1} mode={mode} target={target} prizeOn={prizeOn} onOpen={openUser} />
-              <PodiumCard key={items[1]?.id} user={items[1]} rank={2} mode={mode} target={target} prizeOn={prizeOn} onOpen={openUser} />
-              <PodiumCard key={items[2]?.id} user={items[2]} rank={3} mode={mode} target={target} prizeOn={prizeOn} onOpen={openUser} />
+            {/* Top 3: thẻ lớn trượt ngang */}
+            <div
+              className={`-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 ${hideBar}`}
+            >
+              {[0, 1, 2].map((i) => (
+                <PodiumCard
+                  key={items[i]?.id || i}
+                  user={items[i]}
+                  rank={i + 1}
+                  mode={mode}
+                  target={target}
+                  prizeOn={prizeOn}
+                  onOpen={openUser}
+                />
+              ))}
             </div>
 
-            {/* Top hiện tại của bạn: 3 ô (Thứ hạng / Đã kiếm / Chỉ tiêu có thanh tiến độ) */}
+            {/* Top hiện tại của bạn */}
             {myId && (
-              <Card className="border-amber-400/40 p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-[22px] font-extrabold">Top hiện tại của bạn</h2>
-                  <span className="shrink-0 text-[13px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    {p.text}
-                  </span>
-                </div>
+              <section className="mt-7">
+                <h2 className={LABEL}>Top hiện tại của bạn · {p.text}</h2>
 
-                <div className="mt-3 flex items-center gap-3">
-                  <LbAvatar src={myAvatar} name={myName} size="h-14 w-14" text="text-xl" userId={myId} frameW={3} />
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-[20px] font-extrabold">
-                      <span className="truncate">{myName}</span>
-                      <span className="shrink-0 text-[14px] font-bold text-amber-500 dark:text-amber-400">(Bạn)</span>
-                    </p>
-                    {myUsername && (
-                      <p className="truncate text-[15px] text-slate-500 dark:text-slate-400">@{myUsername}</p>
-                    )}
-                  </div>
-                </div>
-
-                <div className={`mt-3 grid gap-2 ${target > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
-                  {/* Ô 1: thứ hạng */}
-                  <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-400/60 bg-amber-50 px-1.5 py-3 text-center dark:bg-amber-400/10">
-                    <p className="text-[28px] font-black leading-tight text-amber-600 dark:text-yellow-300">
-                      {me ? `#${me.rank}` : "—"}
-                    </p>
-                    <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Thứ hạng
-                    </p>
-                  </div>
-
-                  {/* Ô 2: đã kiếm / đã hoàn thành */}
-                  <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-1.5 py-3 text-center dark:border-white/10 dark:bg-black">
-                    <p className="text-[24px] font-black leading-tight">
-                      {fmt(myValue)}
-                      <span className="ml-1 text-[13px] font-bold text-slate-500 dark:text-slate-400">{unit}</span>
-                    </p>
-                    {mode === "coins" && (
-                      <p className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">(≈ {fmt(myValue)}đ)</p>
-                    )}
-                    <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      {mode === "tasks" ? "Hoàn thành" : "Kiếm được"} {p.text}
-                    </p>
-                  </div>
-
-                  {/* Ô 3: chỉ tiêu + thanh tiến độ (chỉ hiện khi khung thời gian này có chỉ tiêu) */}
-                  {target > 0 && (
-                    <div
-                      className={`flex flex-col items-center justify-center rounded-2xl border px-1.5 py-3 text-center ${
-                        reached
-                          ? "border-emerald-500/60 bg-emerald-50 dark:bg-emerald-500/10"
-                          : "border-rose-500/50 bg-rose-50 dark:bg-rose-500/10"
-                      }`}
-                    >
-                      <p
-                        className={`text-[22px] font-black leading-tight ${
-                          reached ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
-                        }`}
-                      >
-                        {fmt(myValue)}
-                        <span className="text-[15px] font-bold"> / {fmt(target)}</span>
+                <Card className="mt-3 p-4">
+                  <div className="flex items-center gap-3">
+                    <LbAvatar src={myAvatar} name={myName} size="h-14 w-14" text="text-xl" userId={myId} frameW={3} />
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2 text-[18px] font-bold">
+                        <span className="truncate">{myName}</span>
+                        <span className="shrink-0 text-[13.5px] font-semibold text-slate-500 dark:text-slate-400">
+                          (Bạn)
+                        </span>
                       </p>
-                      <p className="mt-1 text-[11.5px] font-bold uppercase leading-tight tracking-wider text-slate-500 dark:text-slate-400">
-                        {reached ? "Đạt chỉ tiêu" : "Chưa đạt chỉ tiêu"}
-                      </p>
-                      <div className="mt-2 h-1.5 w-[80%] overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-                        <div
-                          className={`h-full rounded-full ${reached ? "bg-emerald-500" : "bg-rose-500"}`}
-                          style={{ width: `${Math.max(pct, myValue > 0 ? 4 : 0)}%` }}
-                        />
-                      </div>
+                      {myUsername && (
+                        <p className="truncate text-[14.5px] text-slate-500 dark:text-slate-400">@{myUsername}</p>
+                      )}
                     </div>
-                  )}
-                </div>
+                  </div>
 
-                <p className="mt-3 text-[15.5px] leading-6 text-slate-600 dark:text-slate-300">
-                  {rankText}
-                  {targetText}
-                </p>
-                {!me && (
-                  <button
-                    onClick={() => navigate("/tasks")}
-                    className="mt-3 w-full rounded-2xl bg-yellow-300 py-3 text-[16px] font-extrabold text-slate-900 active:scale-[0.98]"
+                  <div
+                    className={`mt-4 grid divide-x divide-black/10 border-t border-black/10 pt-4 dark:divide-white/10 dark:border-white/10 ${
+                      target > 0 ? "grid-cols-3" : "grid-cols-2"
+                    }`}
                   >
-                    Làm nhiệm vụ
-                  </button>
-                )}
-              </Card>
+                    {/* Thứ hạng */}
+                    <div className="px-1 text-center">
+                      <p className="text-[26px] font-black leading-tight text-slate-900 dark:text-[#d9ff3f]">
+                        {me ? `#${me.rank}` : "—"}
+                      </p>
+                      <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Thứ hạng
+                      </p>
+                    </div>
+
+                    {/* Đã kiếm / đã hoàn thành */}
+                    <div className="px-1 text-center">
+                      <p className="text-[22px] font-black leading-tight">
+                        {fmt(myValue)}
+                        <span className="ml-1 text-[12.5px] font-bold text-slate-500 dark:text-slate-400">{unit}</span>
+                      </p>
+                      {mode === "coins" && (
+                        <p className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">(≈ {fmt(myValue)}đ)</p>
+                      )}
+                      <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
+                      </p>
+                    </div>
+
+                    {/* Chỉ tiêu + thanh tiến độ (chỉ hiện khi khung thời gian này có chỉ tiêu) */}
+                    {target > 0 && (
+                      <div className="flex flex-col items-center px-1 text-center">
+                        <p
+                          className={`text-[20px] font-black leading-tight ${
+                            reached ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {fmt(myValue)}
+                          <span className="text-[13px] font-bold"> / {fmt(target)}</span>
+                        </p>
+                        <p className="mt-1 text-[11.5px] font-bold uppercase leading-tight tracking-wider text-slate-500 dark:text-slate-400">
+                          {reached ? "Đạt chỉ tiêu" : "Chưa đạt chỉ tiêu"}
+                        </p>
+                        <div className="mt-2 h-1.5 w-[80%] overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                          <div
+                            className={`h-full rounded-full ${reached ? "bg-emerald-500" : "bg-rose-500"}`}
+                            style={{ width: `${Math.max(pct, myValue > 0 ? 4 : 0)}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <p className="mt-4 text-[15px] leading-6 text-slate-600 dark:text-slate-300">
+                    {rankText}
+                    {targetText}
+                  </p>
+                  {!me && (
+                    <button
+                      onClick={() => navigate("/tasks")}
+                      className="mt-3 w-full rounded-full bg-[#d9ff3f] py-3 text-[16px] font-bold text-black active:scale-[0.98]"
+                    >
+                      Làm nhiệm vụ
+                    </button>
+                  )}
+                </Card>
+              </section>
             )}
 
-            {/* Bảng Top 10 */}
-            <Card className="overflow-hidden">
-              <div className="p-4 pb-3">
-                <h2 className="text-[20px] font-extrabold leading-snug">
-                  Xếp hạng Top {TOP_N} {mode === "tasks" ? "làm nhiệm vụ" : "Coin kiếm được"} ({p.text})
+            {/* Danh sách Top 10 */}
+            <section className="mt-7">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className={LABEL}>
+                  Top {TOP_N} {mode === "tasks" ? "làm nhiệm vụ" : "Coin kiếm được"} · {p.text}
                 </h2>
-                <span className="mt-2 inline-block rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 text-[15px] font-semibold dark:border-white/15 dark:bg-black">
+                <span className="shrink-0 text-[13px] text-slate-500 dark:text-slate-400">
                   {items.length} người chơi
                 </span>
               </div>
-              <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 text-[13px] font-extrabold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
-                <span>Hạng</span>
-                <span>Người chơi</span>
-                <span className="text-right">{mode === "tasks" ? "Lượt hoàn thành" : "Coin kiếm được"}</span>
+              <div className="mt-2 border-b border-black/10 dark:border-white/10">
+                {items.map((u) => (
+                  <Row key={u.id} user={u} mode={mode} target={target} mine={u.id === myId} onOpen={openUser} />
+                ))}
               </div>
-              {items.map((u) => (
-                <Row key={u.id} user={u} mode={mode} target={target} mine={u.id === myId} onOpen={openUser} />
-              ))}
-            </Card>
+            </section>
           </>
         )}
 
         {/* Hướng dẫn (thu gọn) */}
-        <Card>
+        <Card className="mt-7">
           <button
             onClick={() => setGuideOpen((v) => !v)}
             aria-expanded={guideOpen}
             className="flex w-full items-center gap-3 px-4 py-4 text-left"
           >
-            <Info size={20} className="shrink-0 text-amber-500 dark:text-yellow-300" />
-            <span
-              className={`flex-1 text-[17px] font-extrabold leading-snug ${
-                guideOpen ? "text-amber-600 dark:text-yellow-300" : ""
-              }`}
-            >
-              Hướng dẫn bảng xếp hạng
-            </span>
+            <Info size={20} className="shrink-0 text-slate-500 dark:text-[#d9ff3f]" />
+            <span className="flex-1 text-[16px] font-bold leading-snug">Hướng dẫn bảng xếp hạng</span>
             <ChevronDown
               size={20}
               className={`shrink-0 text-slate-500 transition-transform dark:text-slate-300 ${
@@ -659,12 +678,12 @@ export default function Leaderboard() {
               ].map(([b, t], i) => (
                 <div
                   key={i}
-                  className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-black/40"
+                  className="flex gap-3 rounded-2xl border border-black/10 bg-white p-3.5 dark:border-white/10 dark:bg-black/40"
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-[14px] font-extrabold text-amber-700 dark:bg-yellow-300/15 dark:text-yellow-300">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#d9ff3f] text-[14px] font-extrabold text-black">
                     {i + 1}
                   </span>
-                  <p className="text-[15.5px] leading-6 text-slate-600 dark:text-slate-300">
+                  <p className="text-[15px] leading-6 text-slate-600 dark:text-slate-300">
                     <b className="text-slate-900 dark:text-white">{b}</b>
                     {t}
                   </p>
