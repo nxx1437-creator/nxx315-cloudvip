@@ -8,6 +8,7 @@ import { SUGGESTED_SONGS } from "./bgMusicSuggestions";
 //
 // - Vào web lần đầu: tự bật nhạc (danh sách mặc định lấy từ bgMusicSuggestions.js). Ai đã tự tắt nhạc thì giữ nguyên tắt.
 //   Trình duyệt chặn tiếng khi chưa chạm vào trang → nhạc bắt đầu ở lần chạm đầu tiên.
+// - Trình phát YouTube được tải sẵn ngay khi vào web để bấm bật là lên nhạc nhanh.
 // - Nhạc to dần khi vào trang / quay lại trang, bé dần khi rời trang (chuyển tab, sang app khác).
 //   Chỉnh mức nhỏ nhất và thời gian ở AWAY_GAIN, FADE_OUT_MS, FADE_IN_MS bên dưới.
 // - Tải lại trang: phát tiếp ĐÚNG bài đang nghe, từ đoạn đã nghe tới (lưu vị trí mỗi 2 giây), không phát lại từ đầu.
@@ -23,8 +24,9 @@ const MAX_SONGS = 30;
 
 // Hiệu ứng to/bé dần
 const AWAY_GAIN = 0.1; // mức âm lượng còn lại (so với âm lượng đã chọn) khi rời trang: 0 = tắt hẳn, 1 = không bé đi
-const FADE_OUT_MS = 3000; // thời gian bé dần khi rời trang
-const FADE_IN_MS = 2500; // thời gian to dần khi vào / quay lại trang
+const FIRST_STEP_GAIN = 0.5; // vừa rời trang là hạ ngay xuống mức này (trình duyệt làm chậm timer ở tab nền nên cần hạ ngay một nấc)
+const FADE_OUT_MS = 2000; // thời gian bé dần khi rời trang
+const FADE_IN_MS = 1200; // thời gian to dần khi vào / quay lại trang
 
 function readStr(key, fallback) {
   try {
@@ -577,11 +579,21 @@ function init() {
   if (inited || typeof window === "undefined") return;
   inited = true;
 
+  // Tải sẵn trình phát YouTube ngay khi vào web để bấm bật nhạc là lên liền (không phải chờ tải).
+  if (state.list.length) ensurePlayer().catch(() => {});
+
   setInterval(savePos, 2000);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       savePos();
-      if (state.enabled) fadeTo(AWAY_GAIN, FADE_OUT_MS); // rời trang → bé dần
+      if (state.enabled) {
+        // Rời trang → bé dần. Hạ ngay một nấc rồi bé dần tiếp (tab nền bị làm chậm timer nên không thể chỉ trông vào bé dần).
+        if (!needFadeIn && gain > FIRST_STEP_GAIN) {
+          gain = FIRST_STEP_GAIN;
+          applyVolume();
+        }
+        fadeTo(AWAY_GAIN, FADE_OUT_MS);
+      }
     } else {
       wake(); // quay lại → to dần
     }
