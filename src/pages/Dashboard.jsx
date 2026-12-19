@@ -117,7 +117,10 @@ export default function Dashboard() {
 
   return (
     <div
-      className="duck-home relative isolate min-h-screen overflow-hidden bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#0b0b0b] dark:text-white"
+      // LƯU Ý: dùng overflow-x:clip thay vì overflow-hidden. overflow-hidden biến khung này thành
+      // "vùng cuộn" nên thanh đầu trang (sticky top-0) bị trôi mất khi cuộn; clip thì vẫn cắt phần
+      // tràn ngang nhưng không phá sticky.
+      className="duck-home relative isolate min-h-screen [overflow-x:clip] bg-[#f6f8fa] pb-32 font-['Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-[#0b0b0b] dark:text-white"
       style={{ "--card-a": bg ? bg.opacity / 100 : 1 }}
     >
       <style>{`
