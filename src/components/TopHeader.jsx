@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Globe, Menu, Coins } from "lucide-react";
+import { Bell, Globe, Menu } from "lucide-react";
 
 import useSession from "../hooks/useSession.js";
 import useProfile from "../hooks/useProfile.js";
@@ -17,6 +17,7 @@ import { useI18n } from "../i18n/index.js";
 // Điện thoại: ẩn sẵn, bấm nút 3 gạch để mở dạng nguồn trượt.
 const SIDEBAR_CLOSED_KEY = "sidebar_closed";
 const SIDEBAR_WIDTH = 288; // px, trùng w-72 của Sidebar khi gắn cố định
+const LOGO_URL = "https://i.postimg.cc/HLL0BmN7/1ef9365fbb1cd959265e9bf9ba8c45fb.png";
 
 function useIsDesktop() {
   const get = () =>
@@ -42,7 +43,7 @@ function useIsDesktop() {
 }
 
 // variant: "default" (thanh xanh mint như cũ) | "gh" (kiểu GitHub, dùng cho trang hồ sơ)
-//          | "krea" (kiểu app: nút tròn, viên thuốc số dư ở giữa; dùng cho trang chủ)
+//          | "krea" (kiểu app: nút tròn, logo ở giữa; dùng cho trang chủ)
 export default function TopHeader({ variant = "default" }) {
   const gh = variant === "gh";
   const kr = variant === "krea";
@@ -202,8 +203,6 @@ export default function TopHeader({ variant = "default" }) {
     />
   );
 
-  const coinsText = Number(profile?.coins ?? 0).toLocaleString(lang === "en" ? "en-US" : "vi-VN");
-
   return (
     <>
       <header
@@ -219,15 +218,19 @@ export default function TopHeader({ variant = "default" }) {
           <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3 md:max-w-5xl">
             {menuBtn}
 
-            {/* Viên thuốc số dư ở giữa (viền gradient), bấm để mở Ví */}
+            {/* Logo ở giữa, bấm để về trang chủ */}
             <button
-              onClick={() => navigate("/wallet")}
-              aria-label="Wallet"
-              className="inline-flex h-10 min-w-0 items-center gap-1.5 rounded-full border-2 border-transparent px-3.5 text-[15px] font-semibold text-white transition active:scale-95 [background:linear-gradient(#1a1a1a,#1a1a1a)_padding-box,linear-gradient(135deg,#f08a3c,#3b6fe0)_border-box]"
+              onClick={() => navigate("/dashboard")}
+              aria-label="Nxx315 Studio"
+              className="flex h-11 w-11 shrink-0 items-center justify-center transition active:scale-95"
             >
-              <Coins size={16} className="shrink-0 text-amber-400" />
-              <span className="truncate tabular-nums">{coinsText}</span>
-              <span className="hidden text-white/60 min-[380px]:inline">{t("dash.coin")}</span>
+              <img
+                src={LOGO_URL}
+                alt="Nxx315 Studio"
+                width={44}
+                height={44}
+                className="h-11 w-11 object-contain"
+              />
             </button>
 
             <div className="flex shrink-0 items-center gap-1.5">
