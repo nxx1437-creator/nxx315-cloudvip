@@ -45,7 +45,8 @@ function useIsDesktop() {
 //          | "krea" (kiểu app: nút tròn, viên thuốc số xu ở giữa; dùng cho trang chủ)
 export default function TopHeader({ variant = "default" }) {
   const gh = variant === "gh";
-  const kr = variant === "krea";
+  // Mọi trang (trừ kiểu "gh") dùng thanh giống trang chủ: nút tròn + viên thuốc số xu ở giữa
+  const kr = variant !== "gh";
   const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
   const { session } = useSession();
