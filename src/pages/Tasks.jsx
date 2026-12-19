@@ -689,30 +689,30 @@ export default function Tasks() {
       <TopHeader />
 
       <main className="relative mx-auto max-w-md space-y-4 px-4 py-3 md:max-w-5xl">
-        {/* Đầu trang */}
-        <div className="px-1 pt-2">
-          <h1 className="text-[32px] font-medium leading-tight tracking-tight text-slate-900">
+        {/* Khối gộp: tiêu đề + tiến độ hôm nay */}
+        <div className="mt-2 rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm">
+          <h1 className="text-[28px] font-medium leading-tight tracking-tight text-slate-900">
             {t("tk.title")}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {t("tk.sub", { n: tasks.length, m: totalRemaining })}
           </p>
-        </div>
 
-        <div className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-600">
-              {t("tk.todayProgress")}
-            </span>
-            <span className="text-slate-400">
-              {t("tk.plays", { done: totalDone, total: totalLimit })}
-            </span>
-          </div>
-          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-orange-500 to-blue-500 transition-all"
-              style={{ width: `${overallPct}%` }}
-            />
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-600">
+                {t("tk.todayProgress")}
+              </span>
+              <span className="text-slate-400">
+                {t("tk.plays", { done: totalDone, total: totalLimit })}
+              </span>
+            </div>
+            <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-orange-500 to-blue-500 transition-all"
+                style={{ width: `${overallPct}%` }}
+              />
+            </div>
           </div>
 
           {(isAdmin || profile.risk_score > 0) && (
