@@ -29,13 +29,14 @@ const tabs = [
   { path: "/profile", labelKey: "nav.profile", icon: User, fill: true },
 ];
 
-// Lớp mờ dần phía sau thanh dưới (giống HeaderFade ở thanh đầu trang): nội dung cuộn xuống dưới
-// thanh sẽ nhạt và mờ dần về mép dưới, nên không còn viền thẻ / chữ lòi ra quanh viên thuốc.
+// Lớp mờ nhẹ phía sau thanh dưới: nội dung cuộn xuống dưới thanh nhạt dần về mép dưới để không
+// lòi viền thẻ / chữ quanh viên thuốc. Cố ý làm RẤT NHẸ (blur 2px, thấp, ít phủ màu) vì làm mờ
+// mạnh khiến mắt nhìn xuống thấy như bị cận, khó chịu.
 // pointer-events-none để bấm xuyên qua được vào nội dung.
-const FADE_MASK = "linear-gradient(to top, #000 0%, #000 40%, transparent 100%)";
+const FADE_MASK = "linear-gradient(to top, #000 0%, #000 30%, transparent 100%)";
 
 /* Thanh điều hướng dưới: viên thuốc kính nổi, chỉ có biểu tượng (không chữ), kiểu Krea.
- * - Viên thuốc: cao ~64px (lề 6px + nút 52px) — vừa phải, không quá mỏng cũng không quá dày.
+ * - Viên thuốc: cao ~64px (lề 6px + nút 52px).
  *   Nền kính mờ, viền mảnh, vệt sáng mép trên, bóng đổ mềm. Chế độ trắng nền gần đặc (95%).
  * - Mục đang chọn: viên rộng hơn, có chiều sâu (chuyển màu + vệt sáng + bóng nhẹ); icon tô đặc.
  * - Mục còn lại: icon nét mảnh, màu xám dịu.
@@ -50,9 +51,9 @@ export default function BottomNav() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#f6f8fa]/85 via-[#f6f8fa]/45 to-transparent backdrop-blur-md dark:from-[#0b1120]/85 dark:via-[#0b1120]/45"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#f6f8fa]/70 via-[#f6f8fa]/30 to-transparent backdrop-blur-[2px] dark:from-[#0b1120]/70 dark:via-[#0b1120]/30"
         style={{
-          height: "calc(7rem + env(safe-area-inset-bottom))",
+          height: "calc(5.5rem + env(safe-area-inset-bottom))",
           WebkitMaskImage: FADE_MASK,
           maskImage: FADE_MASK,
         }}
