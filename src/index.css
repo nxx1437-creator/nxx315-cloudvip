@@ -37,6 +37,17 @@ body {
   background-color: #0b1120;
 }
 
+/* ============ THANH ĐẦU TRANG LUÔN DÍNH MÉP TRÊN (mọi trang) ============
+   Thanh đầu (TopHeader) dùng `sticky top-0`. Nếu khung bọc ngoài của trang có
+   `overflow-hidden` thì khung đó thành "vùng cuộn" và thanh đầu bị trôi mất khi cuộn.
+   Luật này đổi khung bọc trực tiếp của thanh đầu sang `overflow-x: clip`: vẫn cắt phần tràn
+   ngang như cũ nhưng không phá sticky. Bỏ qua khung tự cuộn (overflow-auto / overflow-y-auto)
+   như bảng chỉnh trang trí hồ sơ, vì ở đó thanh phải dính trong chính khung cuộn. */
+div:has(> header.sticky):not(.overflow-y-auto):not(.overflow-auto) {
+  overflow: visible;
+  overflow-x: clip;
+}
+
 /* ============ PAGE TRANSITIONS ============ */
 
 @keyframes pageIn {
