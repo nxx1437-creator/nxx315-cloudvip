@@ -6,6 +6,7 @@ import {
   Clock,
   CreditCard,
   Gamepad2,
+  Banknote,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -38,6 +39,12 @@ const KINDS = {
     vi: "Thẻ cào",
     en: "Cards",
   },
+  withdraw: {
+    icon: Banknote,
+    cls: "border-sky-300/70 text-sky-600",
+    vi: "Rút tiền",
+    en: "Withdrawals",
+  },
 };
 
 // Các cột của bảng (vuốt ngang để xem thêm)
@@ -58,6 +65,24 @@ const codeNum = (c) => {
   const m = String(c ?? "").match(/(\d+)\s*$/);
   return m ? Number(m[1]) : -1;
 };
+
+// Trong mỗi trang: các đơn (không phải rút tiền) xếp mã lớn lên trên; đơn rút tiền giữ nguyên vị trí theo thời gian.
+function orderRows(list) {
+  const slots = [];
+  const items = [];
+  list.forEach((r, i) => {
+    if (r.kind !== "withdraw") {
+      slots.push(i);
+      items.push(r);
+    }
+  });
+  items.sort((a, b) => codeNum(b.code) - codeNum(a.code));
+  const out = [...list];
+  slots.forEach((pos, j) => {
+    out[pos] = items[j];
+  });
+  return out;
+}
 
 function fmtTime(iso) {
   try {
@@ -238,9 +263,7 @@ export default function PaymentProof() {
   const stats = data?.stats || {};
   const counts = stats.counts || {};
   // Mã lớn xếp trên (trong mỗi trang) để không bị nhảy 517 / 518 lộn xộn
-  const rows = [...(data?.rows || [])].sort(
-    (a, b) => codeNum(b.code) - codeNum(a.code)
-  );
+  const rows = orderRows(data?.rows || []);
   const total = data?.total || 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -278,8 +301,8 @@ export default function PaymentProof() {
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
             {en
-              ? "Redemptions completed for members, including Roblox Game Pass orders. Recipient names are partially hidden for privacy."
-              : "Tổng hợp các đơn đổi thưởng đã hoàn tất cho thành viên, gồm cả đơn Roblox Game Pass. Tên người nhận được ẩn một phần để bảo mật."}
+              ? "Redemptions and withdrawals completed for members, including Roblox Game Pass orders. Recipient names are partially hidden for privacy."
+              : "Tổng hợp các đơn đổi thưởng và đơn rút tiền đã hoàn tất cho thành viên, gồm cả đơn Roblox Game Pass. Tên người nhận được ẩn một phần để bảo mật."}
           </p>
         </div>
 
