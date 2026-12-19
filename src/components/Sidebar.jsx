@@ -28,9 +28,10 @@ import {
 import { useNavigate, useLocation } from "react-router-dom";
 
 import { supabase } from "../lib/supabaseClient.js";
+import { useAppTheme } from "../lib/appTheme.js";
 
 // Menu kiểu DuckMoney: mục đơn bấm là đi luôn, mục có mũi tên sổ ra các kênh con (có icon riêng).
-// tone = màu ô vuông bo góc đựng icon (chỉ dùng cho khung trượt tối trên điện thoại, kiểu Krea).
+// tone = màu ô vuông bo góc đựng icon (chỉ dùng cho khung trượt trên điện thoại, kiểu Krea).
 // Dùng màu dạng [#hex] cho ô trắng để darkMode.css không đổi nó thành màu tối.
 const MENU = [
   { label: "Trang chính", icon: Home, path: "/dashboard", tone: "bg-[#ffffff] text-[#0f172a]" },
@@ -88,6 +89,53 @@ const BADGE_STYLES = {
   coin: "bg-amber-400 text-white",
 };
 
+// Bảng màu khung menu điện thoại theo chế độ đen / trắng của web (class "dark" trên <html>).
+// Toàn bộ dùng màu dạng [#hex] để darkMode.css không đổi lung tung.
+const MOBILE_THEME = {
+  dark: {
+    bg: "#141414",
+    frame: "bg-[#141414] text-white",
+    accent: "text-emerald-400",
+    rowActive: "bg-[#262626]",
+    rowPress: "active:bg-[#222]",
+    childActive: "bg-[#262626] text-white",
+    childIdle: "text-white/60 active:bg-[#222]",
+    childIconActive: "text-emerald-400",
+    childIconIdle: "text-white/40",
+    muted: "text-white/40",
+    sub: "text-white/50",
+    treeLine: "border-white/10",
+    divider: "border-white/10",
+    closeBtn: "border-white/20 text-white",
+    cardBorder: "border-white/15",
+    avatarRing: "border-white/40 bg-[#141414]",
+    avatarInner: "bg-[#262626]",
+    pillInner: "bg-[#141b3a] text-white",
+    logout: "text-rose-400",
+  },
+  light: {
+    bg: "#ffffff",
+    frame: "bg-[#ffffff] text-[#0f172a]",
+    accent: "text-emerald-600",
+    rowActive: "bg-[#eceff4]",
+    rowPress: "active:bg-[#f1f3f7]",
+    childActive: "bg-[#eceff4] text-[#0f172a]",
+    childIdle: "text-[#475569] active:bg-[#f1f3f7]",
+    childIconActive: "text-emerald-600",
+    childIconIdle: "text-[#94a3b8]",
+    muted: "text-[#94a3b8]",
+    sub: "text-[#64748b]",
+    treeLine: "border-[#0f172a]/10",
+    divider: "border-[#0f172a]/10",
+    closeBtn: "border-[#0f172a]/20 text-[#0f172a]",
+    cardBorder: "border-[#0f172a]/15",
+    avatarRing: "border-[#0f172a]/30 bg-[#ffffff]",
+    avatarInner: "bg-[#eceff4]",
+    pillInner: "bg-[#ffffff] text-[#0f172a]",
+    logout: "text-rose-600",
+  },
+};
+
 // Mọi đường dẫn lá trong menu → dùng để chọn mục đang mở (khớp dài nhất thắng).
 const ALL_LEAVES = MENU.flatMap((m) => (m.children ? m.children : [m]));
 
@@ -111,12 +159,14 @@ function groupOfPath(path) {
 const EDGE_R = 44;
 
 // docked = true (máy tính): khung menu bo góc gắn cố định bên trái, màu sáng, không có lớp phủ, không tự đóng khi chuyển trang.
-// docked = false (điện thoại): khung menu TỐI phẳng, full chiều cao, đúng kiểu Krea — chữ nhỏ gọn, ô icon nhỏ,
+// docked = false (điện thoại): khung menu phẳng, full chiều cao, đúng kiểu Krea — chữ nhỏ gọn, ô icon nhỏ,
 // mục đang xem nổi nền, đường kẻ chia nhóm, dòng chữ trơn bên dưới, thẻ tài khoản tròn dưới đáy.
+// Màu khung theo chế độ đen / trắng của web.
 // Mép phải của khung là một đường cong: giữa thẳng, hai đầu trên/dưới cong vào như thẻ trang bo góc của Krea.
 export default function Sidebar({ open, onClose, docked = false }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { dark } = useAppTheme();
 
   const activePath = useMemo(() => pickActivePath(location.pathname), [location.pathname]);
 
@@ -204,22 +254,29 @@ export default function Sidebar({ open, onClose, docked = false }) {
       </span>
     ) : null;
 
-  /* ========================= ĐIỆN THOẠI: khung tối phẳng kiểu Krea ========================= */
+  /* ========================= ĐIỆN THOẠI: khung phẳng kiểu Krea, theo chế độ đen/trắng ========================= */
   if (!docked) {
+    const T = dark ? MOBILE_THEME.dark : MOBILE_THEME.light;
     const initial = (email || "N").trim().charAt(0).toUpperCase();
     const iconItems = MENU.filter((m) => m.label !== "Hướng dẫn" && m.label !== "Hỗ trợ");
 
-    // Nhãn viên thuốc: nền tối, viền chuyển màu cam → xanh (như "New", "70% off" của Krea)
+    // Ô icon "Trang chính" là ô trắng; ở giao diện trắng đổi thành ô tối để còn nhìn thấy
+    const toneOf = (item) =>
+      item.path === "/dashboard" && !dark ? "bg-[#0f172a] text-[#ffffff]" : item.tone;
+
+    // Nhãn viên thuốc: viền chuyển màu cam → xanh (như "New", "70% off" của Krea)
     const renderPill = (item) =>
       item.badge ? (
         <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-500 to-blue-500 p-[1.5px]">
-          <span className="block rounded-full bg-[#141b3a] px-2 py-[3px] text-[12px] font-semibold leading-none text-white">
+          <span
+            className={`block rounded-full px-2 py-[3px] text-[12px] font-semibold leading-none ${T.pillInner}`}
+          >
             {item.badge}
           </span>
         </span>
       ) : null;
 
-    const BG = "#141414";
+    const BG = T.bg;
 
     return (
       <>
@@ -235,7 +292,7 @@ export default function Sidebar({ open, onClose, docked = false }) {
             Khi đóng phải trượt xa thêm EDGE_R px: 2 miếng chêm bo góc nằm ngoài mép phải khung (right: -EDGE_R),
             nếu chỉ trượt đúng -100% thì chúng vẫn lòi ra mép trái màn hình thành mảng đen. */}
         <aside
-          className="fixed inset-y-0 left-0 z-[70] flex transform-gpu flex-col bg-[#141414] text-white transition-transform duration-200 ease-out will-change-transform"
+          className={`fixed inset-y-0 left-0 z-[70] flex transform-gpu flex-col transition-transform duration-200 ease-out will-change-transform ${T.frame}`}
           style={{
             width: "min(82vw, 360px)",
             paddingTop: "env(safe-area-inset-top)",
@@ -270,12 +327,12 @@ export default function Sidebar({ open, onClose, docked = false }) {
               onClick={() => handleNavigate("/dashboard")}
               className="min-w-0 truncate text-left text-[22px] font-semibold leading-none tracking-tight"
             >
-              Nxx315 <span className="text-emerald-400">Studio</span>
+              Nxx315 <span className={T.accent}>Studio</span>
             </button>
             <button
               onClick={onClose}
               aria-label="Close"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 text-white transition active:scale-95"
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${T.closeBtn}`}
             >
               <X size={18} />
             </button>
@@ -296,12 +353,12 @@ export default function Sidebar({ open, onClose, docked = false }) {
                       <button
                         onClick={() => toggleGroup(item.label)}
                         aria-expanded={isOpen}
-                        className={`flex w-full items-center gap-3 rounded-[18px] px-2.5 py-2 text-left transition-colors active:bg-[#222] ${
-                          hasActiveChild ? "bg-[#262626]" : ""
+                        className={`flex w-full items-center gap-3 rounded-[18px] px-2.5 py-2 text-left transition-colors ${T.rowPress} ${
+                          hasActiveChild ? T.rowActive : ""
                         }`}
                       >
                         <span
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] ${item.tone}`}
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] ${toneOf(item)}`}
                         >
                           <Icon size={14} />
                         </span>
@@ -310,14 +367,14 @@ export default function Sidebar({ open, onClose, docked = false }) {
                         </span>
                         <ChevronDown
                           size={15}
-                          className={`shrink-0 text-white/40 transition-transform ${
+                          className={`shrink-0 transition-transform ${T.muted} ${
                             isOpen ? "rotate-180" : ""
                           }`}
                         />
                       </button>
 
                       {isOpen && (
-                        <div className="ml-[22px] mt-0.5 space-y-0.5 border-l border-white/10 pl-3">
+                        <div className={`ml-[22px] mt-0.5 space-y-0.5 border-l pl-3 ${T.treeLine}`}>
                           {item.children.map((child) => {
                             const ChildIcon = child.icon;
                             const isActive = child.path === activePath;
@@ -326,14 +383,12 @@ export default function Sidebar({ open, onClose, docked = false }) {
                                 key={child.path}
                                 onClick={() => handleNavigate(child.path)}
                                 className={`flex w-full items-center gap-3 rounded-[14px] px-3 py-2 text-left transition-colors ${
-                                  isActive
-                                    ? "bg-[#262626] text-white"
-                                    : "text-white/60 active:bg-[#222]"
+                                  isActive ? T.childActive : T.childIdle
                                 }`}
                               >
                                 <ChildIcon
                                   size={15}
-                                  className={`shrink-0 ${isActive ? "text-emerald-400" : "text-white/40"}`}
+                                  className={`shrink-0 ${isActive ? T.childIconActive : T.childIconIdle}`}
                                 />
                                 <span
                                   className={`min-w-0 flex-1 truncate text-[14px] ${
@@ -359,11 +414,11 @@ export default function Sidebar({ open, onClose, docked = false }) {
                     key={item.label}
                     onClick={() => handleNavigate(item.path)}
                     className={`flex w-full items-center gap-3 rounded-[18px] px-2.5 py-2 text-left transition-colors ${
-                      isActive ? "bg-[#262626]" : "active:bg-[#222]"
+                      isActive ? T.rowActive : T.rowPress
                     }`}
                   >
                     <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] ${item.tone}`}
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] ${toneOf(item)}`}
                     >
                       <Icon size={14} />
                     </span>
@@ -377,7 +432,7 @@ export default function Sidebar({ open, onClose, docked = false }) {
             </div>
 
             {/* Đường kẻ + các dòng chữ trơn (như Pricing / Enterprise / Offers) */}
-            <div className="mx-2 mt-2 border-t border-white/10" />
+            <div className={`mx-2 mt-2 border-t ${T.divider}`} />
             <div className="pb-2">
               {MOBILE_TEXT_ROWS.map((row) => {
                 const isActive = row.path === activePath;
@@ -385,8 +440,8 @@ export default function Sidebar({ open, onClose, docked = false }) {
                   <button
                     key={row.path}
                     onClick={() => handleNavigate(row.path)}
-                    className={`flex w-full items-center justify-between rounded-[18px] px-3.5 py-3 text-left text-[16px] font-medium transition-colors active:bg-[#222] ${
-                      isActive ? "bg-[#262626]" : ""
+                    className={`flex w-full items-center justify-between rounded-[18px] px-3.5 py-3 text-left text-[16px] font-medium transition-colors ${T.rowPress} ${
+                      isActive ? T.rowActive : ""
                     }`}
                   >
                     {row.label}
@@ -395,7 +450,7 @@ export default function Sidebar({ open, onClose, docked = false }) {
               })}
               <button
                 onClick={handleLogout}
-                className="flex w-full items-center justify-between rounded-[18px] px-3.5 py-3 text-left text-[16px] font-medium text-rose-400 transition-colors active:bg-[#222]"
+                className={`flex w-full items-center justify-between rounded-[18px] px-3.5 py-3 text-left text-[16px] font-medium transition-colors ${T.rowPress} ${T.logout}`}
               >
                 Đăng xuất
                 <LogOut size={16} />
@@ -410,10 +465,14 @@ export default function Sidebar({ open, onClose, docked = false }) {
           >
             <button
               onClick={() => handleNavigate("/profile")}
-              className="flex w-full items-center gap-3 rounded-full border-2 border-white/15 py-2 pl-2.5 pr-4 text-left transition active:scale-[0.98]"
+              className={`flex w-full items-center gap-3 rounded-full border-2 py-2 pl-2.5 pr-4 text-left transition active:scale-[0.98] ${T.cardBorder}`}
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white/40 bg-[#141414] p-[3px]">
-                <span className="flex h-full w-full items-center justify-center rounded-full bg-[#262626] text-[16px] font-semibold">
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 p-[3px] ${T.avatarRing}`}
+              >
+                <span
+                  className={`flex h-full w-full items-center justify-center rounded-full text-[16px] font-semibold ${T.avatarInner}`}
+                >
                   {initial}
                 </span>
               </span>
@@ -421,9 +480,9 @@ export default function Sidebar({ open, onClose, docked = false }) {
                 <span className="block truncate text-[16px] font-semibold leading-tight">
                   {email || "Tài khoản"}
                 </span>
-                <span className="block text-[14px] leading-tight text-white/50">Xem hồ sơ</span>
+                <span className={`block text-[14px] leading-tight ${T.sub}`}>Xem hồ sơ</span>
               </span>
-              <ChevronRight size={16} className="shrink-0 text-white/40" />
+              <ChevronRight size={16} className={`shrink-0 ${T.muted}`} />
             </button>
           </div>
         </aside>
