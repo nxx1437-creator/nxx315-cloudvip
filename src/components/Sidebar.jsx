@@ -231,12 +231,16 @@ export default function Sidebar({ open, onClose, docked = false }) {
           onClick={onClose}
         />
 
-        {/* Khung phẳng, rộng ~82% màn hình */}
+        {/* Khung phẳng, rộng ~82% màn hình.
+            Khi đóng phải trượt xa thêm EDGE_R px: 2 miếng chêm bo góc nằm ngoài mép phải khung (right: -EDGE_R),
+            nếu chỉ trượt đúng -100% thì chúng vẫn lòi ra mép trái màn hình thành mảng đen. */}
         <aside
-          className={`fixed inset-y-0 left-0 z-[70] flex transform-gpu flex-col bg-[#141414] text-white transition-transform duration-200 ease-out will-change-transform ${
-            open ? "translate-x-0" : "-translate-x-full"
-          }`}
-          style={{ width: "min(82vw, 360px)", paddingTop: "env(safe-area-inset-top)" }}
+          className="fixed inset-y-0 left-0 z-[70] flex transform-gpu flex-col bg-[#141414] text-white transition-transform duration-200 ease-out will-change-transform"
+          style={{
+            width: "min(82vw, 360px)",
+            paddingTop: "env(safe-area-inset-top)",
+            transform: open ? "translateX(0)" : `translateX(calc(-100% - ${EDGE_R}px))`,
+          }}
         >
           {/* Hai miếng chêm ở mép phải: bo cong 2 góc trái của phần trang bên phải (đường cong như Krea) */}
           <span
