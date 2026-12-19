@@ -4,7 +4,6 @@ import {
   Zap,
   Trophy,
   Coins,
-  Clock,
   Flame,
   ListChecks,
   History,
@@ -21,6 +20,7 @@ import BottomNav from "../components/BottomNav.jsx";
 import TopHeader from "../components/TopHeader.jsx";
 import IpBlockedScreen from "../components/tasks/IpBlockedScreen.jsx";
 import TaskvnTab from "../components/tasks/TaskvnTab.jsx";
+import GoalPlanner from "../components/tasks/GoalPlanner.jsx";
 import {
   StatPill,
   TaskCard,
@@ -33,7 +33,6 @@ import { supabase } from "../lib/supabaseClient.js";
 import {
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
-  hoursUntilMidnight,
   generateFingerprint,
 } from "../lib/taskHelpers.js";
 import { loadTaskPlace, saveTaskPlace } from "../lib/taskPlace.js";
@@ -67,8 +66,8 @@ function Chip({ active, onClick, icon: Icon, children, count }) {
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
         active
-          ? "bg-gradient-to-r from-emerald-500 to-emerald-400 text-white"
-          : "border border-emerald-100 bg-white text-slate-600 hover:bg-emerald-50"
+          ? "bg-white text-black"
+          : "border border-white/15 bg-transparent text-white/70 hover:bg-white/10"
       }`}
     >
       <Icon size={13} />
@@ -76,7 +75,7 @@ function Chip({ active, onClick, icon: Icon, children, count }) {
       {count !== undefined && (
         <span
           className={`rounded-full px-1.5 text-[10px] ${
-            active ? "bg-white/20" : "bg-slate-100"
+            active ? "bg-black/10" : "bg-white/10"
           }`}
         >
           {count}
@@ -382,7 +381,7 @@ export default function Tasks() {
     }, WATCH_INTERVAL_MS);
   };
 
-    // Lịch sử
+  // Lịch sử
   useEffect(() => {
     if (activeTab !== "history" || historyLoaded || !user?.id) return;
 
@@ -599,16 +598,9 @@ export default function Tasks() {
   };
 
   if (ipBlocked) return <IpBlockedScreen reason={ipBlocked.reason} />;
-    return (
-    <div className="relative min-h-screen overflow-hidden bg-[#eefaf7] pb-32 font-[Be_Vietnam_Pro]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[520px]"
-        style={{
-          background:
-            "radial-gradient(420px 320px at 85% 40px,rgba(255,255,255,.7),transparent 70%),linear-gradient(180deg,#d6f0e9 0,#e6f6f2 50%,#eefaf7 100%)",
-        }}
-      />
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[#0a0a0a] pb-32 font-[Be_Vietnam_Pro] text-white">
       {toast && (
         <div
           className={`fixed left-1/2 top-4 z-50 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl ${
@@ -627,7 +619,7 @@ export default function Tasks() {
       )}
 
       {readyLink && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 px-4 pb-6 backdrop-blur-sm sm:items-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 px-4 pb-6 backdrop-blur-sm sm:items-center">
           <div className="w-full max-w-sm rounded-[2rem] bg-white p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
               <CheckCircle2 size={28} className="text-emerald-500" />
@@ -650,7 +642,7 @@ export default function Tasks() {
                   setHistoryLoaded(false);
                 }, 800);
               }}
-              className="mt-5 block rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 py-3 text-[15px] font-bold text-white"
+              className="mt-5 block rounded-full bg-slate-900 py-3 text-[15px] font-bold text-white"
             >
               Mở nhiệm vụ
             </a>
@@ -665,10 +657,10 @@ export default function Tasks() {
       )}
 
       {isLoading && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-white/20 px-6 backdrop-blur-sm">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 px-6 backdrop-blur-sm">
           <div className="w-full max-w-xs rounded-[2rem] bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
-              <Loader2 size={26} className="animate-spin text-emerald-500" />
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
+              <Loader2 size={26} className="animate-spin text-slate-700" />
             </div>
             <h3 className="mt-4 text-base font-bold text-slate-900">
               {slowNotice ? "Đang chậm hơn bình thường…" : t("tk.m.creating")}
@@ -693,40 +685,40 @@ export default function Tasks() {
       <TopHeader />
 
       <main className="relative mx-auto max-w-md space-y-4 px-4 py-3 md:max-w-5xl">
-        {/* Đầu trang gọn */}
-        <div className="rounded-[2rem] border border-emerald-100 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_2px_8px_-2px_rgba(15,23,42,0.07)]">
-          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">
+        {/* Đầu trang */}
+        <div className="px-1 pt-2">
+          <h1 className="text-[32px] font-medium leading-tight tracking-tight text-white">
             {t("tk.title")}
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-white/50">
             {t("tk.sub", { n: tasks.length, m: totalRemaining })}
           </p>
+        </div>
 
-          <div className="mt-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-600">
-                {t("tk.todayProgress")}
-              </span>
-              <span className="text-slate-400">
-                {t("tk.plays", { done: totalDone, total: totalLimit })}
-              </span>
-            </div>
-            <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all"
-                style={{ width: `${overallPct}%` }}
-              />
-            </div>
+        <div className="rounded-[28px] border border-white/10 bg-white/[0.04] p-5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-white/70">
+              {t("tk.todayProgress")}
+            </span>
+            <span className="text-white/40">
+              {t("tk.plays", { done: totalDone, total: totalLimit })}
+            </span>
+          </div>
+          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-orange-500 to-blue-500 transition-all"
+              style={{ width: `${overallPct}%` }}
+            />
           </div>
 
           {(isAdmin || profile.risk_score > 0) && (
             <div
               className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${
                 isAdmin
-                  ? "bg-purple-100 text-purple-700"
+                  ? "bg-purple-500/20 text-purple-300"
                   : isBlocked
-                  ? "bg-rose-100 text-rose-700"
-                  : "bg-amber-100 text-amber-700"
+                  ? "bg-rose-500/20 text-rose-300"
+                  : "bg-amber-500/20 text-amber-300"
               }`}
             >
               {isAdmin
@@ -738,9 +730,9 @@ export default function Tasks() {
           )}
 
           {userLevel && userLevel.task_bonus > 0 && (
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-3 py-2">
-              <TrendingUp size={14} className="shrink-0 text-amber-600" />
-              <p className="text-[11px] font-semibold leading-snug text-amber-700">
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2">
+              <TrendingUp size={14} className="shrink-0 text-amber-400" />
+              <p className="text-[11px] font-semibold leading-snug text-amber-300">
                 {t("tk.levelBonus", {
                   level: userLevel.level,
                   pct: userLevel.task_bonus,
@@ -754,40 +746,48 @@ export default function Tasks() {
               value={availableCount}
               label={t("tk.stAvail")}
               icon={Zap}
-              bg="bg-emerald-50"
-              valueColor="text-emerald-700"
-              iconColor="text-emerald-500"
+              bg="bg-white/5"
+              valueColor="text-white"
+              iconColor="text-white/60"
             />
             <StatPill
               value={profile.tasks_completed_today || 0}
               label={t("tk.stDone")}
               icon={Trophy}
-              bg="bg-cyan-50"
-              valueColor="text-cyan-700"
-              iconColor="text-cyan-500"
+              bg="bg-white/5"
+              valueColor="text-white"
+              iconColor="text-white/60"
             />
             <StatPill
               value={profile.coins_earned_today || 0}
               label={t("tk.stCoin")}
               icon={Coins}
-              bg="bg-amber-50"
-              valueColor="text-amber-700"
-              iconColor="text-amber-500"
+              bg="bg-white/5"
+              valueColor="text-amber-400"
+              iconColor="text-amber-400"
             />
           </div>
         </div>
 
+        {/* Mục tiêu xu của người dùng */}
+        <GoalPlanner
+          userId={user?.id}
+          earnedToday={profile.coins_earned_today || 0}
+          tasks={tasks}
+          bonusPct={userLevel?.task_bonus || 0}
+        />
+
         {isBlocked && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center">
-            <p className="text-sm font-semibold text-rose-700">
+          <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 p-4 text-center">
+            <p className="text-sm font-semibold text-rose-300">
               {t("tk.lockedTitle")}
             </p>
-            <p className="mt-1 text-xs text-rose-600">{t("tk.lockedSub")}</p>
+            <p className="mt-1 text-xs text-rose-300/80">{t("tk.lockedSub")}</p>
           </div>
         )}
 
         {/* Chọn loại nhiệm vụ: Link rút gọn / Taskvn (trong tab Taskvn có thêm Offerwall) */}
-        <div className="flex snap-x gap-1.5 overflow-x-auto rounded-full border border-emerald-100 bg-white p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex snap-x gap-1.5 overflow-x-auto rounded-full border border-white/15 bg-white/5 p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
             { id: "links", label: "Link rút gọn", I: ListChecks },
             { id: "taskvn", label: "Taskvn", I: Zap },
@@ -799,10 +799,10 @@ export default function Tasks() {
                 setCategory(id);
                 saveTaskPlace({ category: id });
               }}
-              className={`inline-flex flex-1 shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] font-bold transition ${
+              className={`inline-flex flex-1 shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] font-semibold transition ${
                 category === id
-                  ? "bg-gradient-to-r from-emerald-500 to-emerald-400 text-white"
-                  : "text-slate-600 hover:bg-emerald-50"
+                  ? "bg-white text-black"
+                  : "text-white/80 hover:bg-white/10"
               }`}
             >
               <I size={14} />
@@ -816,9 +816,9 @@ export default function Tasks() {
           <>
             {/* Đang bảo trì định kỳ: chỉ mở một số nhà cung cấp */}
             {LINKS_MAINTENANCE && (
-              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-                <Wrench size={16} className="mt-0.5 shrink-0 text-amber-600" />
-                <p className="text-xs font-semibold leading-relaxed text-amber-700">
+              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3">
+                <Wrench size={16} className="mt-0.5 shrink-0 text-amber-400" />
+                <p className="text-xs font-semibold leading-relaxed text-amber-300">
                   Một số nhà cung cấp link rút gọn đang bảo trì định kỳ và tạm ẩn. Hiện đang mở:{" "}
                   {LINKS_OPEN.join(", ")}.
                 </p>
@@ -827,13 +827,13 @@ export default function Tasks() {
 
             {/* Tìm kiếm + Tab */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-4 py-3">
-                <Search size={16} className="shrink-0 text-slate-400" />
+              <div className="flex items-center gap-2 rounded-full border border-white/20 bg-transparent px-5 py-3.5">
+                <Search size={16} className="shrink-0 text-white/50" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t("tk.searchPh")}
-                  className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
+                  className="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/40"
                 />
               </div>
 
@@ -866,8 +866,8 @@ export default function Tasks() {
                     onClick={() => setOnlyAvail((v) => !v)}
                     className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${
                       onlyAvail
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                        : "border-emerald-100 bg-white text-slate-500"
+                        ? "border-white bg-white/10 text-white"
+                        : "border-white/15 bg-transparent text-white/50"
                     }`}
                   >
                     {t("tk.onlyAvail")}
@@ -876,7 +876,7 @@ export default function Tasks() {
               </div>
 
               {checkingIp && activeTab !== "history" && (
-                <p className="flex items-center gap-1.5 text-[12px] text-slate-400">
+                <p className="flex items-center gap-1.5 text-[12px] text-white/40">
                   <Loader2 size={12} className="animate-spin" /> {t("tk.checking")}
                 </p>
               )}
@@ -919,13 +919,13 @@ export default function Tasks() {
                 )}
 
                 {/* Link rút gọn Layma (phục vụ xác minh nguồn) — xóa khối này khi Layma đã duyệt xong */}
-                <p className="px-2 pt-2 text-center text-[12px] text-slate-400">
+                <p className="px-2 pt-2 text-center text-[12px] text-white/40">
                   Link rút gọn Layma:{" "}
                   <a
                     href="https://layma.net/9jaKc8473"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-emerald-600 underline"
+                    className="font-semibold text-white/70 underline"
                   >
                     layma.net/9jaKc8473
                   </a>
@@ -952,4 +952,4 @@ export default function Tasks() {
       <BottomNav />
     </div>
   );
-                }
+}
