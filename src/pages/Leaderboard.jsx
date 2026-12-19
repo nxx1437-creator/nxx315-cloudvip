@@ -1,8 +1,9 @@
 // src/pages/Leaderboard.jsx — bảng xếp hạng (bấm avatar/tên để xem trang cá nhân)
-// - Giao diện y hệt trang Contests của Higgsfield: LUÔN NỀN ĐEN (root có class "dark" nên header/menu dưới cũng tối),
+// - Giao diện kiểu trang Contests của Higgsfield, THEO ĐÚNG chế độ sáng/tối của web (nền trắng khi sáng, đen khi tối):
 //   hàng tab gạch chân (Làm nhiệm vụ / Tổng Coin), hàng chip khung thời gian cuộn ngang,
-//   3 THẺ TOP LỚN dọc (rộng ~90% màn hình, vuốt ngang, thẻ kế bên ló ra), tiêu đề mục chữ condensed ánh kim,
-//   rồi danh sách Top 10 dạng hàng: ô ảnh lớn bên trái (44% bề ngang) + tên/thông số bên phải. Màu nhấn: xanh chanh #d1fe17.
+//   3 THẺ TOP LỚN dọc (rộng ~90% màn hình, vuốt ngang, thẻ kế bên ló ra, LUÔN nền đen ở cả 2 chế độ),
+//   tiêu đề mục chữ condensed ánh kim, rồi danh sách Top 10 dạng hàng: ô ảnh lớn bên trái (44% bề ngang) + chữ bên phải.
+//   Màu nhấn: xanh chanh #d1fe17.
 //   KÍCH CỠ THẺ TOP 3: sửa ở PodiumCard (w-[90%], max-w-[380px], aspect-[0.64]) và 2 ô skeleton ở phần loading.
 //   Dữ liệu lấy từ RPC get_leaderboard_v2 (tự làm mới mỗi 10 giây).
 // - Mỗi lần vào trang, mặc định mở tab "Tổng Coin" (đổi ở useState của mode trong component Leaderboard).
@@ -58,8 +59,8 @@ const FONT_CSS =
   "@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap');";
 const COND = "font-['Barlow_Condensed',Impact,sans-serif]";
 
-// Tiêu đề mục: chữ in hoa condensed, ánh kim trắng → xám (giống "WEEKLY CHALLENGES")
-const LABEL = `${COND} bg-gradient-to-b from-white to-[#8c8c92] bg-clip-text text-[21px] font-bold uppercase leading-tight tracking-[0.06em] text-transparent`;
+// Tiêu đề mục: chữ in hoa condensed, ánh kim (sáng: đen → xám, tối: trắng → xám) giống "WEEKLY CHALLENGES"
+const LABEL = `${COND} bg-gradient-to-b from-slate-900 to-slate-500 bg-clip-text text-[21px] font-bold uppercase leading-tight tracking-[0.06em] text-transparent dark:from-white dark:to-[#8c8c92]`;
 
 /* Số mili-giây còn lại đến 0h thứ Hai tới (giờ Việt Nam, UTC+7, không có giờ mùa hè) */
 const VN_OFFSET_MS = 7 * 3600 * 1000;
@@ -103,14 +104,14 @@ export function LbAvatar({ src, name, size = "h-12 w-12", text = "text-base", ri
 function Card({ className = "", children }) {
   return (
     <section
-      className={`rounded-[22px] border border-[#1d1d22] bg-[#07070a] shadow-[inset_0_0_40px_rgba(255,255,255,0.03)] ${className}`}
+      className={`rounded-[22px] border border-black/10 bg-slate-50 dark:border-[#1d1d22] dark:bg-[#07070a] dark:shadow-[inset_0_0_40px_rgba(255,255,255,0.03)] ${className}`}
     >
       {children}
     </section>
   );
 }
 
-/* Viên trạng thái kiểu Higgsfield (Active / Finished): lime = nổi bật */
+/* Viên trạng thái kiểu Higgsfield (Active / Finished) — dùng trên thẻ top nền đen: lime = nổi bật */
 function Pill({ children, lime = false, green = false }) {
   return (
     <span
@@ -131,7 +132,7 @@ function Pill({ children, lime = false, green = false }) {
 function TargetPill({ className = "" }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border border-emerald-500/60 bg-emerald-500/10 px-2 py-0.5 text-[11.5px] font-bold text-emerald-400 ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border border-emerald-500/60 bg-emerald-50 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 ${className}`}
     >
       <Check size={12} strokeWidth={3} /> Đạt chỉ tiêu
     </span>
@@ -150,7 +151,7 @@ function WeekCountdown() {
   const pad = (n) => String(n).padStart(2, "0");
   const clock = `${pad(Math.floor((s % 86400) / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
   return (
-    <span className="inline-block rounded-full border border-amber-400/50 bg-amber-400/10 px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums text-yellow-300">
+    <span className="inline-block rounded-full border border-amber-400/50 bg-amber-50 px-2.5 py-0.5 text-[12px] font-extrabold tabular-nums text-amber-700 dark:bg-amber-400/10 dark:text-yellow-300">
       Còn {d > 0 ? `${d} ngày ` : ""}
       {clock}
     </span>
@@ -172,18 +173,18 @@ function PrizeBanner({ target }) {
         {[1, 2, 3].map((r) => (
           <div
             key={r}
-            className="flex items-center justify-between rounded-lg border border-white/10 bg-black px-2.5 py-1 text-[13px]"
+            className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[13px] dark:border-white/10 dark:bg-black"
           >
             <span className="font-bold">Top {r}</span>
-            <span className="font-extrabold text-yellow-300">
+            <span className="font-extrabold text-yellow-600 dark:text-yellow-300">
               {fmt(PRIZES[r])} xu <span className="text-[11px] font-semibold opacity-70">(≈ {fmt(PRIZES[r])}đ)</span>
             </span>
           </div>
         ))}
       </div>
-      <p className="mt-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1.5 text-[12px] leading-snug text-slate-300">
-        <b className="text-amber-300">Chỉ tiêu: ≥ {fmt(target)} xu/tuần.</b> Top 1, 2, 3 đạt chỉ tiêu mới nhận thưởng,
-        chưa đạt thì không có.
+      <p className="mt-2 rounded-lg border border-amber-400/40 bg-amber-50 px-2.5 py-1.5 text-[12px] leading-snug text-slate-600 dark:bg-amber-400/10 dark:text-slate-300">
+        <b className="text-amber-700 dark:text-amber-300">Chỉ tiêu: ≥ {fmt(target)} xu/tuần.</b> Top 1, 2, 3 đạt chỉ tiêu
+        mới nhận thưởng, chưa đạt thì không có.
       </p>
     </Card>
   );
@@ -214,7 +215,7 @@ function Laurel({ flip = false }) {
   );
 }
 
-/* ---------- Thẻ top 1-2-3 (LỚN, dọc, vuốt ngang, luôn nền đen — y hệt thẻ cuộc thi Higgsfield) ----------
+/* ---------- Thẻ top 1-2-3 (LỚN, dọc, vuốt ngang, LUÔN nền đen ở cả sáng và tối — y hệt thẻ cuộc thi Higgsfield) ----------
  * Có ảnh bìa: ảnh phủ kín thẻ, tối dần xuống dưới. Chưa có ảnh bìa: nền đen pha nhẹ màu nhấn (accent) của web.
  * Muốn to/nhỏ hơn: đổi w-[90%] / max-w-[380px] / aspect-[0.64] ở dòng đầu của return bên dưới. */
 function PodiumCard({ user, rank, mode, target, prizeOn, onOpen }) {
@@ -244,9 +245,7 @@ function PodiumCard({ user, rank, mode, target, prizeOn, onOpen }) {
         <div className="absolute inset-0 bg-gradient-to-br from-accent-600/40 via-zinc-900 to-black" />
       )}
       {/* Ánh lime loang ở mép trên của thẻ hạng 1 */}
-      {first && (
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#d1fe17]/25 to-transparent" />
-      )}
+      {first && <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#d1fe17]/25 to-transparent" />}
       <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/90" />
 
       {/* Viên trạng thái trên cùng */}
@@ -317,35 +316,43 @@ function PodiumCard({ user, rank, mode, target, prizeOn, onOpen }) {
 
 /* ---------- Dòng trong danh sách Top 10: ô ảnh lớn bên trái + chữ bên phải (giống dòng WCC của Higgsfield) ---------- */
 function Row({ user, mode, target, mine, onOpen }) {
+  const [coverOk, setCoverOk] = useState(true);
   const name = nameOf(user);
   const reached = target > 0 && Number(user.value || 0) >= target;
+  const showCover = Boolean(user.cover_url) && coverOk;
   const rankPill =
     user.rank === 1
-      ? "text-amber-300"
+      ? "text-amber-600 dark:text-amber-300"
       : user.rank === 2
-      ? "text-slate-200"
+      ? "text-slate-600 dark:text-slate-200"
       : user.rank === 3
-      ? "text-orange-300"
-      : "text-white";
-  const bg = `radial-gradient(ellipse at 50% 40%, ${mine ? "#3a4a06" : "#26262b"}, #070709 80%)`;
+      ? "text-orange-600 dark:text-orange-300"
+      : "text-slate-900 dark:text-white";
   return (
     <button
       onClick={() => onOpen(user)}
-      className="flex w-full items-center gap-[18px] border-t border-[#1c1c1e] py-3 text-left transition active:bg-white/5"
+      className="flex w-full items-center gap-[18px] border-t border-black/10 py-3 text-left transition active:bg-black/5 dark:border-[#1c1c1e] dark:active:bg-white/5"
     >
       <span
-        className={`relative flex aspect-[3/2] w-[44%] shrink-0 items-center justify-center overflow-hidden rounded-[14px] border ${
-          mine ? "border-[#6f8a0a]" : "border-[#2a2a2e]"
+        className={`relative flex aspect-[3/2] w-[44%] shrink-0 items-center justify-center overflow-hidden rounded-[14px] border bg-gradient-to-b ${
+          mine
+            ? "border-[#6f8a0a] from-[#f4ffc2] to-[#d1fe17]/50 dark:from-[#3a4a06] dark:to-[#0a0d00]"
+            : "border-black/10 from-slate-100 to-slate-200 dark:border-[#2a2a2e] dark:from-[#26262b] dark:to-[#070709]"
         }`}
-        style={{
-          backgroundImage: user.cover_url ? `url(${JSON.stringify(user.cover_url)}), ${bg}` : bg,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
       >
-        <span className="absolute inset-0 bg-black/35" />
+        {showCover && (
+          <img
+            src={user.cover_url}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setCoverOk(false)}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+        {showCover && <span className="absolute inset-0 bg-black/25" />}
         <span
-          className={`absolute left-2 top-2 rounded-full border border-[#2a2a2e] bg-black/55 px-2 py-0.5 text-[12px] font-semibold backdrop-blur ${rankPill}`}
+          className={`absolute left-2 top-2 rounded-full border border-black/10 bg-white/85 px-2 py-0.5 text-[12px] font-semibold backdrop-blur dark:border-[#2a2a2e] dark:bg-black/55 ${rankPill}`}
         >
           #{user.rank}
         </span>
@@ -355,7 +362,7 @@ function Row({ user, mode, target, mine, onOpen }) {
             name={name}
             size="h-14 w-14"
             text="text-xl"
-            ring="ring-2 ring-white/25"
+            ring="ring-2 ring-white/60 dark:ring-white/25"
             userId={user.id}
           />
         </span>
@@ -364,17 +371,23 @@ function Row({ user, mode, target, mine, onOpen }) {
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span
-            className={`line-clamp-2 text-[19px] font-semibold leading-tight ${mine ? "text-white" : "text-[#dcdce0]"}`}
+            className={`line-clamp-2 text-[19px] font-semibold leading-tight ${
+              mine ? "text-slate-900 dark:text-white" : "text-slate-800 dark:text-[#dcdce0]"
+            }`}
           >
             {name}
-            {mine && <span className="ml-1.5 text-[13px] font-semibold text-[#d1fe17]">(Bạn)</span>}
+            {mine && <span className="ml-1.5 text-[13px] font-semibold text-lime-700 dark:text-[#d1fe17]">(Bạn)</span>}
           </span>
           {user.is_verified === true && <VerifiedBadge size={15} />}
         </span>
-        {user.username && <span className="mt-1 block truncate text-[14px] text-[#8a8a8f]">@{user.username}</span>}
-        <span className="mt-1 block text-[14px] font-semibold text-[#c9c9ce]">
+        {user.username && (
+          <span className="mt-1 block truncate text-[14px] text-slate-500 dark:text-[#8a8a8f]">@{user.username}</span>
+        )}
+        <span className="mt-1 block text-[14px] font-semibold text-slate-700 dark:text-[#c9c9ce]">
           {fmt(user.value)} {mode === "tasks" ? "lượt" : "Coin"}
-          {mode === "coins" && <span className="ml-1 text-[12.5px] font-normal text-[#8a8a8f]">(≈ {fmt(user.value)}đ)</span>}
+          {mode === "coins" && (
+            <span className="ml-1 text-[12.5px] font-normal text-slate-500 dark:text-[#8a8a8f]">(≈ {fmt(user.value)}đ)</span>
+          )}
         </span>
         {reached && <TargetPill className="mt-1.5" />}
       </span>
@@ -485,8 +498,7 @@ export default function Leaderboard() {
   const hideBar = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
   return (
-    // class "dark": ép cả trang (kể cả TopHeader / BottomNav) dùng giao diện tối như Higgsfield, bất kể máy đang để sáng
-    <div className="dark min-h-screen bg-black pb-32 font-['Inter','Be_Vietnam_Pro',sans-serif] text-white">
+    <div className="min-h-screen bg-white pb-32 font-['Inter','Be_Vietnam_Pro',sans-serif] text-slate-900 dark:bg-black dark:text-white">
       <style>{FONT_CSS}</style>
       <TopHeader />
 
@@ -496,7 +508,7 @@ export default function Leaderboard() {
         {/* Hàng tab gạch chân: chế độ xem */}
         <div
           role="tablist"
-          className={`-mx-4 flex gap-[22px] overflow-x-auto border-b border-[#1c1c1e] px-4 ${hideBar}`}
+          className={`-mx-4 flex gap-[22px] overflow-x-auto border-b border-black/10 px-4 dark:border-[#1c1c1e] ${hideBar}`}
         >
           {MODES.map((m) => (
             <button
@@ -505,11 +517,13 @@ export default function Leaderboard() {
               aria-selected={mode === m.key}
               onClick={() => setMode(m.key)}
               className={`relative shrink-0 py-3 text-[16px] font-medium transition ${
-                mode === m.key ? "text-white" : "text-[#8a8a8f]"
+                mode === m.key ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-[#8a8a8f]"
               }`}
             >
               {m.label}
-              {mode === m.key && <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white" />}
+              {mode === m.key && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-slate-900 dark:bg-white" />
+              )}
             </button>
           ))}
         </div>
@@ -524,7 +538,7 @@ export default function Leaderboard() {
               className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[13.5px] font-semibold transition ${
                 period === x.key
                   ? "border-transparent bg-[#d1fe17] text-[#111]"
-                  : "border-[#2a2a2e] text-[#b4b4ba]"
+                  : "border-black/15 text-slate-600 dark:border-[#2a2a2e] dark:text-[#b4b4ba]"
               }`}
             >
               {x.label}
@@ -532,7 +546,7 @@ export default function Leaderboard() {
           ))}
         </div>
 
-        <p className="mt-3 text-[13.5px] leading-snug text-[#8a8a8f]">{subtitle}</p>
+        <p className="mt-3 text-[13.5px] leading-snug text-slate-500 dark:text-[#8a8a8f]">{subtitle}</p>
 
         {/* Phần thưởng đua top tuần (chỉ bảng Tổng Coin, khung "Tuần này"; đang tắt bằng PRIZE_RACE_ON) */}
         {prizeOn && (
@@ -543,11 +557,11 @@ export default function Leaderboard() {
 
         {loading ? (
           <div className={`-mx-4 mt-4 flex gap-3.5 overflow-hidden px-4 ${hideBar}`}>
-            <div className="aspect-[0.64] w-[90%] max-w-[380px] shrink-0 animate-pulse rounded-[26px] bg-white/10" />
-            <div className="aspect-[0.64] w-[90%] max-w-[380px] shrink-0 animate-pulse rounded-[26px] bg-white/10" />
+            <div className="aspect-[0.64] w-[90%] max-w-[380px] shrink-0 animate-pulse rounded-[26px] bg-black/80 dark:bg-white/10" />
+            <div className="aspect-[0.64] w-[90%] max-w-[380px] shrink-0 animate-pulse rounded-[26px] bg-black/80 dark:bg-white/10" />
           </div>
         ) : items.length === 0 ? (
-          <Card className="mt-4 p-8 text-center text-[15px] text-[#8a8a8f]">
+          <Card className="mt-4 p-8 text-center text-[15px] text-slate-500 dark:text-[#8a8a8f]">
             Chưa có ai trên bảng xếp hạng trong khoảng thời gian này.
           </Card>
         ) : (
@@ -578,33 +592,41 @@ export default function Leaderboard() {
                     <div className="min-w-0">
                       <p className="flex items-center gap-2 text-[19px] font-semibold">
                         <span className="truncate">{myName}</span>
-                        <span className="shrink-0 text-[13.5px] font-semibold text-[#8a8a8f]">(Bạn)</span>
+                        <span className="shrink-0 text-[13.5px] font-semibold text-slate-500 dark:text-[#8a8a8f]">
+                          (Bạn)
+                        </span>
                       </p>
-                      {myUsername && <p className="truncate text-[14.5px] text-[#8a8a8f]">@{myUsername}</p>}
+                      {myUsername && (
+                        <p className="truncate text-[14.5px] text-slate-500 dark:text-[#8a8a8f]">@{myUsername}</p>
+                      )}
                     </div>
                   </div>
 
                   <div
-                    className={`mt-4 grid divide-x divide-white/10 border-t border-white/10 pt-4 ${
+                    className={`mt-4 grid divide-x divide-black/10 border-t border-black/10 pt-4 dark:divide-white/10 dark:border-white/10 ${
                       target > 0 ? "grid-cols-3" : "grid-cols-2"
                     }`}
                   >
                     {/* Thứ hạng */}
                     <div className="px-1 text-center">
-                      <p className="text-[26px] font-black leading-tight text-[#d1fe17]">{me ? `#${me.rank}` : "—"}</p>
-                      <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-[#8a8a8f]">Thứ hạng</p>
+                      <p className="text-[26px] font-black leading-tight text-slate-900 dark:text-[#d1fe17]">
+                        {me ? `#${me.rank}` : "—"}
+                      </p>
+                      <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8a8a8f]">
+                        Thứ hạng
+                      </p>
                     </div>
 
                     {/* Đã kiếm / đã hoàn thành */}
                     <div className="px-1 text-center">
                       <p className="text-[22px] font-black leading-tight">
                         {fmt(myValue)}
-                        <span className="ml-1 text-[12.5px] font-bold text-[#8a8a8f]">{unit}</span>
+                        <span className="ml-1 text-[12.5px] font-bold text-slate-500 dark:text-[#8a8a8f]">{unit}</span>
                       </p>
                       {mode === "coins" && (
-                        <p className="text-[12px] font-semibold text-[#8a8a8f]">(≈ {fmt(myValue)}đ)</p>
+                        <p className="text-[12px] font-semibold text-slate-500 dark:text-[#8a8a8f]">(≈ {fmt(myValue)}đ)</p>
                       )}
-                      <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-[#8a8a8f]">
+                      <p className="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8a8a8f]">
                         {mode === "tasks" ? "Hoàn thành" : "Kiếm được"}
                       </p>
                     </div>
@@ -614,16 +636,16 @@ export default function Leaderboard() {
                       <div className="flex flex-col items-center px-1 text-center">
                         <p
                           className={`text-[20px] font-black leading-tight ${
-                            reached ? "text-emerald-400" : "text-rose-400"
+                            reached ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                           }`}
                         >
                           {fmt(myValue)}
                           <span className="text-[13px] font-bold"> / {fmt(target)}</span>
                         </p>
-                        <p className="mt-1 text-[11.5px] font-bold uppercase leading-tight tracking-wider text-[#8a8a8f]">
+                        <p className="mt-1 text-[11.5px] font-bold uppercase leading-tight tracking-wider text-slate-500 dark:text-[#8a8a8f]">
                           {reached ? "Đạt chỉ tiêu" : "Chưa đạt chỉ tiêu"}
                         </p>
-                        <div className="mt-2 h-1.5 w-[80%] overflow-hidden rounded-full bg-white/10">
+                        <div className="mt-2 h-1.5 w-[80%] overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
                           <div
                             className={`h-full rounded-full ${reached ? "bg-emerald-500" : "bg-rose-500"}`}
                             style={{ width: `${Math.max(pct, myValue > 0 ? 4 : 0)}%` }}
@@ -633,7 +655,7 @@ export default function Leaderboard() {
                     )}
                   </div>
 
-                  <p className="mt-4 text-[15px] leading-6 text-[#b4b4ba]">
+                  <p className="mt-4 text-[15px] leading-6 text-slate-600 dark:text-[#b4b4ba]">
                     {rankText}
                     {targetText}
                   </p>
@@ -655,9 +677,9 @@ export default function Leaderboard() {
                 <h2 className={LABEL}>
                   Top {TOP_N} {mode === "tasks" ? "làm nhiệm vụ" : "Coin kiếm được"} · {p.text}
                 </h2>
-                <span className="shrink-0 text-[13px] text-[#8a8a8f]">{items.length} người chơi</span>
+                <span className="shrink-0 text-[13px] text-slate-500 dark:text-[#8a8a8f]">{items.length} người chơi</span>
               </div>
-              <div className="mt-4 border-b border-[#1c1c1e]">
+              <div className="mt-4 border-b border-black/10 dark:border-[#1c1c1e]">
                 {items.map((u) => (
                   <Row key={u.id} user={u} mode={mode} target={target} mine={u.id === myId} onOpen={openUser} />
                 ))}
@@ -673,11 +695,13 @@ export default function Leaderboard() {
             aria-expanded={guideOpen}
             className="flex w-full items-center gap-3 px-4 py-4 text-left"
           >
-            <Info size={20} className="shrink-0 text-[#d1fe17]" />
+            <Info size={20} className="shrink-0 text-slate-500 dark:text-[#d1fe17]" />
             <span className="flex-1 text-[16px] font-semibold leading-snug">Hướng dẫn bảng xếp hạng</span>
             <ChevronDown
               size={20}
-              className={`shrink-0 text-slate-300 transition-transform ${guideOpen ? "rotate-180" : ""}`}
+              className={`shrink-0 text-slate-500 transition-transform dark:text-slate-300 ${
+                guideOpen ? "rotate-180" : ""
+              }`}
             />
           </button>
           {guideOpen && (
@@ -706,12 +730,15 @@ export default function Leaderboard() {
                   " Bấm vào một người chơi bất kỳ để xem trang cá nhân của họ. Bảng tự làm mới sau mỗi vài giây.",
                 ],
               ].map(([b, t], i) => (
-                <div key={i} className="flex gap-3 rounded-2xl border border-white/10 bg-black/40 p-3.5">
+                <div
+                  key={i}
+                  className="flex gap-3 rounded-2xl border border-black/10 bg-white p-3.5 dark:border-white/10 dark:bg-black/40"
+                >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#d1fe17] text-[14px] font-extrabold text-[#111]">
                     {i + 1}
                   </span>
-                  <p className="text-[15px] leading-6 text-[#b4b4ba]">
-                    <b className="text-white">{b}</b>
+                  <p className="text-[15px] leading-6 text-slate-600 dark:text-[#b4b4ba]">
+                    <b className="text-slate-900 dark:text-white">{b}</b>
                     {t}
                   </p>
                 </div>
