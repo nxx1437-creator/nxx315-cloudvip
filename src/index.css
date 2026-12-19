@@ -48,6 +48,35 @@ div:has(> header.sticky):not(.overflow-y-auto):not(.overflow-auto) {
   overflow-x: clip;
 }
 
+/* ============ ÁNH XANH NAVY QUANH KHỐI Ở CHẾ ĐỘ ĐEN (trang Nhiệm vụ) ============
+   Giống thẻ chào buổi tối ở trang chủ (Dashboard): một lớp xanh navy #1b2a6b mờ dần từ trên
+   xuống, chỉ hiện khi <html> có class "dark". Vẽ bằng ::before nằm sau nội dung (z-index -1 trong
+   một ngăn xếp riêng nhờ isolation) nên không đụng tới bố cục hay chữ trong khối.
+   Áp cho: khối "Kiếm Coin mỗi ngày", thẻ mục tiêu xu và các thẻ nhiệm vụ trong <main>. */
+html.dark main > div.rounded-\[28px\].bg-white,
+html.dark main > div.rounded-\[24px\].bg-white,
+html.dark main > div.grid > div.rounded-2xl.bg-white {
+  position: relative;
+  isolation: isolate;
+}
+
+html.dark main > div.rounded-\[28px\].bg-white::before,
+html.dark main > div.rounded-\[24px\].bg-white::before,
+html.dark main > div.grid > div.rounded-2xl.bg-white::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(27 42 107 / 0.45), transparent);
+}
+
+/* Khối lớn đầu trang: ánh xanh đậm hơn một chút, đúng như thẻ ở trang chủ */
+html.dark main > div.rounded-\[28px\].bg-white::before {
+  background: linear-gradient(to bottom, rgb(27 42 107 / 0.6), transparent);
+}
+
 /* ============ PAGE TRANSITIONS ============ */
 
 @keyframes pageIn {
