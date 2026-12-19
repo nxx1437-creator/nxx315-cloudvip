@@ -234,7 +234,7 @@ export default function Dashboard() {
                     {en ? "Available balance" : "Số dư khả dụng"}
                   </p>
                   <p className="mt-1 flex items-end gap-2">
-                    <span className="text-[30px] font-semibold leading-none tracking-tight tabular-nums">
+                    <span className="text-[44px] font-semibold leading-none tracking-tight tabular-nums">
                       {fmt(profile?.coins)}
                     </span>
                     <span className="pb-1 text-[15px] font-medium text-slate-600 dark:text-slate-300">
