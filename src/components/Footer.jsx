@@ -39,8 +39,19 @@ const COLUMNS = [
   },
 ];
 
+// Theo chế độ người dùng chọn: class "dark" hoặc data-theme="dark" trên <html>
+const CSS = `
+.nf{--nf-bg:#f6f9fd;--nf-fg:#0f172a;--nf-mute:rgba(15,23,42,.55);--nf-hover:#0f172a;--nf-mark:rgba(15,23,42,.06);--nf-g1:rgba(56,189,248,.16);--nf-g2:rgba(129,140,248,.14);--nf-logo:#334155;background:var(--nf-bg);color:var(--nf-fg)}
+html.dark .nf,html[data-theme="dark"] .nf{--nf-bg:#08080a;--nf-fg:#fff;--nf-mute:rgba(255,255,255,.5);--nf-hover:#fff;--nf-mark:rgba(255,255,255,.07);--nf-g1:rgba(120,70,60,.22);--nf-g2:rgba(70,60,110,.22);--nf-logo:#d4d4d8}
+.nf-glow{background:radial-gradient(60% 40% at 80% 45%,var(--nf-g1),transparent 70%),radial-gradient(50% 35% at 15% 75%,var(--nf-g2),transparent 70%)}
+.nf-mute{color:var(--nf-mute)}
+.nf-link{color:var(--nf-mute);transition:color .15s}
+.nf-link:hover{color:var(--nf-hover)}
+.nf-mark{color:var(--nf-mark)}
+`;
+
 const socialCls =
-  "flex h-10 w-10 items-center justify-center rounded-lg text-white/50 transition hover:text-white";
+  "nf-link flex h-10 w-10 items-center justify-center rounded-lg";
 
 export default function Footer() {
   useEffect(() => {
@@ -57,26 +68,20 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="relative mt-10 overflow-hidden bg-[#08080a] px-6 pb-40 pt-12 text-white">
-      {/* Ánh sáng nền */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(60% 40% at 80% 45%, rgba(120,70,60,0.22), transparent 70%), radial-gradient(50% 35% at 15% 75%, rgba(70,60,110,0.22), transparent 70%)",
-        }}
-      />
+    <footer className="nf relative mt-10 overflow-hidden px-6 pb-40 pt-12">
+      <style>{CSS}</style>
+      <div className="nf-glow pointer-events-none absolute inset-0" />
 
       <div className="relative mx-auto max-w-6xl">
         {/* Logo + bản quyền */}
         <div className="flex items-center gap-4">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="#d4d4d8" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="var(--nf-logo)" aria-hidden="true">
             <rect x="2" y="2" width="20" height="20" rx="6" />
             <rect x="26" y="2" width="20" height="20" rx="10" />
             <rect x="2" y="26" width="20" height="20" rx="10" />
             <rect x="26" y="26" width="20" height="20" rx="6" />
           </svg>
-          <div className="text-sm leading-snug text-white/50">
+          <div className="nf-mute text-sm leading-snug">
             <div>Copyright © 2026 NXX315 Studio</div>
             <div>Nền tảng nhiệm vụ & phần thưởng.</div>
             <div>All rights reserved.</div>
@@ -113,14 +118,11 @@ export default function Footer() {
         <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <h4 className="text-lg font-semibold text-white">{col.title}</h4>
+              <h4 className="text-lg font-semibold">{col.title}</h4>
               <ul className="mt-3 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.to + l.label}>
-                    <Link
-                      to={l.to}
-                      className="text-base text-white/50 transition hover:text-white"
-                    >
+                    <Link to={l.to} className="nf-link text-base">
                       {l.label}
                     </Link>
                   </li>
@@ -147,7 +149,7 @@ export default function Footer() {
 
       {/* Chữ watermark lớn dưới đáy */}
       <div
-        className="pointer-events-none absolute -bottom-6 left-0 right-0 select-none whitespace-nowrap text-center leading-none text-white/[0.07]"
+        className="nf-mark pointer-events-none absolute -bottom-6 left-0 right-0 select-none whitespace-nowrap text-center leading-none"
         style={{
           fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif",
           fontStyle: "italic",
